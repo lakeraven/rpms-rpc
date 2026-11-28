@@ -137,6 +137,39 @@ class RpcInventoryTest < Minitest::Test
     assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 29; sent by a wrapper anyway: none."
   end
 
+  # Every RPC a release registers has exactly one disposition there, the first that holds: excluded by review,
+  # unreachable by its reach class, proven (wrapped, and the release's live run passed it), else not yet accounted for.
+  def test_the_dispositions_partition_the_registry
+    I::ENGINES.each do |e|
+      registered = rows.select { |r| r["registered_#{e}"] == "yes" }
+      assert_equal 5592, registered.size
+      assert registered.all? { |r| I::DISPOSITIONS.key?(r["disposition_#{e}"]) }, "#{e}: an RPC it registers has no disposition"
+      assert_equal registered.size, I.tally_dispositions(rows, e).values.sum, "#{e}: the dispositions do not sum to the registered total"
+    end
+    assert_equal({ "proven" => 45, "excluded" => 29, "unreachable" => 604, "unaccounted" => 4914 }, I.tally_dispositions(rows, "iris"))
+    assert_equal({ "proven" => 44, "excluded" => 29, "unreachable" => 604, "unaccounted" => 4915 }, I.tally_dispositions(rows, "ydb"))
+    assert_equal %w[proven proven], row("ORWU USERINFO").values_at("disposition_iris", "disposition_ydb")
+    assert_equal %w[excluded excluded], row("CIAVMRPC GETPAR").values_at("disposition_iris", "disposition_ydb")
+    assert_equal %w[unreachable unreachable], row("ADE APPT ADD").values_at("disposition_iris", "disposition_ydb")
+    # Wrapped, passed on IRIS, failed on YottaDB: the difference shows per engine.
+    assert_equal %w[proven unaccounted], row("ORWRP REPORT TEXT").values_at("disposition_iris", "disposition_ydb")
+    assert_empty I.problems(rows, releases, I.context_clients(ROOT))
+    md = files["rpc-inventory.md"]
+    assert_includes md, "| **not yet accounted for** | 4914 | 4915 |"
+    assert_includes md, "| registered (the sum) | 5592 | 5592 |"
+    assert_includes md, "**Not yet accounted for** on either release (4915), VueCentric-observed first, with the recorded calls: `ORWDX DGNM` (64),"
+  end
+
+  # An RPC lakeraven-ehr calls is never excluded: excluding one fails the inventory, naming it.
+  def test_an_rpc_lakeraven_ehr_calls_cannot_be_excluded
+    assert_equal "yes", row("XUS GET USER INFO")["lakeraven_ehr"]
+    excluded = I.reviewed_exclusions(ROOT).merge("XUS GET USER INFO" => "write_needs_fixture")
+    rs = I.rows(releases, coverage, I.clients(ROOT), excluded)
+    assert_equal [ "XUS GET USER INFO is excluded (write_needs_fixture) and lakeraven-ehr calls it: " \
+                   "take it out of #{I::EXCLUSIONS} and prove it" ], I.problems(rs, releases, I.context_clients(ROOT))
+    assert_equal %w[excluded excluded], rs.find { |r| r["rpc"] == "XUS GET USER INFO" }.values_at("disposition_iris", "disposition_ydb")
+  end
+
   # A reviewed exclusion on an RPC a wrapper sends stays in the row and is named in the summary.
   def test_an_excluded_rpc_a_wrapper_sends_is_reported
     excluded = I.reviewed_exclusions(ROOT).merge("ORWU USERINFO" => "gui_plumbing")
@@ -157,7 +190,8 @@ class RpcInventoryTest < Minitest::Test
     tags = { "iris" => IRIS, "ydb" => YDB }
     notes = I.release_notes(tags, header, { tag: "v0.4.0", header: HEADER_EFA4BA23 })
     assert_includes notes, "`bundle exec rake rpc:inventory IRIS=#{IRIS} YDB=#{YDB}`"
-    assert_includes notes, "Columns changed since `v0.4.0`: added `vuecentric_calls`, `vuecentric_sessions`, `excluded`; removed or renamed none."
+    assert_includes notes, "Columns changed since `v0.4.0`: added `clients`, `client_scope`, `vuecentric_calls`, `vuecentric_sessions`, " \
+                           "`excluded`, `disposition_iris`, `disposition_ydb`; removed or renamed none."
     assert_includes I.release_notes(tags, header, { tag: "v0.5.0", header: header }), "Columns: the same #{I::COLUMNS.size} as `v0.5.0`."
     assert_includes I.release_notes(tags, header, nil), "the first release to carry the inventory"
   end

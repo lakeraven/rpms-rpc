@@ -1,0 +1,69 @@
+# The client application each broker option is registered for. rake rpc:inventory (tools/rpc_inventory) reads it to
+# fill the clients and client_scope columns (rpms-rpc#957): an RPC's clients are those of the options in its contexts.
+# The options are the ones the openrpms releases' <tag>-rpcs.json name in a reach context, nested options included
+# (reach.via, openrpms#1359); an option a release names that has no row here fails the task, naming the option.
+# One row per option, naming the client application the option exists for (two rows would give an option two); what
+# VueCentric itself calls is the inventory's vuecentric column. Clients are named generically, never by site,
+# organisation or person. When the evidence does not say, the client is "unknown", basis "not determined".
+#
+# The bases cite:
+#   package      the #9.4 package that owns the option's namespace, as the release's packages_9_4.txt names it
+#   ^DIC(19)     the option's menu text and description as FOIA RPMS ships them (Kernel/Globals/19+OPTION.zwr)
+#   named        VueCentric's binaries name RPCs that only this option lists (clients/vuecentric-named.txt)
+#   nested       the option sits inside another on the release image (openrpms#1359), so that option's client reaches it
+#   routines     a comment in the package's FOIA routines
+# This file is reviewed data: the pull request that adds or changes a row is its review.
+option	client	basis
+ADEKRPC	Dental GUI	package ADE (IHS DENTAL); ^DIC(19) menu text "Dental Application Context"
+AGGRPC	Patient Registration GUI	package AGG (Patient Registration GUI); ^DIC(19): "all the RPC calls needed by the Patient Registration GUI"
+AMHGRPC	Behavioral Health GUI	package AMH (IHS BEHAVIORAL HEALTH); ^DIC(19) menu text "RPMS Behavioral Health GUI"; VueCentric also names 4 of its RPCs, AMHBH ENCOUNTER FORM among them (the vuecentric column)
+BDMGRPC	Visual DMS	package BDM (DIABETES MANAGEMENT SYSTEM); ^DIC(19) menu text "Visual DMS RPC's"
+BGPGRPC	CRS GUI	package BGP (IHS CLINICAL REPORTING); routines: BGPG* log sensitive-record access as "BGPGRPC^CRS GUI"
+BJPNRPC	VueCentric	package BJPN (PRENATAL CARE MODULE); ^DIC(19): "the RPC calls needed by the EHR Prenatal Care Module"; named: 49 of its 64 RPCs
+BLRRLRPC	Reference Lab Interface Monitor	package BLR (IHS LABORATORY); ^DIC(19) menu text "Reference Lab Interface Monitor Context"; routines: BLRRLMST "Reference Lab Monitor Utilities"
+BMCRPC	VueCentric	package BMC (REFERRED CARE INFO SYSTEM); ^DIC(19): "the broker context for RCIS component in the EHR GUI"; named: all 21 RPCs only it lists
+BMXRPC	any BMX client	package BMX (BMXNET ADO.NET DATA PROVIDER); ^DIC(19) menu text "BMX Procedure Calls"; the BMXNet library's own RPCs, which every BMX client calls (lib/rpms_rpc/api/bmx.rb); VueCentric also names 4 that only it lists, BMX CIA among them (the vuecentric column)
+BNIRPC	CPHD Activity Data System GUI	package BNI (BNI CPHD ACTIVITY DATASYSTEM); ^DIC(19) menu text "BNI Application Context"; routines: BNIGE "save off the data from the GUI client"
+BQIRPC	iCare	package BQI (ICARE MANAGEMENT SYSTEM); ^DIC(19): "all of the RPC calls to be used for the iCare package"
+BSDXRPC	Windows Scheduling	package BSDX (IHS Windows Scheduling); ^DIC(19) menu text "WINDOWS SCHEDULING PROCEDURE CALLS", whose description says Windows Scheduling users need it
+BSTSRPC	VueCentric	package BSTS (IHS STANDARD TERMINOLOGY); named: 9 of its 11 RPCs, among them BSTS GET CODESETS and BSTS SNOMED SEARCH; nested in BJPNRPC (openrpms#1359)
+BTPWRPC	iCare	package BTPW (CARE MANAGEMENT EVENT TRACKING); ^DIC(19) menu text "CMET Procedure Calls"; nested in BQIRPC (openrpms#1359)
+BUSARPC	iCare	package BUSA (IHS USER SECURITY AUDIT); ^DIC(19) menu text "BUSA RPC Calls"; nested in BQIRPC (openrpms#1359)
+CIANB MAIN MENU	VueCentric	package CIAN (CIA NETWORK COMPONENTS); ^DIC(19) menu text "CIA Broker Main Menu", the menu of VueCentric's broker; its one RPC, BMC ACKNOWLEDGE DT UPDATE, is filed here by the RCIS component's patch BMC*4.0*16 (routines: BMC4P16 P16RPC)
+CIAV VUECENTRIC	VueCentric	VueCentric's own option: package CIAV (VUECENTRIC FRAMEWORK); ^DIC(19) menu text "VueCentric"; what VueCentric signs on under (lib/rpms_rpc/cia_client.rb SIGNON_CONTEXT)
+DBTS MENU	Diabetes Tracking client	^DIC(19) menu text "DIABETES TRACKING (BROKER OPTION)"; routines: DBTSACC "logging in to use the diabetes register on the client"
+DGQE VIC RPCS	VIC card application	package DG (REGISTRATION); ^DIC(19) menu text "VIC RPC Menu", whose broker calls retrieve the data to create a VIC card
+DGRR GUI PATIENT LOOKUP	Java Patient Lookup	package DG (REGISTRATION); ^DIC(19): "RPC access for Java Patient Lookup users"
+DGRR PATIENT SERVICE QUERY	unknown	not determined
+GMV V/M GUI	Vitals/Measurements GUI	^DIC(19): "controls access to the GUI Vitals/Measurements application"
+IBD SCANNING WORKSTATION	AICS Scanning Workstation	package IBD (AUTOMATED INFO COLLECTION SYS); ^DIC(19) menu text "AICS Scanning Workstation"
+LR REGISTRATION CONTEXT	rpms-rpc	not stock: openrpms adds it on demo images (reconciliation/shared/SEEDDDR.m, openrpms#500) for the gem's composed registration path, which rpms-rpc retired (rpms-rpc#409, lib/rpms_rpc/api/registration.rb)
+MWVS MEDICAL DOMAIN WEB SVCS	Medical Domain Web Services	^DIC(19): "the context option used by a number of applications that use the Medical Domain Web Services (MDWS) functionality"
+OR BCMA ORDER COM	BCMA	package OR (ORDER ENTRY/RESULTS REPORTING); ^DIC(19) menu text "OR BCMA ORDER COM VERSION 1.0"
+OR CPRS GUI CHART	CPRS GUI	package OR (ORDER ENTRY/RESULTS REPORTING); ^DIC(19): "the RPCs used by the CPRS GUI (CPRSChart.EXE)"
+ORRCM REPORTING	CPRS Query/Reporting	package ORRC (CARE MANAGEMENT); ^DIC(19): "access to the GUI Reporting tools for CPRS"
+ORRCMC DASHBOARD	HealtheVet Desktop	package ORRC (CARE MANAGEMENT); ^DIC(19): "RPCs called by the Care Management Dashboard", a HealtheVet Desktop perspective (ORRCMC GENERAL)
+ORRCMC GENERAL	HealtheVet Desktop	package ORRC (CARE MANAGEMENT); ^DIC(19): "RPCs called by clinical perspectives within the HealtheVet Desktop"
+ORRCMC PATIENT TASK	HealtheVet Desktop	package ORRC (CARE MANAGEMENT); ^DIC(19): "RPCs called by the Care Management Task Editor", a HealtheVet Desktop perspective (ORRCMC GENERAL)
+ORRCMC QUERY TOOL	HealtheVet Desktop	package ORRC (CARE MANAGEMENT); ^DIC(19): "RPCs called by the Care Management Query Tool", a HealtheVet Desktop perspective (ORRCMC GENERAL)
+ORRCMC SIGN LIST	HealtheVet Desktop	package ORRC (CARE MANAGEMENT); ^DIC(19): "the RPCs called by the Sign List perspective"
+PSA GUI UPLOAD	Drug Accountability upload utility	package PSA (DRUG ACCOUNTABILITY); ^DIC(19) menu text "UPLOAD UTILITY": "upload invoice data from the prime vendor"
+PSB GUI CONTEXT - USER	BCMA	package PSB (BAR CODE MED ADMIN); ^DIC(19) menu text "BCMA Client Context"
+PXRM REMINDER GUI	Reminder Exchange GUI	package PXRM (CLINICAL REMINDERS); ^DIC(19): "the RPC's used by the Reminder Exchange GUI"
+SCMC PCMM GUI WORKSTATION	PCMM GUI	^DIC(19): "the Primary Care Management Module's GUI front-end"
+SD WAIT LIST GUI	Wait List import GUI	package SD (SCHEDULING); ^DIC(19) menu text "GUI IMPORT MENU"; its RPCs are SD W/L IMPORT API and the SD W/L RETRIVE lookups
+VAFCTF RPC CALLS	CPRS GUI	^DIC(19) menu text "Treating Facility Calls for CPRS"
+VEN RPC	VueCentric	package VEN (NEW ENCOUNTER FORM); ^DIC(19): "Broker option for PCC+ components"; named: 17 of the 28 RPCs only it lists
+XHDXC DESKTOP	HealtheVet Desktop	package XHD (HEALTHEVET DESKTOP); ^DIC(19): "RPCs called by the HealtheVet Desktop"
+XOBV JUNIT TESTER	VistALink test tools	package XOBV (VISTALINK); ^DIC(19): "used by VistALink developers to test VistALink functionality"
+XOBV VISTALINK TESTER	VistALink test tools	package XOBV (VISTALINK); ^DIC(19): "the VistALink Tester application context"
+XQAL GUI ALERTS	Kernel GUI Alerts components	^DIC(19): "the context option for the Kernel Alert components"
+XU EPCS EDIT DATA	ePCS prescriber data GUI	package XU (KERNEL); ^DIC(19): "permitted to edit the data related to e-prescribing of controlled substances"
+XUPS VISTALINK	VistALink applications	package XU (KERNEL); ^DIC(19) menu text "XUPS VISTALINK"; its one RPC is XUPS PERSONQUERY
+XUS KAAJEE PROXY LOGON	KAAJEE web applications	package XU (KERNEL); ^DIC(19): "KAAJEE Application User Broker Context"
+XUS KAAJEE WEB LOGON	KAAJEE web applications	package XU (KERNEL); ^DIC(19) menu text "KAAJEE BROKER CONTEXT"
+XUS SIGNON	any XWB or BMX client	package XU (KERNEL); ^DIC(19) menu text "Kernel sign-on context"; BMX files its sign-on grants here (openrpms docs/CLIENTS.md, the context gate)
+XUSSPKI UPN SET	ePCS PIV card utility	package XU (KERNEL); ^DIC(19) menu text "ePCS Set SAN from PIV Card"
+XWB BROKER EXAMPLE	RPC Broker sample programs	package XWB (RPC BROKER); ^DIC(19): "RPC Broker Example exists as a teaching tool"
+XWB EGCHO	RPC Broker sample programs	package XWB (RPC BROKER); ^DIC(19) menu text "RPC BROKER DEMO/TEST"
+XWB RPC TEST	RPC Broker sample programs	package XWB (RPC BROKER); ^DIC(19) menu text "RPC"; its RPCs are XWB EGCHO STRING and XWB GET VARIABLE VALUE

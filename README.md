@@ -635,8 +635,26 @@ The Markdown starts with a summary: counts per engine, how the engines differ, a
 ```sh
 rake rpc:inventory                        # the newest published release of each engine
 rake rpc:inventory IRIS=<tag> YDB=<tag>   # pinned: the same tags and checkout give the same bytes
-# EXPLICIT SUCCESS: rpc:inventory wrote tmp/rpc-inventory/rpc-inventory.csv and tmp/rpc-inventory/rpc-inventory.md: 5592 RPCs, ...
+# EXPLICIT SUCCESS: rpc:inventory wrote tmp/rpc-inventory/rpc-inventory.csv and tmp/rpc-inventory/rpc-inventory.md: 5592 RPCs, ...; not yet accounted for: iris ..., ydb ...
 ```
+
+Every registered RPC has one disposition per release (`disposition_iris`, `disposition_ydb`), the first that holds:
+
+| Disposition | Meaning |
+|---|---|
+| `excluded` | a person decided not to wrap it, with a reason, in `data/rpc_coverage/exclusions.yml` |
+| `unreachable` | no client can call it on that release, by its reach class (no routine, no entry point, inactive, no context, out of order) |
+| `proven` | a wrapper sends it, and the release's live run passed it (`live_*`) |
+| `unaccounted` | none of these: the backlog, whose target is 0 |
+
+The success line prints the `unaccounted` count per release, and the Markdown lists those RPCs, VueCentric-observed first.
+To move one, wrap it and add its live spec, or add it to `exclusions.yml` with a reason.
+An exclusion is never final: an RPC lakeraven-ehr calls cannot be excluded, and the task fails, naming it, when one is.
+`clients` names the client applications an RPC is registered for: each option in `contexts`, nested options included where the release carries them, mapped by the reviewed `data/rpc_inventory/context-clients.tsv` (option, client, basis).
+`client_scope` says whether that is `one` client, `shared` by several, or `none`.
+An option a release lists that the map lacks fails the task, naming it; add its row, with the evidence, in the same pull request.
+The Markdown counts, per client application, the RPCs it may call, those only it reaches, and how those are accounted for.
+Only VueCentric has recorded sessions, so for any other client the label shows permission, not use.
 
 It downloads each release's `<tag>-rpcs.json`, `<tag>-rpms-rpc-live.json`, `<tag>-harness.json` and `<tag>-conformance-<role>.jsonl` (`-operator` and `-provider`; a release gated before roles carries `-programmer` and `-least_privilege`, read as they are) with `gh` into `tmp/openrpms/<tag>/` (`CACHE=` overrides) once, and writes `tmp/rpc-inventory/` (`OUT=`).
 Nothing is committed: the output is a view of published releases, as `rake openrpms:matrix` is.

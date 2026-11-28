@@ -27,7 +27,13 @@ require_relative "../rpc_coverage/rpc_coverage"
 #                   and the reviewed exclusions in data/rpc_coverage/exclusions.yml (a decided "do not wrap")
 #   the clients     data/rpc_inventory/clients/ (VueCentric named and observed, BPRM entry points, lakeraven-ehr;
 #                   rake rpc:inventory_clients writes them from their sources, tools/rpc_inventory/clients.rb) and
-#                   data/rpc_tiers/observed/ (a recorded VueCentric session); observed lists carry call counts
+#                   data/rpc_tiers/observed/ (a recorded VueCentric session); observed lists carry call counts; and
+#                   data/rpc_inventory/context-clients.tsv, the reviewed client application of each broker option
+#
+# Every registered RPC gets one disposition per release (rpms-rpc#957): proven, excluded by review, unreachable on
+# the release, or not yet accounted for, the backlog whose target is 0. render fails, naming each, on an option the
+# map lacks, an excluded RPC lakeraven-ehr calls, and dispositions that do not sum to the registered total. An
+# excluded RPC that answers live fails rake rpc:coverage, as before (RpcCoverage.exclusion_problems).
 #
 # Same inputs, same bytes: rows are byte-sorted by RPC name, every list in a cell is sorted, and nothing reads a
 # clock. The output is not committed (tmp/ is ignored): it is a view of published releases, like openrpms:matrix.
@@ -42,16 +48,24 @@ module RpcInventory
   CLIENT_DIR = "data/rpc_inventory/clients"
   OBSERVED_DIR = "data/rpc_tiers/observed"
   EXCLUSIONS = "data/rpc_coverage/exclusions.yml"
+  CONTEXT_CLIENTS = "data/rpc_inventory/context-clients.tsv"
   # The reasons a person decided, not the ones each release's reach classes give (those are the reach_* columns).
   REVIEWED = (RpcCoverage::EXCLUSION_REASONS.keys - RpcCoverage::REACH_REASONS.values).freeze
+  # One per registered RPC and release (disposition says which takes precedence).
+  DISPOSITIONS = {
+    "proven" => "proven: a wrapper sends it and the release's live run passed it",
+    "excluded" => "excluded by review (data/rpc_coverage/exclusions.yml)",
+    "unreachable" => "unreachable on the release (its reach class)",
+    "unaccounted" => "**not yet accounted for**"
+  }.freeze
   # What an rpms-rpc release carries (.github/workflows/openrpms-tags.yml).
   FILES = %w[rpc-inventory.csv rpc-inventory.md].freeze
 
   COLUMNS = %w[
     rpc package_prefix package
-    registered_iris registered_ydb reach_iris reach_ydb contexts entry_point
+    registered_iris registered_ydb reach_iris reach_ydb contexts clients client_scope entry_point
     vuecentric vuecentric_calls vuecentric_sessions bprm lakeraven_ehr
-    excluded wrappers wrapper_paths rpc_path resource operation operation_source read_write
+    excluded disposition_iris disposition_ydb wrappers wrapper_paths rpc_path resource operation operation_source read_write
     live_tests captured_replies
     live_iris live_ydb wire_cases_iris wire_cases_ydb
   ].freeze
@@ -64,6 +78,9 @@ module RpcInventory
     "reach_*" => "that release's reach class (client-callable and broker-exempt are callable)",
     "contexts" => "the #19 broker options that reach it: those whose RPC multiple lists it, and, from an rpcs.v3 release, " \
                   "those that reach it through a nested option (reach.via); one value when the engines agree, else `iris: ...; ydb: ...`",
+    "clients" => "the client applications the options in `contexts` are registered for (#{CONTEXT_CLIENTS}), the same way; " \
+                 "only VueCentric's recorded sessions show use, so for any other client it shows permission, not use",
+    "client_scope" => "`one` client, `shared` by several, or `none`, the same way",
     "entry_point" => "TAG^ROUTINE, the same way",
     "vuecentric" => "`observed` when a recorded VueCentric session called it, `named` when only the client's binaries name it",
     "vuecentric_calls" => "how many times the recorded VueCentric sessions called it, all sessions summed; blank when none did",
@@ -72,6 +89,9 @@ module RpcInventory
     "lakeraven_ehr" => "`yes` when a gem method lakeraven-ehr calls sends it",
     "excluded" => "rpms-rpc's reviewed decision not to wrap it (data/rpc_coverage/exclusions.yml): " \
                   "#{REVIEWED.map { |r| "`#{r}`" }.join(' or ')}; blank otherwise, and kept when a wrapper sends it anyway",
+    "disposition_*" => "how that release accounts for it, the first that holds: `excluded` (the column above), `unreachable` " \
+                       "(no client can call it there, by its reach class), `proven` (a wrapper sends it and `live_*` is pass), " \
+                       "else `unaccounted`, the backlog; blank when that release does not register it",
     "wrappers" => "the rpms-rpc public methods that send it (tools/api_coverage)",
     "wrapper_paths" => "each wrapper's REST verb and path in the client API document (rake openapi:api)",
     "rpc_path" => "the RPC's own address in the RPC surface document (rake openapi:surface), derived from its name",
@@ -238,8 +258,14 @@ module RpcInventory
     all.select { |_, reason| REVIEWED.include?(reason) }.sort.to_h
   end
 
-  # { vuecentric_named:, vuecentric_observed:, bprm_entry_points:, lakeraven_ehr_methods: } as sorted lists, and
-  # vuecentric_counts (observed_calls).
+  # { option => [client application, ...] } from the reviewed map, CONTEXT_CLIENTS: one row per option and client.
+  def context_clients(root)
+    rows = tsv_rows(File.join(root, CONTEXT_CLIENTS), %w[option client basis])
+    rows.group_by(&:first).sort.to_h { |option, rs| [ option, rs.map { |r| r[1] }.uniq.sort ] }
+  end
+
+  # { vuecentric_named:, vuecentric_observed:, bprm_entry_points:, lakeraven_ehr_methods: } as sorted lists,
+  # vuecentric_counts (observed_calls), and context_clients.
   def clients(root)
     dir = File.join(root, CLIENT_DIR)
     counts = observed_calls(root)
@@ -248,7 +274,8 @@ module RpcInventory
       vuecentric_observed: counts.keys,
       vuecentric_counts: counts,
       bprm_entry_points: names_in(File.join(dir, "bprm-entry-points.txt")).uniq.sort,
-      lakeraven_ehr_methods: names_in(File.join(dir, "lakeraven-ehr-methods.txt")).map { |m| m.delete_prefix("RpmsRpc::") }.uniq.sort
+      lakeraven_ehr_methods: names_in(File.join(dir, "lakeraven-ehr-methods.txt")).map { |m| m.delete_prefix("RpmsRpc::") }.uniq.sort,
+      context_clients: context_clients(root)
     }
   end
 
@@ -319,6 +346,22 @@ module RpcInventory
     present.map { |e, v| "#{e}: #{v}" }.join("; ")
   end
 
+  # One release's disposition of an RPC it registers, the first that holds. reason: what
+  # RpcCoverage.exclusions_for gives it on that release, where a reviewed reason wins over the reach class; live: its
+  # live_* verdict there.
+  def disposition(reason, wrapped, live)
+    if REVIEWED.include?(reason) then "excluded"
+    elsif reason then "unreachable"
+    elsif wrapped && live == "pass" then "proven"
+    else "unaccounted"
+    end
+  end
+
+  def client_scope(clients) = { 0 => "none", 1 => "one" }.fetch(clients.size, "shared")
+
+  # The engine's part of a cell agree wrote: the cell itself when the engines agree.
+  def engine_value(cell, engine) = cell.match(/\Airis: (.*); ydb: (.*)\z/)&.captures&.fetch(ENGINES.index(engine)) || cell
+
   def live_cells(release)
     record = release.live
     return {} unless record.is_a?(Hash) && record["rpcs"].is_a?(Hash)
@@ -342,6 +385,9 @@ module RpcInventory
   # excluded: reviewed_exclusions.
   def rows(releases, cov, cli, excluded)
     by_engine = releases.to_h { |r| [ r.engine, r ] }
+    map = cli[:context_clients]
+    # Per release, every exclusion: the reviewed ones and the ones its reach classes compute (the surface is the registry).
+    gone = by_engine.transform_values { |r| RpcCoverage.exclusions_for(excluded, r.surface, r.surface).exclusions }
     senders = Hash.new { |h, k| h[k] = [] }
     cov[:methods].each do |m|
       key = "#{m['module'].delete_prefix('RpmsRpc::')}.#{m['method']}"
@@ -373,6 +419,7 @@ module RpcInventory
       end
       resources = paths.map { |a| resource_of_path(a[:path]) }.reject(&:empty?).uniq.sort
       resources = cited_files(any).map { |n| "FileMan ##{n}" } if resources.empty?
+      apps = rpc.compact.transform_values { |r| r.reaching_contexts.flat_map { |o| map.fetch(o, []) }.uniq.sort }
       name_op = name_operation(name)
       operation, source = if ops.any? then [ ops.join(";"), "wrapper" ]
       elsif name_op then [ name_op, "name" ]
@@ -383,6 +430,8 @@ module RpcInventory
         "package_prefix" => any&.package&.dig(:prefix).to_s,
         "package" => any&.package&.dig(:name).to_s,
         "contexts" => agree(rpc.compact.transform_values { |r| r.reaching_contexts.sort.join("; ") }),
+        "clients" => agree(apps.transform_values { |a| a.join("; ") }),
+        "client_scope" => agree(apps.transform_values { |a| client_scope(a) }),
         "entry_point" => agree(rpc.compact.transform_values { |r| r.entry_point.to_s }),
         "vuecentric" => if observed[name] then "observed" elsif named[name] then "named" else "" end,
         "vuecentric_calls" => cli[:vuecentric_counts].dig(name, :calls).to_s,
@@ -407,6 +456,7 @@ module RpcInventory
         row["reach_#{e}"] = r&.reach.to_s
         row["live_#{e}"] = live.dig(e, name) || (r ? "not-run" : "")
         row["wire_cases_#{e}"] = wire.dig(e, name).to_s
+        row["disposition_#{e}"] = r ? disposition(gone[e][name], ms.any?, row["live_#{e}"]) : ""
       end
       COLUMNS.to_h { |c| [ c, row.fetch(c) ] }
     end
@@ -434,6 +484,18 @@ module RpcInventory
   end
 
   def client_used?(row) = !row["vuecentric"].empty? || !row["bprm"].empty? || !row["lakeraven_ehr"].empty?
+
+  def tally_dispositions(rows, engine) = DISPOSITIONS.keys.to_h { |d| [ d, rows.count { |r| r["disposition_#{engine}"] == d } ] }
+
+  # { client => { "may" =>, "only" =>, disposition => count, ... } } on one engine: the RPCs a client's options reach,
+  # the ones only its options reach, and how those are accounted for.
+  def client_table(rows, engine)
+    apps = rows.select { |r| r["registered_#{engine}"] == "yes" }.map { |r| [ r, engine_value(r["clients"], engine).split("; ") ] }
+    apps.flat_map(&:last).uniq.sort_by { |c| [ c.downcase, c ] }.to_h do |client|
+      only = apps.select { |_, a| a == [ client ] }.map(&:first)
+      [ client, { "may" => apps.count { |_, a| a.include?(client) }, "only" => only.size }.merge(tally_dispositions(only, engine)) ]
+    end
+  end
 
   def summary(rows, releases)
     registered = rows.select { |r| ENGINES.any? { |e| r["registered_#{e}"] == "yes" } }
@@ -463,8 +525,31 @@ module RpcInventory
       operations: registered.map { |r| r["operation"].empty? ? "none derivable" : (r["operation"].include?(";") ? "several" : r["operation"]) }
                             .tally.sort_by { |k, v| [ -v, k ] }.to_h,
       read_write: registered.map { |r| r["read_write"] }.reject(&:empty?).tally.sort.to_h,
-      harness: releases.to_h { |r| [ r.engine, r.harness&.dig("harness", "rpms_rpc_commit").to_s[0, 12] ] }
+      harness: releases.to_h { |r| [ r.engine, r.harness&.dig("harness", "rpms_rpc_commit").to_s[0, 12] ] },
+      dispositions: ENGINES.to_h { |e| [ e, tally_dispositions(rows, e) ] },
+      clients: ENGINES.to_h { |e| [ e, client_table(rows, e) ] },
+      scopes: ENGINES.to_h { |e| [ e, rows.select { |r| r["registered_#{e}"] == "yes" }.map { |r| engine_value(r["client_scope"], e) }.tally ] },
+      # Not yet accounted for on either release, most recorded VueCentric calls first: [ rpc, calls ].
+      unaccounted: rows.select { |r| ENGINES.any? { |e| r["disposition_#{e}"] == "unaccounted" } }
+                       .sort_by { |r| [ -r["vuecentric_calls"].to_i, r["rpc"].b ] }.map { |r| [ r["rpc"], r["vuecentric_calls"] ] }
     }
+  end
+
+  # Why the inventory cannot stand, one line each; empty when it can (rpms-rpc#957). map: context_clients.
+  def problems(rows, releases, map)
+    listed = releases.flat_map { |r| r.surface.rpcs.flat_map(&:reaching_contexts).uniq.map { |o| [ o, r.tag ] } }
+    out = listed.reject { |o, _| map.key?(o) }.group_by(&:first).sort.map do |option, on|
+      "option #{option.inspect} (#{on.map(&:last).join(', ')}) has no row in #{CONTEXT_CLIENTS}"
+    end
+    rows.select { |r| r["lakeraven_ehr"] == "yes" && !r["excluded"].empty? }.each do |r|
+      out << "#{r['rpc']} is excluded (#{r['excluded']}) and lakeraven-ehr calls it: take it out of #{EXCLUSIONS} and prove it"
+    end
+    ENGINES.each do |e|
+      registered = rows.count { |r| r["registered_#{e}"] == "yes" }
+      counted = tally_dispositions(rows, e).values.sum
+      out << "the #{e} dispositions count #{counted} RPCs, not the #{registered} it registers" unless counted == registered
+    end
+    out
   end
 
   # --- rendering ------------------------------------------------------------------------------
@@ -537,6 +622,35 @@ module RpcInventory
     lines << "**VueCentric calls these in a recorded session, and no wrapper sends them** (#{calls.size}, most calls first, " \
              "with the calls): #{calls.empty? ? 'none' : calls.join(', ')}."
     lines << ""
+    engines = releases.sort_by(&:engine).map(&:engine)
+    lines << "## Accounted for"
+    lines << ""
+    lines << "Every registered RPC has one disposition per release (`disposition_*`). The target is none left not yet accounted for."
+    lines << ""
+    lines << "| | #{engines.join(' | ')} |"
+    lines << "|---|#{engines.map { '---:' }.join('|')}|"
+    DISPOSITIONS.each { |d, label| lines << "| #{label} | #{engines.map { |e| s[:dispositions][e][d] }.join(' | ')} |" }
+    lines << "| registered (the sum) | #{engines.map { |e| s[:registered][e] }.join(' | ')} |"
+    lines << ""
+    observed, others = s[:unaccounted].partition { |_, c| !c.empty? }
+    lines << "**Not yet accounted for** on either release (#{s[:unaccounted].size}), VueCentric-observed first, with the recorded calls: " \
+             "#{observed.empty? ? 'none observed' : observed.map { |n, c| "`#{n}` (#{c})" }.join(', ')}; " \
+             "then #{others.size} no recorded VueCentric session called (the `disposition_*` columns name them)."
+    lines << ""
+    lines << "## Client applications"
+    lines << ""
+    lines << "`clients` maps each option in `contexts` to the client applications it is registered for (#{CONTEXT_CLIENTS}). " \
+             "Nested options count where the release carries them (rpcs.v3 `reach.via`: #{releases.sort_by(&:engine).map { |r| "#{r.engine} #{r.surface.via? ? 'yes' : 'no'}" }.join(', ')}). " \
+             "Only VueCentric has recorded sessions, so for any other client the label shows permission, not use."
+    engines.each do |e|
+      lines << ""
+      lines << "| #{e}: client | may call | only this client | proven | excluded | unreachable | not yet accounted for |"
+      lines << "|---|#{Array.new(6, '---:').join('|')}|"
+      s[:clients][e].each { |client, c| lines << "| #{md_cell(client)} | #{[ c['may'], c['only'], *c.values_at(*DISPOSITIONS.keys) ].join(' | ')} |" }
+      lines << ""
+      lines << "On #{e}, #{s[:scopes][e].fetch('shared', 0)} RPCs are shared by several clients and #{s[:scopes][e].fetch('none', 0)} reached by none."
+    end
+    lines << ""
     lines << "## Columns"
     lines << ""
     LEGEND.each { |k, v| lines << "- `#{k}`: #{v}" }
@@ -549,11 +663,22 @@ module RpcInventory
     "#{lines.join("\n")}\n"
   end
 
-  # Both files for releases (each a Release) and a source checkout at root: { "rpc-inventory.csv" =>, ".md" => }.
+  # The rows for releases (each a Release) and a source checkout at root; raises naming every problem (problems).
   # cov: coverage(root, surface: the YottaDB release), when the caller already has it (the analysis of lib/ takes seconds).
+  def checked_rows(releases, root, cov: coverage(root, surface: releases.find { |r| r.engine == "ydb" }.surface))
+    cli = clients(root)
+    rs = rows(releases, cov, cli, reviewed_exclusions(root))
+    bad = problems(rs, releases, cli[:context_clients])
+    raise "#{bad.size} #{bad.size == 1 ? 'problem' : 'problems'}:\n  #{bad.join("\n  ")}" unless bad.empty?
+
+    rs
+  end
+
+  def files(rows, releases) = { "rpc-inventory.csv" => csv(rows), "rpc-inventory.md" => markdown(rows, releases) }
+
+  # Both files: { "rpc-inventory.csv" =>, ".md" => }.
   def render(releases, root, cov: coverage(root, surface: releases.find { |r| r.engine == "ydb" }.surface))
-    rs = rows(releases, cov, clients(root), reviewed_exclusions(root))
-    { "rpc-inventory.csv" => csv(rs), "rpc-inventory.md" => markdown(rs, releases) }
+    files(checked_rows(releases, root, cov: cov), releases)
   end
 
   # --- the release asset (.github/workflows/openrpms-tags.yml) --------------------------
