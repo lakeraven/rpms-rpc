@@ -291,9 +291,12 @@ module RpmsRpc
     #     multiple could not be read. The DFN is included; the patient exists.
     #   nil                                             — no add response
     #
-    # Raises Client::FrameTooLongError if a value cannot be framed on the wire
-    # (XWB over 999 bytes, BMX over 512); this multi-RPC method is not yet
-    # audited for that rule (#480), so a lookup or add may already have run.
+    #   { success: false, error: :frame_too_long, message: } — a value is over
+    #     the wire's framing limit (XWB 999 bytes, BMX 512), so the call that
+    #     carries it was not sent: AG's field check, the duplicate lookup or
+    #     the add. Nothing is filed. Every call after the add carries only the
+    #     new DFN and its HRN (#480). The message names the limit, never the
+    #     value.
     #
     # It sends what AG's window takes and files nothing around it. A value
     # AG's window has no parameter for is not sent, and the result names it,
@@ -383,6 +386,10 @@ module RpmsRpc
       end
 
       with_unfiled({ success: true, dfn: dfn, created: true, hrn: hrn }, agg_unsent(attrs))
+    rescue Client::FrameTooLongError => e
+      # AG's field check or the duplicate lookup could not be framed (#472);
+      # the add answers its own refusal (Agg). Both come before the add.
+      { success: false, error: :frame_too_long, message: e.message }
     end
     shape :register_via_agg, resource: "registrations", verb: "POST", path: "/registrations/via-agg"
 
@@ -526,13 +533,16 @@ module RpmsRpc
     #     (:invalid_dfn also when AG finds no #2 or #9000001 entry to lock)
     #   { success: false, error: :lock_failed, message: }  AG's lock is held
     #     elsewhere (the message names who) or did not answer; retryable
-    #   { success: false, error: :agg_rejected, window:, message:,
-    #     filed_windows: [...] }  a window AG refused; each window is its
-    #     own AGG UPDATE PATIENT call, so the windows before it are filed
-    #   { success: false, error: :frame_too_long, window:, message:,
-    #     filed_windows: [...] }  a value is over the wire's framing limit and
-    #     was refused before its window was sent (nothing of that window is
-    #     filed; message names the limit, never the value)
+    #   { success: false, error:, window:, message:, filed_windows: [...] }
+    #     the first window not filed, with Agg's error: :agg_rejected (AG
+    #     refused it), :agg_empty_reply (AG's reply carried no record) or
+    #     :frame_too_long (a value is over the wire's framing limit, so the
+    #     window was not sent; message names the limit, never the value).
+    #     Each window is its own AGG UPDATE PATIENT call, so the windows
+    #     before it are filed (#480).
+    #   { success: false, error: :frame_too_long, message:, filed_windows: [] }
+    #     a value AG checks is itself over the limit, so its check was not
+    #     sent and nothing is locked or filed
     #   nil  no broker reply to an AGG UPDATE PATIENT call
     #
     # Before anything is locked or filed, each value a window checks is run
@@ -551,6 +561,10 @@ module RpmsRpc
       return refused if refused
 
       Agg.editing(dfn: dfn) { update_windows(dfn, params_by_window) }
+    rescue Client::FrameTooLongError => e
+      # AG's check of a value could not be framed (#472). A window that cannot
+      # be framed is Agg's refusal, reported by update_windows.
+      { success: false, error: :frame_too_long, message: e.message, filed_windows: [] }
     end
     shape :update, resource: "registrations", verb: "PUT", path: "/patients/{dfn}/registrations"
 
@@ -1243,24 +1257,19 @@ module RpmsRpc
     end
 
     # One AGG UPDATE PATIENT call per window, in order; stop at the first
-    # window AG refuses or does not answer.
+    # window that is not filed or not answered, and name the windows filed
+    # before it.
     def update_windows(dfn, params_by_window)
       filed = []
       params_by_window.each do |window, params|
         result = Agg.update_patient(window: window, dfn: dfn, params: params)
         return nil if result.nil?
         unless result[:success]
-          return { success: false, error: :agg_rejected, window: window,
+          return { success: false, error: result[:error], window: window,
                    message: result[:message].to_s, filed_windows: filed }
         end
 
         filed << window
-      rescue RpmsRpc::Client::FrameTooLongError => e
-        # A value the wire would mis-frame is refused before that window is
-        # sent (#472). The windows before it are already filed, so keep the
-        # report the :agg_rejected path gives instead of letting it raise.
-        return { success: false, error: :frame_too_long, window: window,
-                 message: e.message, filed_windows: filed }
       end
       { success: true, dfn: dfn }
     end

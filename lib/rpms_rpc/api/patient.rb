@@ -126,7 +126,9 @@ module RpmsRpc
     #   { success: true, dfn:, created: }           on success,
     #   { success: false, error: Symbol, message: } on rejection
     #     (:duplicate_identity with candidate_dfns; :identity_unverifiable;
-    #      :agg_rejected / :hrn_file_failed / :hrn_already_assigned), or
+    #      :agg_rejected / :hrn_file_failed / :hrn_already_assigned;
+    #      :frame_too_long, a value over the wire's framing limit, refused
+    #      before the patient is created), or
     #   nil when the add gives no response. A missing lookup response is
     #   :identity_unverifiable and never authorizes an add. Only literal
     #   allow_duplicate: true overrides reviewed lookup candidates.
@@ -135,9 +137,6 @@ module RpmsRpc
     # user, scoped with Registration.with_lookup_client; without one,
     # registration is :identity_unverifiable and sends nothing (see
     # Registration.register, rpms-rpc#609).
-    #
-    # Raises Client::FrameTooLongError for a value the wire cannot frame
-    # (see Registration.register, #480).
     def register(attrs)
       Registration.register(attrs)
     end

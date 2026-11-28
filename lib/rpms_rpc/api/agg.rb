@@ -257,16 +257,18 @@ module RpmsRpc
     # ADD^AGGPTADD — create a patient from a demographics PARMS hash.
     # Returns { success: true, dfn:, message: } on "1^^DFN",
     # { success: false, error: :agg_rejected, message: } on "-1^message",
-    # or nil when the broker gives no response.
+    # { success: false, error: :frame_too_long, message: } when the PARMS
+    # cannot be framed (see frame_refused), or nil when the broker gives no
+    # response.
     def add_patient(params:, window: DEFAULT_WINDOW, dfn: "", client: RpmsRpc.client)
       in_context(client) do
         interpret_write(call_array(client, ADD_RPC, window, dfn.to_s, encode_parms(params)), require_dfn: true)
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e)
     end
     shape :add_patient, resource: "agg", verb: "POST", path: "/agg/patient"
 
-    # UPD^AGGPTUPD — edit an existing patient (DFN required). Same PARMS
-    # convention and reply shape as ADD (header RESULT^ERROR^OTHER_PARMS).
     # AG's own check of one window field, VAL^AGGWVAL: the call AG's client makes
     # before it saves. The field checked is the FIRST parameter (VAL takes the
     # validation tag from the first one the window defines one for); send that
@@ -309,10 +311,15 @@ module RpmsRpc
     end
     shape :window_values, resource: "agg", verb: "POST", path: "/patients/{dfn}/agg/window-values"
 
+    # UPD^AGGPTUPD — edit an existing patient (DFN required). Same PARMS
+    # convention and reply shape as ADD (header RESULT^ERROR^OTHER_PARMS),
+    # :frame_too_long included.
     def update_patient(dfn:, params:, window: DEFAULT_WINDOW, client: RpmsRpc.client)
       in_context(client) do
         interpret_write(call_array(client, UPDATE_RPC, window, dfn.to_s, encode_parms(params)))
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e)
     end
     shape :update_patient, resource: "agg", verb: "PUT", path: "/patients/{dfn}/agg"
 
@@ -348,11 +355,14 @@ module RpmsRpc
     # multiple (#2.01). An add files the name through FILE^DICN with no input
     # transform, so a caller checks the name first. Reply header
     # "I00010RESULT^T01024ERROR^I00010RIEN"; returns { success: true, ien: } or
-    # { success: false, error: :agg_rejected, message: }, nil for no reply.
+    # { success: false, error: :agg_rejected (or :frame_too_long), message: },
+    # nil for no reply.
     def update_aliases(dfn:, action:, ien: "", params: {}, client: RpmsRpc.client)
       in_context(client) do
         interpret_entry_write(call_array(client, UPDATE_ALIASES_RPC, dfn.to_s, action.to_s, ien.to_s, encode_parms(params)))
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e)
     end
     shape :update_aliases, resource: "agg", verb: "PUT", path: "/patients/{dfn}/agg/aliases"
 
@@ -442,23 +452,29 @@ module RpmsRpc
     # UPD^AGGPOTH: add ("A") or delete ("D") one entry of a multiple below a
     # dated entry, for the window "Other Languages" (#9000001.8605 under a
     # LANGUAGES ENTRY DATE) or "Internet Access Method". P3 is the DFN, P4 the
-    # dated entry's IEN. Returns { success: true } or { success: false, ... }.
+    # dated entry's IEN. Returns { success: true } or { success: false, ... },
+    # :frame_too_long included.
     def update_special_multiple(window:, dfn:, entry:, action:, params:, client: RpmsRpc.client)
       in_context(client) do
         interpret_entry_write(call_array(client, UPDATE_SPECIAL_MULTIPLES_RPC, window, dfn.to_s, entry.to_s, action.to_s,
                                          encode_parms(params)))
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e)
     end
     shape :update_special_multiple, resource: "agg", verb: "PUT", path: "/patients/{dfn}/agg/special-multiple"
 
     # UPD^AGGMLUPD: add ("A") or delete ("D") one entry of a multiple under the
     # patient, for the window "Other Tribe" (#9000001.43). P3 is the DFN, P4 the
-    # entry, "" to add. Returns { success: true } or { success: false, ... }.
+    # entry, "" to add. Returns { success: true } or { success: false, ... },
+    # :frame_too_long included.
     def update_multiple_record(window:, dfn:, action:, entry: "", params: {}, client: RpmsRpc.client)
       in_context(client) do
         interpret_entry_write(call_array(client, UPDATE_MULTIPLE_RECORD_RPC, window, action.to_s, dfn.to_s, entry.to_s,
                                          encode_parms(params)))
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e)
     end
     shape :update_multiple_record, resource: "agg", verb: "PUT", path: "/patients/{dfn}/agg/multiple-record"
 
@@ -749,6 +765,15 @@ module RpmsRpc
 
       error = record[:result].to_s == "-1" ? :invalid_dfn : :lock_failed
       { success: false, error: error, message: record[:message].to_s }
+    end
+
+    # A write's PARMS the wire cannot frame (XWB 999 bytes a value, BMX 512 a
+    # request) is refused before that call is sent (#472), so AG filed nothing
+    # of it. The writes answer with their failure hash; the message names the
+    # limit, never the value (#480). A caller that made AG calls before this one
+    # reports what those filed, as Registration.update does with filed_windows.
+    def frame_refused(error)
+      { success: false, error: :frame_too_long, message: error.message }
     end
 
     def legal_name_failure(error, message)

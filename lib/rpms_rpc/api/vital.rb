@@ -176,6 +176,11 @@ module RpmsRpc
     # Time (the caller's RPMS clock, not this process's); it is filed as each
     # measurement's date/time. Omitted, it is now on the server's clock
     # (ServerClock, ORWU DT "NOW"), not this process's (rpms-rpc#741).
+    #
+    # A payload line the wire cannot frame (XWB, 999 bytes) is refused before
+    # BEHOVM SAVE is sent: success false, raw nil and an error: naming the
+    # limit, never the value (#480). BMX sends no list parameter at all
+    # (NotImplementedError), as for every list-parameter write.
     def add(dfn, visit_string, measurements, provider_duz:, taken_at: nil)
       # provider_duz is required regardless of measurement count — checking
       # before the empty-list early return so add(..., [], provider_duz: nil)
@@ -195,6 +200,8 @@ module RpmsRpc
         raw:               raw,
         payload:           payload
       }
+    rescue RpmsRpc::Client::FrameTooLongError => e
+      { success: false, measurement_count: measurements.length, raw: nil, payload: payload, error: e.message }
     end
     shape :add, resource: "vitals", verb: "POST", path: "/patients/{dfn}/vitals"
 

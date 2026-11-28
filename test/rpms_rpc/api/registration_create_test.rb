@@ -101,6 +101,20 @@ class RegistrationCreateTest < Minitest::Test
     refute_includes sent.map(&:first), "CIANBRPC CANRUN"
   end
 
+  # #480: a value over a wire's framing limit is refused before the call that
+  # carries it is sent. AG's field checks here pass with the build's replies;
+  # the duplicate lookup, on the BMX session, is over BMX's 512-byte cut, so it
+  # is refused, and the add is never sent: no patient, and no DFN to report.
+  def test_a_lookup_the_wire_cannot_frame_is_refused_before_the_add
+    result = register(ATTRS.merge(name: "REGDEMO,#{'UNA' * 200}"), "greenfield")
+
+    assert_equal({ success: false, error: :frame_too_long }, result.slice(:success, :error, :dfn))
+    assert_match(/512/, result[:message])
+    refute_includes result[:message], "UNAUNA", "the message never carries the value"
+    assert_equal CapturedReplies.flow_calls(SLUG, "greenfield").first(3), sent, "AG's three field checks, then nothing"
+    assert_empty agg_calls("AGG ADD NEW PATIENT")
+  end
+
   # The AGG* RPCs are registered to AGGRPC alone (rpms-rpc#225), so the writes
   # bind it.
   def test_register_runs_the_agg_writes_under_the_agg_context

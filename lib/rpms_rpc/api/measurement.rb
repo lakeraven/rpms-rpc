@@ -231,6 +231,10 @@ module RpmsRpc
     # The units: keyword documents the caller's intent and is validated as
     # present, but cannot be transmitted; likewise qualifier has no wire
     # target and is not sent.
+    #
+    # An INP the wire cannot frame (XWB 999 bytes, BMX 512) is refused before
+    # BGOVMSR SET is sent: the failure hash plus an error: naming the limit,
+    # never the value (#480).
     def add(dfn, visit_ien, measurement_type, value, units:, qualifier: nil)
       return failure if invalid_id?(dfn) || invalid_id?(visit_ien) ||
                         blank?(measurement_type) || blank?(units) || value.nil?
@@ -250,6 +254,8 @@ module RpmsRpc
         ien: saved_ien,
         raw: raw
       }
+    rescue RpmsRpc::Client::FrameTooLongError => e
+      failure.merge(error: e.message)
     end
     shape :add, resource: "measurements", verb: "POST", path: "/patients/{dfn}/measurements"
 

@@ -1028,7 +1028,8 @@ module RpmsRpc
       # (#472; on a real session the context bind still goes out around it);
       # the writers answer { success:, raw: }, so say why in :error. This hash
       # carries :error, where a broker-side failure from result_from_raw
-      # carries :message and :raw only (#480).
+      # carries :message and :raw only. It stays apart: file_status reads
+      # :error to tell a refused frame from the routine's own message (#480).
       { success: false, raw: nil, error: e.message }
     end
 

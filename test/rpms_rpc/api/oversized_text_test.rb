@@ -123,6 +123,7 @@ class OversizedTextTest < Minitest::Test
     assert result.key?(:error), "keeps the error key of the normal failure shape"
     refute_empty result[:error].to_s
     refute_includes result[:error].to_s, LONG
+    assert_equal 5001, result[:ien], "names the note it was given, as any failure does (#480)"
   end
 
   def test_update_text_counts_bytes_not_characters
