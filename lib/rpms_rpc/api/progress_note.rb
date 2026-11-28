@@ -128,12 +128,33 @@ module RpmsRpc
     # wrap run on the validated UTF-8 string, so Encoding::CompatibilityError
     # cannot escape from a mismatched tag.
     #
-    # Update returns a 2-key {success:, raw:} shape rather than the
-    # create/sign-style 3-key {success:, ien:, raw:} — there's no new IEN
-    # to surface, and an :ien key on an update would mislead callers.
+    # A success is {success: true, raw:}: an update files no new record, so it
+    # carries no :ien. A failure for a valid note IEN also carries ien:, the
+    # note it was given (an Integer, as create answers it), and none of this
+    # text was filed. update_text is the second call of create-then-update, so
+    # whatever the reason for the failure, a host that has just created the
+    # note can find and retract the empty, unsigned note by that IEN (#480).
     def update_text(note_ien, text, wrap_width: WRAP_WIDTH)
       validate_wrap_width!(wrap_width)
-      return update_failure if invalid_id?(note_ien) || text.nil?
+      return update_failure if invalid_id?(note_ien)
+
+      written = write_text(note_ien, text, wrap_width)
+      written[:success] ? written : written.merge(ien: note_ien.to_i)
+    end
+    shape :update_text, resource: "progress-notes", verb: "PUT", path: "/progress-notes/{note_ien}/text"
+
+    # UNLOCK(ERR,TIUDA) (TIUSRVP.m:214-215): always ERR=0.
+    def unlock(note_ien)
+      return false if invalid_id?(note_ien)
+
+      first_piece(DataMapper.tiu_unlock_record.fetch_scalar(note_ien.to_s)) == "0"
+    end
+    shape :unlock, resource: "progress-notes", verb: "POST", path: "/progress-notes/{note_ien}/unlock"
+
+    private
+
+    def write_text(note_ien, text, wrap_width)
+      return update_failure if text.nil?
 
       utf8 = utf8_text(text)
       return utf8_failure if utf8.nil?
@@ -150,21 +171,8 @@ module RpmsRpc
       # raises NotImplementedError for every list or Hash parameter before
       # framing, so update_text on BMX raises for every note and never returns
       # the failure hash. That BMX behaviour predates #479 and is unchanged.
-      # update_text is the second call of create-then-update, so a host that
-      # already created the note holds an empty one (#480).
       { success: false, raw: nil, error: too_long_reason(e) }
     end
-    shape :update_text, resource: "progress-notes", verb: "PUT", path: "/progress-notes/{note_ien}/text"
-
-    # UNLOCK(ERR,TIUDA) (TIUSRVP.m:214-215): always ERR=0.
-    def unlock(note_ien)
-      return false if invalid_id?(note_ien)
-
-      first_piece(DataMapper.tiu_unlock_record.fetch_scalar(note_ien.to_s)) == "0"
-    end
-    shape :unlock, resource: "progress-notes", verb: "POST", path: "/progress-notes/{note_ien}/unlock"
-
-    private
 
     def validate_wrap_width!(wrap_width)
       return if wrap_width.is_a?(Integer) && wrap_width.between?(4, 999)

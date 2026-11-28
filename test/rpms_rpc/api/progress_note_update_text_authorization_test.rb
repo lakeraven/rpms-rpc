@@ -48,6 +48,7 @@ class RpmsRpc::ProgressNoteUpdateTextAuthorizationTest < Minitest::Test
     refute result[:success]
     assert_equal [ AUTH ], client.rpcs_called, "TIU SET DOCUMENT TEXT must not be sent"
     assert_match(/not authorized/i, result[:error])
+    assert_equal note.to_i, result[:ien], "the refusal names the note it was given (#480)"
   end
 
   def test_a_note_that_does_not_exist_is_refused_without_sending_text

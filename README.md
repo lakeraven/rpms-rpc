@@ -243,14 +243,27 @@ A request the wire cannot frame is refused before that request is sent, with a `
 `BmxClient::RequestTooLongError` for a BMX request over 512 bytes (`BMXMBRK` cuts a request there). The connection stays usable.
 CIA has no such limit.
 
-API methods whose contract is a failure hash catch it and answer with that hash plus an `:error` naming the limit (never the value;
-`Registration.update`'s byte count is the whole joined window): the visit writes (`ProgressNote.update_text`, `ExamComponent`, `HealthFactor`, `Pov`, `Procedure`,
-`ImmunizationRefusal`), `Problem` add/update/delete, `ESignature.remove`, the `Scheduling` writes, `Registration.update`
-(`error: :frame_too_long` with `filed_windows:`), `Referral`'s BMC writers and `DdrFileman.filer`. `Referral`'s refusal hash carries
-`:error`, where a broker-side failure carries `:message` and `:raw` only, so a caller that branches on `:message` must also check
-`:error`. The rest let the error propagate and are not yet audited (#480); `Registration.register` and `Patient.register` raise it.
-On a real session an API may already have bound its context before the refused write, which changes no record. A host that creates a record and then updates it (create, then `update_text`) still
-holds the first record after a refusal; a pre-check is tracked in #480. `ProgressNote.update_text` wraps a line longer than 80 bytes
+API methods whose contract is a failure hash catch it and answer with that hash, giving the reason in the hash's own reason key and
+naming the limit, never the value (#480): the visit writes (`ProgressNote.update_text`, `ExamComponent`, `HealthFactor`, `Pov`,
+`Procedure`, `ImmunizationRefusal`, `Vital.add`, `Measurement.add`, `Encounter.save`), `Problem` add/update/delete, `Allergy.save`
+and `.no_known_allergies`, `Order.save`, `ESignature.remove`, the `Scheduling` writes, `Registration.register` and `.update` (and
+`Patient.register` and `.update`, which call them), the `Agg` writes and `Coverage`'s writes (`error: :frame_too_long`), `Referral`'s
+BMC writers, `Bgu.send_mailman_message`, `Busa.log_security_audit` and `DdrFileman.filer`. `Registration.update`'s byte count is the
+whole joined window. `Referral`'s refusal hash carries `:error`, where a broker-side failure carries `:message` and `:raw` only, so a
+caller that branches on `:message` must also check `:error`.
+
+A write that makes several calls says what the calls before the refused one filed, so a host can clean up rather than guess.
+`Registration.update` names the windows already filed (`filed_windows:`; each window is its own AGG call). `Coverage.add_medicare`
+reports `header_left:` and `add_medicaid` rolls its new record back. `Registration.register` is refused only before the patient is
+created: at AG's field check, the duplicate lookup or the add, since no call after the add carries a caller's value. A host that
+creates a record and then updates it with a second call (create, then `update_text`) holds the first record after any refusal, so
+`ProgressNote.update_text`'s failure carries `ien:`, the note it was given, and the host can retract that note whatever the reason.
+
+The behavioral-health writers raise their `SaveError` instead, saying nothing was sent and keeping the `FrameTooLongError` as the
+cause. Code that calls `call_rpc` directly gets the `FrameTooLongError` itself. On a real session an API may already have bound its
+context before the refused write, which changes no record.
+
+`ProgressNote.update_text` wraps a line longer than 80 bytes
 (or `wrap_width:`, an Integer from 4 to 999) into `TIUX("TEXT",n,0)` pieces before it is sent (#479), so a line over 999 bytes is sent
 on XWB rather than refused, and the chart shows those pieces as separate lines. Rejoining the pieces with the dropped character restores
 the line. Joined with a single space, a tab at a cut reads back as a space, and a space or tab cut at the very end of a line is dropped.

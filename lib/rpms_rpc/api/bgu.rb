@@ -39,7 +39,9 @@ module RpmsRpc
     # means the routine ran, not that the group exists or that mail was
     # delivered. The reply "1" then "OK" is that answer. A two-node array
     # and a "1^OK" record are the same answer. Returns { success:, status: }
-    # or nil.
+    # or nil. A body or subject the wire cannot frame (XWB 999 bytes a value,
+    # BMX 512 a request) is refused before the call is sent: { success: false,
+    # status: nil, error: } naming the limit, never the text (#480).
     def send_mailman_message(subject:, body:, group:)
       subject_text = subject.to_s
       group_text = group.to_s
@@ -51,6 +53,8 @@ module RpmsRpc
         RpmsRpc.client.call_rpc(MAIL_RPC, body_text, subject_text, group_text)
       end
       mailman_result(raw)
+    rescue RpmsRpc::Client::FrameTooLongError => e
+      { success: false, status: nil, error: e.message }
     end
     shape :send_mailman_message, resource: "bgu", verb: "POST", path: "/bgu/send-mailman-message"
 
