@@ -13,6 +13,8 @@ require "rpms_rpc/api/immunization"
 # error or as an empty due list. Reads only.
 class ImmunizationForecastLiveTest < LiveSpec::Test
   runs_as :provider
+  # The forecast not made: the package's reason, and no due list or empty one.
+  proves "S-VIS-11.2", whole_then: true
   DEMO_DFNS = %w[2 3 4 990001].freeze
   STATUSES = [ "due", "past due" ].freeze
 

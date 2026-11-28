@@ -819,9 +819,22 @@ A live spec signs on as a test role, the way an app's tests sign on as an Admin 
 
 A spec declares its role (`runs_as :scheduler`), and a run signs on as one role (`ROLE=scheduler`) and runs only the specs that declare it; the run's summary says how many spec classes ran as that role and how many belong to another.
 A spec also declares the openrpms-ux scenarios it proves (`proves "S-SCH-09.1"`), only when its tests exercise the scenario's Given, When and Then as that role; `rake rpc:coverage` reports the pilot ones (above, RPC coverage).
+It adds `whole_then: true` only when its tests assert each scenario's whole Then (`proves "S-VIS-11.2", whole_then: true`); otherwise it proves part of it.
 A spec that declares no role fails, and so does one run by hand as a role it does not declare.
 `PERSONA` is retired: a run that still sets it fails, naming the `ROLE` to set.
 `bundle exec rake test:live_roles` lists every spec under the role that runs it.
+
+The declarations are this repository's rows of openrpms-ux's test plan, `docs/product-cycle/tests/rpms-rpc.tsv` there (openrpms-ux `docs/product-cycle/IMPLEMENTATIONS.md`, "Producers").
+Each row is one scenario, one test of the spec that declares it, and one role it runs as: interface `rpc`, `full` or `partial` from `whole_then:`, and the role's RPMS account as `as`.
+The rows are read from the specs' source, so writing them needs no broker:
+
+```sh
+bundle exec rake test:scenario_plan                                # print the rows
+bundle exec rake test:scenario_plan:write OPENRPMS_UX=<checkout>   # write them into an openrpms-ux checkout
+bundle exec rake test:scenario_plan:check OPENRPMS_UX=<checkout>   # exit 1 when that file is stale, or a spec declares a scenario its STORIES.md does not have
+```
+
+Run `:check` against openrpms-ux's main after changing a `proves` line or renaming a test, and land the written file there.
 
 Each role's account is defined once, in `lib/rpms_rpc/test_roles.rb`; the harness, `rake report:daily`, the wire captures and CI all read it.
 The accounts are the openrpms build's published demo users (SEEDPERS) on synthetic data, so their pairs are published there. The operator's pair is the `-demo` image's development credential (`SYS123` / `RPMS.000`, openrpms README quick start); a base or deployed image sets its own, and CI's operator run refuses an image whose `org.openrpms.profile` label is not `demo`.

@@ -11,6 +11,10 @@ require "rpms_rpc/api/terminology"
 # concepts. Reads only.
 class TerminologyLiveTest < LiveSpec::Test
   runs_as :provider, :front_desk_clerk
+  # The diagnosis search: SNOMED CT concepts with their ICD codes, and the
+  # clerk told the read is refused. Partial: no search for a term with no
+  # concept, and no check that every concept carries an ICD-10-CM code.
+  proves "S-VIS-02.4"
 
   def test_search_then_detail_then_code_sets
     return refused_without_bstsrpc { RpmsRpc::Terminology.search("diabetes") } if role == :front_desk_clerk
