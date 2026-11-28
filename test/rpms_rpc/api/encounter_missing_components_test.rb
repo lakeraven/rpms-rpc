@@ -3,6 +3,7 @@
 require "minitest/autorun"
 require "rpms_rpc"
 require "rpms_rpc/api/encounter"
+require "rpms_rpc/retry_safety"
 
 # BEHOENCX CHKVISIT rows: satisfied messages must not appear in missing_components (#563).
 # The rule, on rows with the texts BEHOXQPC.m can answer; the rows the build
@@ -137,5 +138,13 @@ class EncounterMissingComponentsTest < Minitest::Test
       { component: "POV", message: "Visit has POV pending" }
     ))
     assert_equal [ { component: "POV", message: "Visit has POV pending" } ], list
+  end
+
+  # CHKVISIT is not side-effect free: SEND^BEHOXQPC can file an alert through
+  # ENTRY^XQALGUI (BEHOXQPC.m:64-74), whose "-4 Notification exists" dedupe lasts
+  # only until the alert is processed or deleted. So Encounter.open is never retried.
+  def test_encounter_open_is_a_non_idempotent_write
+    assert_equal :non_idempotent_write, RpmsRpc::RetrySafety.for(RpmsRpc::Encounter, :open)
+    refute RpmsRpc::RetrySafety.auto_retry_safe?(RpmsRpc::Encounter, :open)
   end
 end

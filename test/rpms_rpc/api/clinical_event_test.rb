@@ -39,6 +39,9 @@ class ClinicalEventTest < Minitest::Test
   VISIT_DATETIME = "3260312.09"
   WELL_FORMED_VISIT_STRING = "3;3260902.0255;A"
   MALFORMED_VISIT_STRINGS = [ ";;", ";3260902.0255;A", "abc;3260902.0255;A", "3;;A" ].freeze
+  # Note 0: the visit looked up by location;date;category for a patient with none
+  # (the lookup the captured flows *_lookup recorded).
+  LOOKUP_INPUTS = [ "0", "990003", "#{LOCATION};#{VISIT_DATETIME};A" ].freeze
 
   def teardown
     RpmsRpc.reset!
@@ -110,15 +113,11 @@ class ClinicalEventTest < Minitest::Test
   end
 
   def test_visit_for_note_note_zero_with_visit_string_sends_capture_params
-    cap = load_unmapped_capture("ORWPCE GET VISIT").fetch("captures").find do |c|
-      c.fetch("inputs").first == "0"
-    end
-    refute_nil cap
     client = RecordingClient.new
     use(client)
-    clinical_event.visit_for_note(*cap.fetch("inputs"))
+    clinical_event.visit_for_note(*LOOKUP_INPUTS)
 
-    assert_equal [ [ "ORWPCE GET VISIT", *cap.fetch("inputs") ] ], client.calls
+    assert_equal [ [ "ORWPCE GET VISIT", *LOOKUP_INPUTS ] ], client.calls
   end
 
   def test_visit_status_sends_orwpce_hasvisit_params_from_capture
@@ -297,15 +296,11 @@ class ClinicalEventTest < Minitest::Test
   end
 
   def test_pce_for_note_note_zero_with_visit_string_sends_capture_params
-    cap = load_unmapped_capture("ORWPCE PCE4NOTE").fetch("captures").find do |c|
-      c.fetch("inputs").first == "0"
-    end
-    refute_nil cap
     client = RecordingClient.new
     use(client)
-    clinical_event.pce_for_note(*cap.fetch("inputs"))
+    clinical_event.pce_for_note(*LOOKUP_INPUTS)
 
-    assert_equal [ [ "ORWPCE PCE4NOTE", *cap.fetch("inputs") ] ], client.calls
+    assert_equal [ [ "ORWPCE PCE4NOTE", *LOOKUP_INPUTS ] ], client.calls
   end
 
   def test_visit_for_note_positive_note_rejects_malformed_visit_string
@@ -599,6 +594,53 @@ class ClinicalEventTest < Minitest::Test
 
     imm = bundle.fetch(:immunizations).find { |r| r[:ien] == "272" }
     assert_equal "Influenza, adjuvanted, trivalent, injectable, preservative free", imm[:name]
+    assert_sent_as_recorded
+  end
+
+  # The rest of note 3's bundle. The live spec asserts only the header's visit string.
+  def test_pce_for_note_rich_capture_models_every_record_it_carries
+    replay("pce_for_note_3")
+
+    bundle = clinical_event.pce_for_note("3", "4", "")
+    assert_equal "3;3260902.0255;A", bundle.dig(:header, :visit_string)
+    assert_equal "1", bundle.dig(:header, :has_cpt)
+
+    pov = bundle.fetch(:diagnoses).find { |r| r[:icd_code] == "J20.9" }
+    assert_equal "1", pov[:primary]
+    assert_nil pov[:comment_index]
+
+    cpt = bundle.fetch(:procedures).first
+    assert_equal "1", cpt[:quantity]
+    assert_equal "4", cpt[:provider_ien]
+    assert_nil cpt[:comment_index]
+
+    assert_equal 2, bundle.fetch(:immunizations).size
+    assert_equal "4", bundle.fetch(:immunizations).find { |r| r[:ien] == "272" }[:provider_ien]
+
+    xam = bundle.fetch(:exams).find { |r| r[:exam_ien] == "28" }
+    assert_equal "FOOT INSPECTION", xam[:name]
+    assert_equal "N", xam[:result]
+    assert_equal "4", xam[:provider_ien]
+
+    assert(bundle.fetch(:patient_education).any? { |r| r[:topic_ien].to_s == "1611" })
+  end
+
+  def test_pce_for_note_provider_only_capture_carries_chart_review_location
+    replay("pce_for_note_5")
+
+    bundle = clinical_event.pce_for_note("5", "4", "")
+    assert_equal "11;3260904.2344;T", bundle.dig(:header, :visit_string)
+    assert_equal [ "MANAGER,SYSTEM" ], bundle.fetch(:providers).map { |p| p[:name] }
+    assert_equal "CHART REVIEW", bundle.dig(:visit, :hospital_location_name)
+  end
+
+  def test_pce_for_note_lookup_finding_no_visit_is_a_header_only
+    replay("pce_for_note_lookup")
+
+    bundle = clinical_event.pce_for_note(*LOOKUP_INPUTS)
+    assert_equal LOOKUP_INPUTS.last, bundle.dig(:header, :visit_string)
+    assert_empty bundle.fetch(:diagnoses)
+    assert_empty bundle.fetch(:providers)
     assert_sent_as_recorded
   end
 

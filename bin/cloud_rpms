@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bin/cloud_rpms — run an openrpms release on a machine with Docker but no route to a
-# staging stack (a cloud agent VM), so wire:capture, bin/console and live tests reach a broker.
+# staging stack (a cloud agent VM), so bin/console, live tests and tools/capture_replies.rb reach a broker.
 #
 #   bin/cloud_rpms up       start dockerd if needed, then run the release's image; wait until healthy
 #   bin/cloud_rpms down     stop and remove the container (the volume stays)

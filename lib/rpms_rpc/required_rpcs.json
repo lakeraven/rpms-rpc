@@ -807,8 +807,7 @@
         "test/fixtures/captured_replies/agg-patient-lookup.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-hrn-readback.yml",
-        "test/fixtures/captured_replies/registration-safety.yml",
-        "test/fixtures/wire_captures/agg-lookup-patients.yml"
+        "test/fixtures/captured_replies/registration-safety.yml"
       ]
     },
     "AGG PATIENT EDIT CHECK": {
@@ -1702,8 +1701,7 @@
         "RpmsRpc::Encounter.open": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/encounter.yml",
-        "test/fixtures/wire_captures/behoencx-chkvisit.yml"
+        "test/fixtures/captured_replies/encounter.yml"
       ]
     },
     "BEHOENCX FETCH": {
@@ -1717,8 +1715,7 @@
         "test/fixtures/captured_replies/bsdx-scheduling.yml",
         "test/fixtures/captured_replies/encounter-save.yml",
         "test/fixtures/captured_replies/encounter.yml",
-        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml",
-        "test/fixtures/wire_captures/behoencx-fetch.yml"
+        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml"
       ]
     },
     "BEHOENCX GETPRV": {
@@ -1741,8 +1738,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/encounter.yml",
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/behoencx-getvisit.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "BEHOENCX VISITLST": {
@@ -1783,8 +1779,7 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/patient-brief-header.yml",
-        "test/fixtures/captured_replies/patient-designated-providers.yml",
-        "test/fixtures/wire_captures/behoptcx-ptinfo.yml"
+        "test/fixtures/captured_replies/patient-designated-providers.yml"
       ]
     },
     "BEHOPTPC GETBDP": {
@@ -1794,8 +1789,7 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/patient-brief-header.yml",
-        "test/fixtures/captured_replies/patient-designated-providers.yml",
-        "test/fixtures/wire_captures/behoptpc-getbdp.yml"
+        "test/fixtures/captured_replies/patient-designated-providers.yml"
       ]
     },
     "BEHOPTPL DOBLKP": {
@@ -1881,8 +1875,7 @@
         "RpmsRpc::Measurement.newest_by_type": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/behovm2-vunits.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "BEHOXQ ALRLIST": {
@@ -2112,8 +2105,7 @@
         "RpmsRpc::Measurement.for_visit": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/bgovmsr-get.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "BGOVMSR LAST": {
@@ -2536,8 +2528,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-lookups.yml",
-        "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/wire_captures/bsdx-add-new-appointment.yml"
+        "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
     "BSDX ADD NEW AVAILABILITY": {
@@ -2602,8 +2593,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-lookups.yml",
-        "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/wire_captures/bsdx-cancel-appointment.yml"
+        "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
     "BSDX CANCEL AV BY DATE": {
@@ -2637,8 +2627,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml",
-        "test/fixtures/wire_captures/bsdx-checkin-appointment.yml"
+        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml"
       ]
     },
     "BSDX CHECKOUT APPOINTMENT": {
@@ -2743,8 +2732,7 @@
         "RpmsRpc::Scheduling.mark_no_show": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/wire_captures/bsdx-noshow.yml"
+        "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
     "BSDX NOSHOW COUNT": {
@@ -3110,8 +3098,7 @@
         "test/fixtures/captured_replies/registration-parameters.yml",
         "test/fixtures/captured_replies/registration-preferred-name.yml",
         "test/fixtures/captured_replies/registration-race-ethnicity.yml",
-        "test/fixtures/captured_replies/tribal.yml",
-        "test/fixtures/wire_captures/ddr-gets-entry-data.yml"
+        "test/fixtures/captured_replies/tribal.yml"
       ]
     },
     "DDR KEY VALIDATOR": {
@@ -3383,8 +3370,7 @@
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/data-mapper-fetch.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
-        "test/fixtures/captured_replies/retry-safety-reads.yml",
-        "test/fixtures/wire_captures/orqqal-list.yml"
+        "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
     },
     "ORQQCN CANEDIT": {
@@ -3450,8 +3436,7 @@
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orqqpl-list-retired-icd.yml",
-        "test/fixtures/captured_replies/read-call-formals.yml",
-        "test/fixtures/wire_captures/orqqpl-list.yml"
+        "test/fixtures/captured_replies/read-call-formals.yml"
       ]
     },
     "ORQQPL PROB COMMENTS": {
@@ -3534,8 +3519,7 @@
         "RpmsRpc::Reminders.applicable": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/orqqpxrm-reminders-applicable.yml",
-        "test/fixtures/wire_captures/orqqpxrm-reminders-applicable.yml"
+        "test/fixtures/captured_replies/orqqpxrm-reminders-applicable.yml"
       ]
     },
     "ORQQPXRM REMINDERS UNEVALUATED": {
@@ -3552,8 +3536,7 @@
       "replies": [
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/orqqvi-vitals.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "ORWDAL32 ALLERGY MATCH": {
@@ -3753,8 +3736,7 @@
         "RpmsRpc::ClinicalEvent.visit_for_note": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-get-visit.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE HASVISIT": {
@@ -3763,8 +3745,7 @@
         "RpmsRpc::ClinicalEvent.visit_status": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-hasvisit.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE NOTEVSTR": {
@@ -3780,8 +3761,7 @@
         "RpmsRpc::ClinicalEvent.pce_for_note": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-pce4note.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPS ACTIVE": {
@@ -3791,8 +3771,7 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orwps-active.yml",
-        "test/fixtures/captured_replies/read-call-formals.yml",
-        "test/fixtures/wire_captures/orwps-active.yml"
+        "test/fixtures/captured_replies/read-call-formals.yml"
       ]
     },
     "ORWPT ADMITLST": {
@@ -3820,8 +3799,7 @@
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orwpt-cwad-letters.yml",
         "test/fixtures/captured_replies/patient-brief-header.yml",
-        "test/fixtures/captured_replies/patient-designated-providers.yml",
-        "test/fixtures/wire_captures/orwpt-cwad.yml"
+        "test/fixtures/captured_replies/patient-designated-providers.yml"
       ]
     },
     "ORWPT DISCHARGE": {
@@ -3845,8 +3823,7 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orwpt-id-info.yml",
-        "test/fixtures/captured_replies/retry-safety-reads.yml",
-        "test/fixtures/wire_captures/orwpt-id-info.yml"
+        "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
     },
     "ORWPT INPLOC": {
@@ -3872,8 +3849,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/data-mapper-fetch.yml",
-        "test/fixtures/captured_replies/retry-safety-reads.yml",
-        "test/fixtures/wire_captures/orwpt-select.yml"
+        "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
     },
     "ORWRA IMAGING EXAMS1": {
@@ -3989,8 +3965,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/note-write-flow-text.yml",
-        "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/wire_captures/tiu-create-record.yml"
+        "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
     "TIU DELETE RECORD": {
@@ -4031,8 +4006,7 @@
         "RpmsRpc::ProgressNote.fetch_text": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/wire_captures/tiu-get-record-text.yml"
+        "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
     "TIU LOCK RECORD": {
@@ -4041,8 +4015,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/captured_replies/tiu-authorization.yml",
-        "test/fixtures/wire_captures/tiu-lock-record.yml"
+        "test/fixtures/captured_replies/tiu-authorization.yml"
       ]
     },
     "TIU SET DOCUMENT TEXT": {
@@ -4052,8 +4025,7 @@
       "replies": [
         "test/fixtures/captured_replies/note-write-flow-text.yml",
         "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/captured_replies/tiu-authorization.yml",
-        "test/fixtures/wire_captures/tiu-set-document-text.yml"
+        "test/fixtures/captured_replies/tiu-authorization.yml"
       ]
     },
     "TIU SIGN RECORD": {
@@ -4062,8 +4034,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/e-signature-clinician.yml",
-        "test/fixtures/captured_replies/e-signature.yml",
-        "test/fixtures/wire_captures/tiu-sign-record.yml"
+        "test/fixtures/captured_replies/e-signature.yml"
       ]
     },
     "TIU TEMPLATE ACCESS LEVEL": {
@@ -4113,8 +4084,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/captured_replies/tiu-authorization.yml",
-        "test/fixtures/wire_captures/tiu-unlock-record.yml"
+        "test/fixtures/captured_replies/tiu-authorization.yml"
       ]
     },
     "TIU WHICH SIGNATURE ACTION": {

@@ -7,11 +7,10 @@ require "rpms_rpc/conformance/release_inventory"
 require_relative "release_under_test"
 
 # Unmapped wire captures (test/fixtures/wire_captures/unmapped/) are evidence
-# for RPCs no mapping covers yet. The wire-contract gate cannot read them (it
-# needs a mapping), so this test holds them to what they claim: the bytes are
-# the sealed bytes, the ack label matches the ack byte, and the RPC and entry
-# point are what the release they name registers (the committed fixture inventory holds that
-# release's records for them, rpms-rpc#724).
+# for RPCs no public method sends yet. This test holds them to what they claim:
+# the bytes are the sealed bytes, the ack label matches the ack byte, and the
+# RPC and entry point are what the release they name registers (the committed
+# fixture inventory holds that release's records for them, rpms-rpc#724).
 class UnmappedWireCapturesTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   DIR = File.join(ROOT, "test/fixtures/wire_captures/unmapped")

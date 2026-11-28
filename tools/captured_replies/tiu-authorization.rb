@@ -5,7 +5,7 @@ require "rpms_rpc/api/progress_note"
 # TIU AUTHORIZATION (CANDO^TIUSRVA) on an unsigned note, asked by its author
 # and by another signed-on user, and the calls update_text makes around it.
 # rpms-rpc#614. Setup files an unsigned note as PROFILE,MD on the seed patient
-# DFN 4, title 248, visit 4 (the NoteWriteFlow inputs), on a throwaway container.
+# DFN 4, title 248, visit 4, on a throwaway container.
 NOTE_TEXT = "Synthetic progress note text for the authorization capture."
 
 CAPTURE = {

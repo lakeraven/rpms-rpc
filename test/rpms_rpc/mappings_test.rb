@@ -128,6 +128,27 @@ class RpmsRpc::MappingsTest < Minitest::Test
     refute active[:inactive_icd]
   end
 
+  # The code-shape guard on piece 4: only an ICD-9-CM or ICD-10-CM shaped value is an
+  # icd_code. The error texts $$ICDDX leaves there, and near misses, map to nil.
+  # Synthetic rows, because the seed holds only a few of these shapes.
+  def test_problem_list_icd_code_is_only_a_code_shaped_piece_four
+    mapper = RpmsRpc::DataMapper[:problem_list]
+    row = ->(piece4) { mapper.parse_one("99^Hypertension^A^#{piece4}^3200101^3250301^^^^^") }
+
+    [ "Invalid Code (not found in the ICD-9-CM system)", "Code not found", "NO SUCH ENTRY", "-1",
+      "UNKNOWN CODE (not on file)", "", "000", "E849.00", "E11.", "i10" ].each do |piece4|
+      parsed = row.call(piece4)
+      assert_nil parsed[:icd_code], "piece 4 #{piece4.inspect} is not an icd_code"
+      refute parsed[:inactive_icd], "piece 4 #{piece4.inspect} without the '#' marker is not inactive"
+    end
+    %w[I10 E11.65 Z79.4 250.00 V45.81 E849.0 401.9 S72.001A M54.50 T38.0X5A U07.1].each do |code|
+      parsed = row.call(code)
+      assert_equal code, parsed[:icd_code]
+      refute parsed[:inactive_icd]
+    end
+    assert_equal "I10", row.call(" I10 ")[:icd_code], "surrounding whitespace is stripped"
+  end
+
   # -- ORQQVI VITALS ---------------------------------------------------------
 
   # The registered "ORQQVI VITALS" RPC dispatches to FASTVIT^ORQQVI
@@ -188,8 +209,8 @@ class RpmsRpc::MappingsTest < Minitest::Test
 
   def test_encounter_fetch_parses_the_fetch_reply
     # LOCNAME^LOCABBR^ROOMBED^PROVIEN^PROVNAME^VISITIEN^VISITID^LOCKED^ERRORTXT
-    # (FETCH^BEHOENCX: BEHOENCX.m:30-31, 41-46; captured live in
-    # test/fixtures/wire_captures/behoencx-fetch.yml)
+    # (FETCH^BEHOENCX: BEHOENCX.m:30-31, 41-46; proven live in
+    # test/live/encounter_visit_live_test.rb)
     result = RpmsRpc::DataMapper[:encounter_fetch].parse_one(
       "EXAMPLE CLINIC^EXC^101-A^42^PROVIDER,TEST^2090070^5000.1^0^"
     )

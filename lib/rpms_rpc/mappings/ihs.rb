@@ -478,7 +478,7 @@ module RpmsRpc
     # Piece 3 is a service category ("A" ambulatory, "I" in-hospital, ...),
     # not an encounter status, and piece 5 is the visit id, not a ward —
     # the :status / :ward labels that sat there were never on this wire
-    # (#211). Live capture: test/fixtures/wire_captures/behoencx-getvisit.yml.
+    # (#211). Proven live: test/live/encounter_visit_live_test.rb.
     # BEHOENCX VISITLST(DATA,DFN,BEG,END,LOC,SCEXC,IGPFLG): the patient's
     # visits, newest first, one row each (VISITLST^BEHOENCX, BEHOENCX.m:230-251):
     #   VSTR^LOCNAME^DATE^STATUS^LOCKED^PRV^PRVNM^STANDALONE
@@ -774,7 +774,7 @@ module RpmsRpc
     # 5 = ^VA(200,PRV,0) piece 1; 6-8 only when the visit resolved (IEN>0);
     # 9 only when it did not ("-1^text" from FNDVIS or VIS2VSTR, lines 85
     # and 117-118). There is no location IEN and no ward on this wire.
-    # Live capture (CREATE=0): test/fixtures/wire_captures/behoencx-fetch.yml.
+    # Proven live (CREATE=0 and 1): test/live/encounter_visit_live_test.rb.
     DataMapper.define(:encounter_fetch) do |m|
       m.rpc "BEHOENCX FETCH"
       m.context VUECENTRIC
@@ -806,7 +806,7 @@ module RpmsRpc
     # side-effect free: when a visit has a note and lacks a POV or E&M
     # code, SEND^BEHOXQPC files an alert to the primary provider
     # (BEHOXQPC.m:64-74).
-    # Live capture: test/fixtures/wire_captures/behoencx-chkvisit.yml.
+    # Proven live: test/live/encounter_visit_live_test.rb.
     DataMapper.define(:encounter_chkvisit) do |m|
       m.rpc "BEHOENCX CHKVISIT"
       m.context VUECENTRIC

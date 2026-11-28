@@ -19,8 +19,8 @@ class ProgressNoteSignLiveTest < LiveSpec::Test
   runs_as :provider
   writes!
 
-  # The seed patient, visit and title the TIU wire capture files its note on
-  # (WireCapture::NoteWriteFlow): DFN 4, visit 4, PRIMARY CARE PROGRESS NOTE.
+  # The seed patient, visit and title the TIU captured replies file their notes on
+  # (tools/captured_replies/progress-note.rb): DFN 4, visit 4, PRIMARY CARE PROGRESS NOTE.
   DFN = "4"
   VISIT_IEN = "4"
   TITLE_IEN = "248"

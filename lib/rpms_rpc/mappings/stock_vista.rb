@@ -35,8 +35,8 @@ module RpmsRpc
     # The prior declaration read piece 4 as :race_code and piece 6 as
     # :site_ien — the captured "N" at piece 4 is the veteran flag, and
     # piece 6 is empty for an outpatient; neither value was ever what it
-    # claimed (#191, caught by the wire-contract gate against
-    # test/fixtures/wire_captures/orwpt-id-info.yml).
+    # claimed (#191, caught by the wire-contract gate against a live capture;
+    # proven live now by test/live/patient_live_test.rb).
     # Despite the "ID INFO" name, this RPC does NOT return address,
     # city, state, zip, phone, tribal enrollment, service area, or
     # coverage — those fields were hallucinated in the prior mapping and

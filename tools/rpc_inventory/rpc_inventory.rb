@@ -80,7 +80,7 @@ module RpcInventory
     "operation_source" => "`wrapper` (the wrappers' method names and verbs) or `name` (the RPC name's verb word); blank when neither says",
     "read_write" => "`read` when a wrapper retry_safety.yml classes read sends it, `write` when every wrapper is a write, else blank",
     "live_tests" => "the test/live/ files that call a wrapper",
-    "captured_replies" => "the test fixtures holding a reply captured for it (test/fixtures/captured_replies, wire_captures)",
+    "captured_replies" => "the test fixtures holding a reply captured for it (test/fixtures/captured_replies)",
     "live_*" => "the release's <tag>-rpms-rpc-live.json, the gate's run of rpms-rpc's live read catalogue (tools/rpc_coverage): " \
                 "pass, fail, known-failure, excluded, or not-run when the record does not cover it",
     "wire_cases_*" => "openrpms' wire cases for it, per gate leg (operator, provider; before roles least_privilege, programmer): the verdict, `!` when that was not the expected one"
