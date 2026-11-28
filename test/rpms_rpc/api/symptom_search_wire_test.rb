@@ -25,8 +25,9 @@ class SymptomSearchWireTest < Minitest::Test
 
     assert_equal({ ien: 378, name: "RECTAL HEMORRHAGE", preferred_name: nil }, rows.first)
     # The routine joins the synonym and its <NAME> with $C(9); CiaClient reads
-    # every reply as printable text, so the host sees a space there.
-    assert_includes rows, { ien: 78, name: "RED SKIN <ERYTHEMA>", preferred_name: "ERYTHEMA" }
+    # every reply as printable text, so the host sees a space there, and the
+    # row says its text was altered (rpms-rpc#478).
+    assert_includes rows, { ien: 78, name: "RED SKIN <ERYTHEMA>", preferred_name: "ERYTHEMA", altered: true }
     refute rows.any? { |r| r.key?(:snomed_code) }
   end
 end

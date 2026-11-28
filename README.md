@@ -415,14 +415,31 @@ altered line.
   first, or carry `RpmsRpc::Reply.altered?(reply)` forward yourself.
   Coercing a `Reply::Text` (`to_s`, `slice`, `+`) likewise yields a plain `String`, which cannot carry a flag, so a control-altered
   Text coerced to a String reads clean; ask the Text first.
-- Other API modules that return identity-bearing text (names, identifiers) go
-  through `DataMapper` and do **not** yet carry the flag; the follow-up issue
-  lists them. Until then, call `client.call_rpc_lines` and check the reply
-  yourself before trusting their text.
+- `DataMapper` carries the flag into what it returns (rpms-rpc#478). A row read
+  from a line that had a byte replaced says `altered: true`
+  (`fetch_one`, `fetch_many`, `fetch_many_or_nil`, `fetch_many!`, `fetch_lines`
+  and the `parse_*` methods behind them; a one-row read is flagged when any line
+  of its reply was). A clean row has **no** `altered` key, so every shape a host
+  already reads is unchanged: refuse a row whose `row[:altered]` is true. A
+  String from `fetch_scalar` or `fetch_text` read from an altered reply is a
+  `Reply::Text` that answers `altered?`; a clean one is a plain String.
+  So the readers that return DataMapper's rows as they come carry it, among
+  them `Patient.search`, `Patient.find`, `Patient.find_by_ssn`,
+  `Practitioner.find` and `Practitioner.search`.
+- A reader that parses raw lines itself (`lines!`, or `call_rpc` and its own
+  split) or builds new rows from DataMapper's does **not** carry the flag
+  unless it says so: ask the reply first (`client.call_rpc_lines`) before
+  trusting its text. `PatientSelection.find` is one: its rows carry the
+  name lookup's flag, but not PTINFO's, whose identifiers it merges in.
 
 On CIA, control characters (and DEL) in a line have always become a space; they
 still do, and that is now reported as altered too. Valid non-ASCII text is no
-longer turned into spaces.
+longer turned into spaces. So a row whose RPC uses a control character as a
+delimiter says `altered: true`: `ORWDAL32 SYMPTOMS`'s synonym rows (`$C(9)`) and
+`BSTS GET CONCEPT DETAIL` (`$C(28)` between ICD codes). CIA's reply grammar also
+reports a reply altered when it drops more than one trailing empty line, which a
+stock `XUS GET USER INFO` reply has, so its row says `altered: true` with no byte
+replaced.
 
 ## RPC coverage against a backend (the headline number)
 

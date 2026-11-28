@@ -59,7 +59,9 @@ class TerminologyTest < Minitest::Test
     assert_sent_under_bstsrpc("search_none")
   end
 
-  # DETAIL^BSTSRPC1 by the BSTS concept IEN a search gave.
+  # DETAIL^BSTSRPC1 by the BSTS concept IEN a search gave. It separates the
+  # ICD codes with $C(28), which CiaClient turns into a space, so the row says
+  # its text was altered (rpms-rpc#478).
   def test_concept_detail_carries_its_fsn_and_icd_maps
     replay("concept")
 
@@ -70,7 +72,7 @@ class TerminologyTest < Minitest::Test
                    concept_id: "771000119108", dts_id: "1119000077",
                    fsn: "Chronic kidney disease due to type 2 diabetes mellitus (disorder)", icd: [ "E11.22", "N18.9" ],
                    prompt_laterality: false, default_status: "Chronic", requires_episodicity: false,
-                   prompt_abnormal_finding: false, selectable: true }, concept)
+                   prompt_abnormal_finding: false, selectable: true, altered: true }, concept)
     assert_sent_under_bstsrpc("concept")
   end
 
