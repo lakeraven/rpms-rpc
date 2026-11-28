@@ -532,4 +532,25 @@ class ProgressNoteWrapTest < Minitest::Test
     assert_match(/UTF-8/i, result[:error].to_s)
     assert_empty @client.calls
   end
+
+  # -- the TEXT list the build received ----------------------------------------
+
+  # A note filed as PROFILE,MD and updated with this text, whose second line is
+  # longer than WRAP_WIDTH (test/fixtures/captured_replies/note-write-flow-text.yml,
+  # spec tools/captured_replies/note-write-flow-text.rb; rpms-rpc#623).
+  FLOW_SLUG = "note-write-flow-text"
+  FLOW_NOTE_TEXT = [
+    "Synthetic pilot note for wire capture.",
+    "This synthetic clinical-neutral sentence exists so wire capture wraps a progress-note line."
+  ].join("\n").freeze
+
+  def test_a_wrapped_note_is_sent_as_the_text_list_the_build_received
+    flow = CapturedReplies.flow(FLOW_SLUG, "update_text")
+    note_ien = flow.first.fetch("raw_return").byteslice(2..)
+    @client = CapturedReplies::ReplayCiaClient.new(CapturedReplies.flow_script(FLOW_SLUG, "update_text"))
+    RpmsRpc.configure { |cfg| cfg.client = @client }
+
+    assert RpmsRpc::ProgressNote.update_text(note_ien, FLOW_NOTE_TEXT)[:success]
+    assert_equal flow.last.fetch("inputs"), params_sent_to(SET)
+  end
 end

@@ -218,7 +218,7 @@ container and `status` shows its health.
 
 ```sh
 bin/cloud_rpms up
-BROKER_HOST=127.0.0.1 BROKER_PORT=9100 bundle exec rake wire:capture RELEASE=bcer-9.0-ydb
+BROKER_HOST=127.0.0.1 BROKER_PORT=9100 ROLE=provider bundle exec rake test:live
 ```
 
 ## Components
@@ -866,7 +866,7 @@ bundle exec rake test:scenario_plan:check OPENRPMS_UX=<checkout>   # exit 1 when
 
 Run `:check` against openrpms-ux's main after changing a `proves` line or renaming a test, and land the written file there.
 
-Each role's account is defined once, in `lib/rpms_rpc/test_roles.rb`; the harness, `rake report:daily`, the wire captures and CI all read it.
+Each role's account is defined once, in `lib/rpms_rpc/test_roles.rb`; the harness, `rake report:daily` and CI all read it.
 The accounts are the openrpms build's published demo users (SEEDPERS) on synthetic data, so their pairs are published there. The operator's pair is the `-demo` image's development credential (`SYS123` / `RPMS.000`, openrpms README quick start); a base or deployed image sets its own, and CI's operator run refuses an image whose `org.openrpms.profile` label is not `demo`.
 `RPMS_ACCESS`, `RPMS_VERIFY` and `RPMS_ESIG` override a row's codes for a target whose codes differ.
 

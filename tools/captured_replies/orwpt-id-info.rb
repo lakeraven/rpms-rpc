@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-# ORWPT ID INFO, a patient's identifying line, as the pilot readiness grader
-# reads it (test/rpms_rpc/pilot_chart_reads_test.rb). rpms-rpc#604 item 3:
-# a reply with both SSN and DOB blank grades not proven.
+# ORWPT ID INFO, a patient's identifying line (rpms-rpc#604 item 3), replayed
+# through Patient.find by test/rpms_rpc/data_mapper_altered_test.rb.
 CAPTURE = {
   rpc: "ORWPT ID INFO", entry_point: "IDINFO^ORWPT",
   signed_on_as: "PROFILE,MD (PMD123, a published demo pair)",

@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
-require "yaml"
 require "set"
 
-# Shared helpers for ORWPCE read specs (issue #286). Evidence lives in
-# test/fixtures/wire_captures/unmapped/orwpce-*.yml until promotion.
+# Shared helpers for ORWPCE read specs (issue #286). The build's own replies are
+# test/fixtures/captured_replies/clinical-event.yml; live specs prove each read.
 #
 # Builder contract:
 # - ORWPCE HASVISIT (HASVISIT^ORWPCE): -1 = no visit; 0 = visit exists, stand-alone;
@@ -28,8 +27,6 @@ require "set"
 #   exposed as :author_ien (Integer), not :visit_ien.
 module OrwpceReadHelpers
   ROOT = File.expand_path("../..", __dir__).freeze
-  UNMAPPED_DIR = File.join(ROOT, "test/fixtures/wire_captures/unmapped").freeze
-  PROMOTED_DIR = File.join(ROOT, "test/fixtures/wire_captures").freeze
   REQUIRED_RPCS_PATH = File.join(ROOT, "lib/rpms_rpc/required_rpcs.json").freeze
 
   MODULE_NAME = "RpmsRpc::ClinicalEvent"
@@ -58,18 +55,11 @@ module OrwpceReadHelpers
     "ORWPCE NOTEVSTR" => :pce_note_visit_string
   }.freeze
 
-  # The note-ownership read (#531). Not an ORWPCE read and not a promoted
-  # capture, so it stays out of IN_SCOPE_RPCS; ClinicalEvent still requires it.
+  # The note-ownership read (#531). Not an ORWPCE read, so it stays out of
+  # IN_SCOPE_RPCS; ClinicalEvent still requires it.
   NOTE_PATIENT_RPC = "TIU GET ALERT INFO"
   NOTE_PATIENT_CONTEXT = "OR CPRS GUI CHART"
-  NOTE_KEYED_RPCS = [ "ORWPCE GET VISIT", "ORWPCE HASVISIT", "ORWPCE PCE4NOTE" ].freeze
   REQUIRED_RPCS = (IN_SCOPE_RPCS + [ NOTE_PATIENT_RPC ]).freeze
-  # The reads whose wire captures stay committed. The pick lists and NOTEVSTR
-  # are proven by live specs instead (test/live/encounter_pick_lists_live_test.rb,
-  # test/live/note_and_vitals_reads_live_test.rb; rpms-rpc#347).
-  CAPTURED_RPCS = NOTE_KEYED_RPCS
-
-  CAPTURE_BASENAME = ->(rpc) { "#{rpc.downcase.tr(" /", "--")}.yml" }
 
   INVALID_NOTE_IDS = [ nil, "", " ", -1, "abc", "3.5" ].freeze
   INVALID_DFN_IDS = [ nil, "", " ", 0, -1, "abc", "3.5" ].freeze
@@ -82,25 +72,6 @@ module OrwpceReadHelpers
     \bLOCK\b |
     \bUNLOCK\b
   /ix
-
-  def load_unmapped_capture(rpc)
-    path = File.join(UNMAPPED_DIR, CAPTURE_BASENAME.call(rpc))
-    YAML.safe_load_file(path)
-  end
-
-  # Strip the CIA sequence echo and ack byte the way CiaClient#parse_cia_reply does.
-  def cia_data_body(raw_return)
-    bytes = raw_return.to_s.b
-    rest = bytes.byteslice(1..) || "".b
-    case rest.getbyte(0)
-    when 0x00 then rest.byteslice(1..) || "".b
-    else rest
-    end
-  end
-
-  def cia_data_lines(raw_return)
-    cia_data_body(raw_return).split("\r", -1)
-  end
 
   def mapping_for(rpc)
     RpmsRpc::DataMapper[RPC_TO_MAPPING.fetch(rpc)]
