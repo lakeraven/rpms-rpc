@@ -61,6 +61,9 @@
 # its calls, so `rake rpc:coverage` can say which scenarios are proven live as
 # the role that plays them (#818). A run whose account's XUPROGMODE disagrees
 # with its role's row records no spec: it proves nothing for any scenario.
+# The same declarations, with `whole_then: true` where a spec asserts the
+# whole Then, are this repo's rows of openrpms-ux's test plan
+# (rake test:scenario_plan, #974).
 #
 # A spec that WRITES declares `writes!`. It runs only when the target is
 # declared disposable (LIVE_DISPOSABLE=1) and is on this machine (a loopback
@@ -121,7 +124,10 @@ module LiveSpec
 
       # Declare the openrpms-ux scenarios this spec proves (`proves "S-SCH-01.1"`),
       # as its role. With no ids, the ones declared (inherited), or none.
-      def proves(*ids)
+      # whole_then: true says its tests assert each scenario's whole Then, not
+      # part of it; rake test:scenario_plan reads it from this line (full, not
+      # partial, in openrpms-ux's test plan), and nothing reads it at run time.
+      def proves(*ids, whole_then: false)
         unless ids.empty?
           bad = ids.map(&:to_s).reject { |id| id.match?(LiveSpec::SCENARIO_ID) }
           raise ArgumentError, "proves takes openrpms-ux scenario ids like S-SCH-01.1, not #{bad.join(', ')}" unless bad.empty?
