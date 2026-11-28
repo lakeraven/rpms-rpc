@@ -109,7 +109,8 @@ the failing test is a live spec where a container can serve it.
   known locally).
 - `rake test` no longer checks a mapping's field layout against wire captures:
   the captures, their contract test and the pilot readiness checklist graded
-  from them retired once live specs sent every RPC they held (#347, amended
+  from them retired once live specs sent every RPC a public method sends, and
+  the captures of RPCs no public method sends were deleted (#347, amended
   2026-11-28). A layout is proven live, and hermetically only where a captured
   reply (`tools/capture_replies.rb`) is replayed through the client.
 
