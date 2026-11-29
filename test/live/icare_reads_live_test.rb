@@ -7,9 +7,8 @@ require "rpms_rpc/api/coverage"
 # the one option that registers iCare's BQI RPCs, and no keys. Each read files
 # nothing.
 #
-# openrpms#1401 seeds the care manager's account (PROFILE,CM); until a release
-# carries it the role's row is pending, so this spec skips by that issue
-# before it signs on.
+# openrpms#1401 seeds the care manager's account (PROFILE,CM), since openrpms
+# 4f82f270.
 class IcareReadsLiveTest < LiveSpec::Test
   runs_as :care_manager
   needs "BQIRPC", tracked: "openrpms#1401"

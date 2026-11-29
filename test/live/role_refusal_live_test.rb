@@ -20,7 +20,7 @@ require "rpms_rpc/api/coverage"
 # lets it run any RPC (CANRUN^CIANBACT, CIANBACT.m:141). When a release
 # changes a role's menus this spec fails, and the row moves with the build.
 class RoleRefusalLiveTest < LiveSpec::Test
-  runs_as :provider, :nurse, :medical_assistant, :front_desk_clerk, :registration_supervisor, :scheduler, :bh_provider, :operator
+  runs_as :provider, :nurse, :medical_assistant, :front_desk_clerk, :registration_supervisor, :scheduler, :bh_provider, :care_manager, :operator
 
   # One read per option: registration's own field check, scheduling's clinic
   # list, a patient's referrals, Behavioral Health's clinic list, and a user's
