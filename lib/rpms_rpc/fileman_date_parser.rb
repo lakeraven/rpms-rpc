@@ -15,7 +15,8 @@ module RpmsRpc
     def self.parse_date(fileman_date)
       return nil if fileman_date.nil? || fileman_date.to_s.empty?
 
-      fileman_str = fileman_date.to_s.split(".").first
+      # "." alone splits into no parts at all, so .first is nil: to_s makes it "".
+      fileman_str = fileman_date.to_s.split(".").first.to_s
       return nil unless fileman_str.match?(/\A\d{7}\z/)
 
       yyy = fileman_str[0..2].to_i

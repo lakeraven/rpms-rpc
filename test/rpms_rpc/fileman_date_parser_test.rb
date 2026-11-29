@@ -41,6 +41,17 @@ class RpmsRpc::FilemanDateParserTest < Minitest::Test
     assert_nil P.parse_date("325101") # 6 digits
   end
 
+  # A piece of only dots has no date part at all. It reads as nil like any
+  # other value that is not a date; it raised NoMethodError, and a date field
+  # holding it failed the whole DataMapper read. Found by
+  # the property test that fed DataMapper generated pieces.
+  def test_parse_date_returns_nil_for_a_value_of_only_dots
+    [ ".", "..", "..." ].each do |value|
+      assert_nil P.parse_date(value)
+      assert_nil P.parse_datetime_or_date(value)
+    end
+  end
+
   # -- parse_datetime ---------------------------------------------------------
 
   def test_parse_datetime_with_hhmm
