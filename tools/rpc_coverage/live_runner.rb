@@ -208,6 +208,12 @@ puts "using DFN=#{ctx[:dfn]}"
 
 visits = run.call("Encounter.for_patient") { RpmsRpc::Encounter.for_patient(ctx[:dfn]) }
 ctx[:visit] = first_ien(visits, :visit_ien, :ien, :id)
+# Encounter.for_patient lists no visit for the demo patients, so the visit-scoped reads take the first VISIT (#9000010)
+# on file, which may be another patient's.
+unless ctx[:visit]
+  on_file = run.call("DdrFileman.lister(VISIT)") { RpmsRpc::DdrFileman.lister(file: "9000010", fields: ".05", flags: "IP", max: "1") }
+  ctx[:visit] = first_ien(on_file && on_file[:entries], :ien)
+end
 notes = run.call("ProgressNote.list") { RpmsRpc::ProgressNote.list(ctx[:dfn]) }
 ctx[:note] = first_ien(notes, :ien, :note_ien, :id)
 orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
@@ -249,6 +255,12 @@ cases = {
   "Patient.postings" => -> { RpmsRpc::Patient.postings(d) },
   "Allergy.awaiting_signature" => -> { RpmsRpc::Allergy.awaiting_signature(d) },
   "PatientGoal.for_patient" => -> { RpmsRpc::PatientGoal.for_patient(d) },
+  # the encounter components' PCC V-file reads (ADR 0011)
+  "Pov.for_patient" => -> { RpmsRpc::Pov.for_patient(d) },
+  "ExamComponent.for_patient" => -> { RpmsRpc::ExamComponent.for_patient(d) },
+  "PatientEducation.for_patient" => -> { RpmsRpc::PatientEducation.for_patient(d) },
+  "HealthFactor.for_patient" => -> { RpmsRpc::HealthFactor.for_patient(d) },
+  "Procedure.for_patient" => -> { RpmsRpc::Procedure.for_patient(d) },
   "Immunization.text_summary" => -> { RpmsRpc::Immunization.text_summary(d) },
   "Image.exams_for_patient" => -> { RpmsRpc::Image.exams_for_patient(d) },
   "Referral.for_patient" => -> { RpmsRpc::Referral.for_patient(d) },
@@ -284,6 +296,10 @@ cases = {
 cases["Vital.template"] = -> { RpmsRpc::Vital.template(d, RpmsRpc::Encounter.visit_string(ctx[:location], today, "A")) } if ctx[:location]
 cases["Reminders.applicable"] = -> { RpmsRpc::Reminders.applicable(d, ctx[:location]) } # location optional: sent empty when unknown (#238)
 cases["BehavioralHealth.visit_information"] = -> { RpmsRpc::BehavioralHealth.visit_information(ctx[:visit]) } if ctx[:visit]
+cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit]) } if ctx[:visit]
+cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit]) } if ctx[:visit]
+cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit]) } if ctx[:visit]
+cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit], duz) } if ctx[:visit]
 cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note]) } if ctx[:note]
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]

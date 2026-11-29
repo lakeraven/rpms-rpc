@@ -1940,7 +1940,9 @@
       "methods": {
         "RpmsRpc::ChiefComplaint.for_visit": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOCC SET": {
       "methods": {
@@ -2022,6 +2024,7 @@
       "replies": [
         "test/fixtures/captured_replies/bgovcpt.yml",
         "test/fixtures/captured_replies/encounter-save.yml",
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml",
         "test/fixtures/captured_replies/procedure-add.yml",
         "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
@@ -2030,7 +2033,9 @@
       "methods": {
         "RpmsRpc::ExamComponent.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVEXAM SET": {
       "methods": {
@@ -2044,7 +2049,8 @@
         "RpmsRpc::HealthFactor.for_patient": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/encounter-save.yml"
+        "test/fixtures/captured_replies/encounter-save.yml",
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
       ]
     },
     "BGOVHF SET": {
@@ -2150,13 +2156,17 @@
       "methods": {
         "RpmsRpc::PatientEducation.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVPED2 GETPVED": {
       "methods": {
         "RpmsRpc::PatientEducation.problem_linked": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVPOV DEL": {
       "methods": {
@@ -2172,14 +2182,17 @@
         "RpmsRpc::Pov.for_visit": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/encounter-save.yml"
+        "test/fixtures/captured_replies/encounter-save.yml",
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
       ]
     },
     "BGOVPOV RECENT": {
       "methods": {
         "RpmsRpc::Pov.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVPOV SET": {
       "methods": {
@@ -2191,7 +2204,9 @@
       "methods": {
         "RpmsRpc::Encounter.activity_time": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVUPD GET": {
       "methods": {
