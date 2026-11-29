@@ -8,15 +8,15 @@ require "rpms_rpc/api/medication"
 # (rpms-rpc#678: the id alone left ORMED undefined and the build died in M).
 # Both RPCs are in CIAV VUECENTRIC; the spec reads only.
 #
-# The demo build seeds USER,TEST (DFN 2) an outpatient prescription and a
+# The demo build seeds DEMO,PATIENT TWO (DFN 99902) an outpatient prescription and a
 # pending order (SEEDCHRT); DEMO,PATIENT ONE (DFN 4) has no medication. The
-# spec reads the ids and names from DFN 2's own list, so it asserts what the
+# spec reads the ids and names from DFN 99902's own list, so it asserts what the
 # build seeds rather than ids written down here. DETAIL reads a prescription by
-# its id alone, so find must not answer DFN 2's medication for DFN 4 (#837).
+# its id alone, so find must not answer DFN 99902's medication for DFN 4 (#837).
 class MedicationDetailLiveTest < LiveSpec::Test
   runs_as :provider
   CONTEXT = "CIAV VUECENTRIC"
-  DFN = 2 # USER,TEST, the seed patient
+  DFN = 99_902 # DEMO,PATIENT TWO, the seed patient
   OTHER_DFN = 4 # DEMO,PATIENT ONE
 
   def test_find_answers_the_detail_of_each_medication_on_the_patients_list

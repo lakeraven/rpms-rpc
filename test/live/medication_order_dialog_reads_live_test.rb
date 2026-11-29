@@ -22,11 +22,11 @@ class MedicationOrderDialogReadsLiveTest < LiveSpec::Test
 
   runs_as :provider
 
-  DFN = 2 # the demo patient with the seeded aspirin prescription
+  DFN = 99_902 # DEMO,PATIENT TWO, the demo patient with the seeded aspirin prescription
   CLINIC = 3 # DEMO IHS CLINIC
   ASPIRIN = 1521 # ASPIRIN TAB,SA on ORDERABLE ITEMS (#101.43)
   ASPIRIN_DRUG = 32 # its dispense drug on DRUG (#50)
-  ORDER = 4 # DFN 2's seeded prescription
+  ORDER = 4 # DEMO,PATIENT TWO's seeded prescription
   PSO_OERR = 147 # the outpatient medication dialog
 
   # OISLCT^ORWDPS2 (ORWDPS2.m:7-): the item's defaults in ~SECTION blocks;

@@ -14,7 +14,7 @@ class VitalAddStockLiveTest < LiveSpec::Test
   needs "OR CPRS GUI CHART", tracked: "openrpms#1276"
   writes!
 
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   LOCATION_IEN = 6
 
   def test_a_blood_pressure_is_filed_and_read_back

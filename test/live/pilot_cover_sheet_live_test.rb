@@ -10,7 +10,7 @@ require "rpms_rpc/fileman_date_parser"
 
 # The Cover Sheet, as the provider reads it (openrpms-ux S-SGN-03.1): for a
 # patient with active problems, medications and an allergy, each shows, and
-# today's vitals once they are taken. DFN 2 carries all three on the demo
+# today's vitals once they are taken. DEMO,PATIENT TWO (DFN 99902) carries all three on the demo
 # build (openrpms#1203 seeded its prescriptions). The spec takes a weight
 # today on a visit it makes, so it runs on a disposable container only.
 class PilotCoverSheetLiveTest < LiveSpec::Test
@@ -18,7 +18,7 @@ class PilotCoverSheetLiveTest < LiveSpec::Test
   proves "S-SGN-03.1"
   writes!
 
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   LOCATION_IEN = 6
 
   def test_the_cover_sheet_shows_problems_medications_the_allergy_and_todays_vitals

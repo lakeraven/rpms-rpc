@@ -14,7 +14,7 @@ class SchedulingCheckoutLiveTest < LiveSpec::Test
   runs_as :scheduler
   writes!
 
-  PATIENT = 3
+  PATIENT = 4 # DEMO,PATIENT ONE
   CLINIC_NAME = "DEMO IHS CLINIC"
   RESOURCE_NAME = "LIVE SPEC CHECKOUT"
   # #44.003 PATIENT (the appointment on the clinic): 309 CHECKED-IN, 302 CHECK

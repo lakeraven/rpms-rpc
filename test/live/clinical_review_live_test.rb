@@ -18,8 +18,8 @@ class ClinicalReviewLiveTest < LiveSpec::Test
   runs_as :provider
   writes!
 
-  DFN = 2
-  OTHER_DFN = 3
+  DFN = 99_902 # DEMO,PATIENT TWO
+  OTHER_DFN = 4 # DEMO,PATIENT ONE
   LOCATION_IEN = 6
   REVIEW_FILE = "9000010.54"
   VISIT_FILE = "9000010"

@@ -16,11 +16,11 @@ require "rpms_rpc/api/eligibility"
 #                    1, else that type's IEN (0 when unset); the method
 #                    resolves a label to its GETELIG row and nothing else.
 #
-# The demo patients are DFN 3, 990001 and 990027.
+# The demo patients are DFN 99902 (DEMO,PATIENT TWO), 990001 and 990027.
 class EligibilityLiveTest < LiveSpec::Test
   runs_as :provider
   CONTEXT = "CIAV VUECENTRIC"
-  DEMO_DFNS = %w[3 990001 990027].freeze
+  DEMO_DFNS = %w[99902 990001 990027].freeze
 
   def test_codes_are_the_servers_active_eligibility_codes
     codes = client.with_context(CONTEXT) { RpmsRpc::Eligibility.codes }

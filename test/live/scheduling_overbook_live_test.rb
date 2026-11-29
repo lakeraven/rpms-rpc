@@ -13,7 +13,7 @@ class SchedulingOverbookLiveTest < LiveSpec::Test
   runs_as :scheduler
   writes!
 
-  PATIENT = 3
+  PATIENT = 4 # DEMO,PATIENT ONE
   RESOURCE_NAME = "DEMO IHS CLINIC"
 
   def test_overbook_allowed_answers_yes_or_no_for_the_resource_and_day

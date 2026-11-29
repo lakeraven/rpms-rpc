@@ -7,7 +7,7 @@ require "rpms_rpc/api/ddr_fileman"
 require "securerandom"
 
 # Issue #562: live proof that registration fail-closes on #9000001.41 HRN read-back
-# as the front desk clerk, and that structured possible-match lookup finds seed DFN 2.
+# as the front desk clerk, and that structured possible-match lookup finds DEMO,PATIENT TWO (DFN 99902).
 class PilotRegistrationLiveTest < LiveSpec::Test
   runs_as :front_desk_clerk
   writes!
@@ -125,17 +125,17 @@ class PilotRegistrationLiveTest < LiveSpec::Test
     end
   end
 
-  def test_possible_match_registration_candidates_include_seed_dfn_two
+  def test_possible_match_registration_candidates_include_demo_patient_two
     rows = RpmsRpc::Agg.registration_candidates(
-      "AGGPTLNM" => "USER",
-      "AGGPTFNM" => "TEST",
+      "AGGPTLNM" => "DEMO",
+      "AGGPTFNM" => "PATIENT TWO",
       "AGGPTDOB" => "01/01/1950"
     )
-    flunk("registration_candidates returned nil for USER,TEST (broker or AG lookup failure)") if rows.nil?
+    flunk("registration_candidates returned nil for DEMO,PATIENT TWO (broker or AG lookup failure)") if rows.nil?
 
     dfns = rows.map { |row| row[:dfn] }
-    assert_includes dfns, 2,
-                    "structured NAME-branch lookup must find USER,TEST (seed DOB 05/05/1985); " \
+    assert_includes dfns, 99_902,
+                    "structured NAME-branch lookup must find DEMO,PATIENT TWO (seed DOB 05/05/1985); " \
                     "01/01/1950 is deliberately different from the seed DOB"
   end
 end

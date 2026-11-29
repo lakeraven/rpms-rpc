@@ -14,7 +14,7 @@ class SchedulingEditAppointmentLiveTest < LiveSpec::Test
   proves "S-SCH-09.1", "S-SCH-09.3", "S-SCH-09.4"
   writes!
 
-  PATIENT = 3
+  PATIENT = 4 # DEMO,PATIENT ONE
   RESOURCE_NAME = "DEMO IHS CLINIC"
 
   def test_the_note_and_length_change_and_the_start_stays

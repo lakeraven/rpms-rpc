@@ -17,7 +17,7 @@ class ChiefComplaintLiveTest < LiveSpec::Test
   runs_as :provider
   writes!
 
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   LOCATION_IEN = 6
   NARRATIVE_FILE = "9000010.34"
   NARRATIVE_TYPE_FILE = "9999999.89"

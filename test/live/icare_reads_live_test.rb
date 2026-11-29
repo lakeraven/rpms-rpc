@@ -14,7 +14,7 @@ class IcareReadsLiveTest < LiveSpec::Test
   runs_as :care_manager
   needs "BQIRPC", tracked: "openrpms#1401"
 
-  DFN = 2 # a synthetic patient every demo build seeds
+  DFN = 99_902 # DEMO,PATIENT TWO, whose Medicaid coverage the demo build seeds
 
   # BQI PATIENT INSURANCE (GET^BQIPTINS): the patient's active coverage, under
   # BQIRPC. The reply opens with BQIPTINS's typed header, which for_patient

@@ -6,13 +6,13 @@ require "rpms_rpc/api/pov"
 require_relative "seed_clinic"
 
 # A patient's visits (BEHOENCX VISITLST) and diagnoses (BGOVPOV RECENT) on seed
-# patient DFN 2, whose visit 1 carries the panel's POVs. Visit 1 is at the seed
+# patient DEMO,PATIENT TWO (DFN 99902), whose visit 1 carries the panel's POVs. Visit 1 is at the seed
 # clinic, looked up by name (LiveSpec::SeedClinic).
 class EncounterVisitsLiveTest < LiveSpec::Test
   include LiveSpec::SeedClinic
 
   runs_as :provider
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   VISIT_IEN = 1
 
   def test_the_seed_patient_has_visit_one_with_its_location_and_time
@@ -42,7 +42,9 @@ class EncounterVisitsLiveTest < LiveSpec::Test
     assert povs.all? { |row| row[:visit_date].to_s.match?(%r{\A\d\d/\d\d/\d{4}\z}) }, povs.inspect
   end
 
-  def test_a_patient_with_no_visits_has_no_diagnoses
-    assert_empty RpmsRpc::Pov.for_patient(3)
+  # Every patient on the demo build has visits since openrpms#1221 deleted the
+  # FOIA test patients, so the empty answer is read for a DFN on no patient.
+  def test_a_dfn_on_no_patient_has_no_diagnoses
+    assert_empty RpmsRpc::Pov.for_patient(999_999)
   end
 end

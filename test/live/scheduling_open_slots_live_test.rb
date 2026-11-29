@@ -29,7 +29,7 @@ class SchedulingOpenSlotsLiveTest < LiveSpec::Test
   PRIMARY = "DEMO PRIMARY CARE"
   DIABETES = "DEMO DIABETES"
   PODIATRY = "DEMO PODIATRY"
-  PATIENT = 3 # MOUSE,MICKEY M
+  PATIENT = 4 # DEMO,PATIENT ONE
   CLINIC_CANCELLED = "13" # a clinic-type CANCELLATION REASON (#409.2)
 
   def sched = RpmsRpc::Scheduling

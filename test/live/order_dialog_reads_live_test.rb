@@ -16,7 +16,7 @@ class OrderDialogReadsLiveTest < LiveSpec::Test
 
   runs_as :provider
 
-  ORDER = 4 # DFN 2's seeded outpatient prescription, ASPIRIN TAB,SA 800MG
+  ORDER = 4 # DEMO,PATIENT TWO's seeded outpatient prescription, ASPIRIN TAB,SA 800MG
   NO_ORDER = 999_999_999
 
   # DGNM^ORWDX (ORWDX.m:202-204): the B index of DISPLAY GROUP (#100.98),
@@ -88,7 +88,7 @@ class OrderDialogReadsLiveTest < LiveSpec::Test
     assert_equal filed.dig("5", :internal), head[5], "piece 6 is STATUS"
     assert_equal [ filed.dig("1", :internal), filed.dig("1", :external) ], head.values_at(9, 10), "pieces 10-11 are the provider"
     text = got.drop(1).map { |r| r.delete_prefix("t") }.join(" ")
-    assert_includes text, "ASPIRIN TAB,SA", "DFN 2's seeded prescription"
+    assert_includes text, "ASPIRIN TAB,SA", "DEMO,PATIENT TWO's seeded prescription"
     assert_match(/Quantity: 30 TAB Days: 30 Refills: 3/, text)
 
     stub = rows("ORWORR GETBYIFN", NO_ORDER.to_s)

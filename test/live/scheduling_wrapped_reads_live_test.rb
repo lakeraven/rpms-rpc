@@ -47,7 +47,7 @@ class SchedulingUncancelLiveTest < LiveSpec::Test
 
   S = RpmsRpc::Scheduling
   RESOURCE = "DEMO PRIMARY CARE"
-  PATIENT = 3 # MOUSE,MICKEY M
+  PATIENT = 4 # DEMO,PATIENT ONE
   CLINIC_CANCELLED = "13"
 
   def test_a_cancelled_appointment_is_uncancelled_and_shows_in_the_day_list

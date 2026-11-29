@@ -21,7 +21,7 @@ class PhrReadsLiveTest < LiveSpec::Test
 
   DFN = 4 # DEMO,PATIENT ONE on the pinned build
   VISIT = 2 # a visit of DFN 4 on the pinned build
-  BOOKED = 3 # MOUSE,MICKEY M, on every demo build
+  BOOKED = 99_902 # DEMO,PATIENT TWO
   CLINIC = "DEMO IHS CLINIC"
   PHR_ACCESS = "9000001.8801"
 

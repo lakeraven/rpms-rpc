@@ -7,10 +7,10 @@ require "rpms_rpc/api/scheduling_setup"
 require "rpms_rpc/api/ddr_fileman"
 
 # Booking and checking in on a real build, as the pilot stories' roles
-# (openrpms-ux S-SCH-01, S-SCH-03). Each books MOUSE,MICKEY M (DFN 3) on
+# (openrpms-ux S-SCH-01, S-SCH-03). Each books DEMO,PATIENT ONE (DFN 4) on
 # DEMO IHS CLINIC, so it runs on a disposable container only.
 module PilotSchedulingLive
-  PATIENT = 3 # MOUSE,MICKEY M, on every demo build
+  PATIENT = 4 # DEMO,PATIENT ONE
   CLINIC = "DEMO IHS CLINIC"
 
   # The first open quarter hour on +day+ between 08:00 and 16:45, booked.
@@ -86,7 +86,7 @@ class PilotCancelAppointmentLiveTest < LiveSpec::Test
   writes!
   include PilotSchedulingLive
 
-  OTHER_PATIENT = 2
+  OTHER_PATIENT = 99_902 # DEMO,PATIENT TWO
   TRAVEL_DIFFICULTY = "4"
 
   def test_cancelling_with_a_reason_opens_the_slot_and_records_who_and_why
