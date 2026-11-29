@@ -283,11 +283,21 @@ class ProgressNoteTest < Minitest::Test
     assert_equal "0^0^0^Invalid text block header", result[:raw]
   end
 
+  # #480: update_text is the second call of create-then-update, so a refused
+  # update names the note it was given, as an Integer, the way create answered
+  # it. The host that just created the note can retract it by that IEN.
+  def test_a_refused_update_names_the_note_it_was_given
+    replay("TIU AUTHORIZATION" => "authorize_edit", "TIU SET DOCUMENT TEXT" => "set_text_flat")
+
+    assert_equal({ success: false, raw: "0^0^0^Invalid text block header", ien: NOTE_IEN.to_i },
+                 RpmsRpc::ProgressNote.update_text(NOTE_IEN, "x"))
+  end
+
   def test_update_text_nil_broker_response_does_not_raise
     RpmsRpc.reset!
     RpmsRpc.configure { |cfg| cfg.client = AuthorizedRawResponseClient.new(nil) }
 
-    assert_equal({ success: false, raw: nil }, RpmsRpc::ProgressNote.update_text(NOTE_IEN, "x"),
+    assert_equal({ success: false, raw: nil, ien: NOTE_IEN.to_i }, RpmsRpc::ProgressNote.update_text(NOTE_IEN, "x"),
                  "a nil TIU SET DOCUMENT TEXT reply is a failure, not a raise")
   end
 

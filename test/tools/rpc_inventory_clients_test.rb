@@ -7,6 +7,7 @@ require "tmpdir"
 require "rpms_rpc"
 require_relative "../../tools/rpc_inventory/rpc_inventory"
 require_relative "../../tools/rpc_inventory/clients"
+require_relative "../rpms_rpc/rpcs_v3_fixture"
 
 # tools/rpc_inventory/clients.rb, behind `rake rpc:inventory_clients`. The recording is a real one: openrpms
 # test/fixtures/client-trace/ydb-stack-1016-edit-referral-20261021T234618Z (a trimmed rpc-trace.sh recording of
@@ -104,6 +105,55 @@ class RpcInventoryClientsTest < Minitest::Test
       assert_match(/EXPLICIT FAILURE: rpc:inventory_clients: .*no snapshot was changed/, err)
     end
     assert_equal before, Dir[File.join(dir, "*")].sort.to_h { |f| [ f, File.binread(f) ] }
+  end
+
+  # --- client applications: data/rpc_inventory/context-clients.tsv ---------------------------------------------
+  # Over real releases: both engines of bcer-9.0-20261116-2a9b3fe (test/fixtures/rpc_inventory/) and the rpcs.v3 file
+  # of bcer-9.0-20261124-60d39b6-ydb, the latest release, with its nested reach (test/rpms_rpc/rpcs_v3_fixture.rb).
+  NO_COVERAGE = { methods: [], paths: {}, replies: {}, retry: {} }.freeze
+
+  def fixture_releases = %w[iris ydb].map { |e| RpcInventory.load_release(File.expand_path("../fixtures/rpc_inventory", __dir__), "bcer-9.0-20261116-2a9b3fe-#{e}") }
+
+  def with_v3
+    Dir.mktmpdir("rpc-inventory-v3") { |dir| yield [ fixture_releases.first, RpcInventory.load_release(RpcsV3Fixture.write(dir), RpcsV3Fixture::TAG) ] }
+  end
+
+  def test_the_map_covers_every_option_the_releases_list
+    map = RpcInventory.context_clients(ROOT)
+    with_v3 do |latest|
+      (fixture_releases + latest).each do |release|
+        listed = release.surface.rpcs.flat_map(&:reaching_contexts).uniq
+        assert_empty listed - map.keys, "#{release.tag} lists options #{RpcInventory::CONTEXT_CLIENTS} lacks"
+        assert_equal 53, listed.size
+      end
+    end
+    rows = RpcInventory.tsv_rows(File.join(ROOT, RpcInventory::CONTEXT_CLIENTS), %w[option client basis])
+    assert rows.all? { |o, client, basis| !o.empty? && !client.empty? && !basis.to_s.empty? }, "every row names an option, a client and a basis"
+    assert_equal [ [ "DGRR PATIENT SERVICE QUERY", "unknown", "not determined" ] ], rows.select { |_, c, _| c == "unknown" }
+    assert_equal [ "VueCentric" ], map["CIAV VUECENTRIC"]
+  end
+
+  # An option a release lists that the map lacks fails the inventory, naming the option and the releases that list it.
+  def test_an_option_the_map_lacks_is_named
+    releases = fixture_releases
+    rows = RpcInventory.rows(releases, NO_COVERAGE, RpcInventory.clients(ROOT), {})
+    map = RpcInventory.context_clients(ROOT).except("BQIRPC")
+    assert_equal [ "option \"BQIRPC\" (#{releases.map(&:tag).join(', ')}) has no row in #{RpcInventory::CONTEXT_CLIENTS}" ],
+                 RpcInventory.problems(rows, releases, map)
+  end
+
+  # GMV ADD VM is in OR CPRS GUI CHART, which CIAV VUECENTRIC and MWVS MEDICAL DOMAIN WEB SVCS nest on the image: on the
+  # rpcs.v3 release it carries their clients too; on the IRIS release, read before nesting was published, it does not.
+  def test_a_nested_options_rpcs_carry_the_outer_options_client
+    with_v3 do |releases|
+      rows = RpcInventory.rows(releases, NO_COVERAGE, RpcInventory.clients(ROOT), {})
+      gmv = rows.find { |r| r["rpc"] == "GMV ADD VM" }
+      assert_equal "iris: CPRS GUI; Vitals/Measurements GUI; ydb: CPRS GUI; Medical Domain Web Services; Vitals/Measurements GUI; VueCentric", gmv["clients"]
+      assert_equal "shared", gmv["client_scope"]
+      vuecentric = RpcInventory.client_table(rows, "ydb")["VueCentric"]
+      assert_equal 256, vuecentric["may"] - RpcInventory.client_table(rows, "iris")["VueCentric"]["may"]
+      assert_includes RpcInventory.markdown(rows, releases), "(rpcs.v3 `reach.via`: iris no, ydb yes)"
+    end
   end
 
   # BPRM's entry points are matched to each release's registered ones by tools/rpc_inventory.

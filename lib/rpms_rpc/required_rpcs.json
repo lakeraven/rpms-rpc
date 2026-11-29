@@ -11,14 +11,18 @@
       "AGG ADD NEW PATIENT",
       "AGG BUILD WINDOW DISPLAY",
       "AGG BUILD WINDOW MULTIPLE",
+      "AGG CHECK DIVISION",
       "AGG CHECK SENSITIVE PATIENT",
       "AGG ERROR SCREEN",
       "AGG GET TEMP PAT HRN",
+      "AGG GET WINDOW DEF TABLE",
+      "AGG GET WINDOW DEFINITION",
       "AGG LOCK PATIENT",
       "AGG LOOKUP PATIENTS",
       "AGG PATIENT EDIT CHECK",
       "AGG PATIENT LANGUAGES",
       "AGG QUANTUM VALIDATION",
+      "AGG REPORT LIST",
       "AGG SEND SENSITIVE NOTIFY",
       "AGG UNLOCK PATIENT",
       "AGG UPDATE A MULTIPLE RECORD",
@@ -26,6 +30,8 @@
       "AGG UPDATE LEGAL NAMES",
       "AGG UPDATE PATIENT",
       "AGG UPDATE SPECIAL MULTIPLES",
+      "AGG VALIDATE KEY",
+      "AGG VERSION INFO",
       "AGG WINDOW DATA VALIDATION",
       "AGG WINDOW TABLE LOOKUP",
       "CIANBRPC CANRUN",
@@ -89,6 +95,25 @@
       "AMHG GET COMMUNITY ACTIVITIES",
       "AMHG GET COMMUNITY ACTIVITY"
     ],
+    "RpmsRpc::BehavioralHealth::Encounters": [
+      "AMHBH RECORD DISPLAY",
+      "AMHBH TIU FIELD",
+      "AMHBH TIU IEN",
+      "AMHG CHECK VISIT EXISTS",
+      "AMHG GET ESIG",
+      "AMHG GET HISTORICAL SCREENING",
+      "AMHG GET MHSS RECORD DISPLAY",
+      "AMHG GET PATIENT DEMOGRAPHICS",
+      "AMHG GET PCC PL NN",
+      "AMHG GET PCC PROBLEM LIST",
+      "AMHG GET PCC RECORD DISPLAY",
+      "AMHG GET PCC VISITS",
+      "AMHG GET SUIC FORMS ALL PATS",
+      "AMHG GET SUICIDE FORM ORI",
+      "AMHG GET VISIT BH WELLNES ACT",
+      "AMHG GET VISIT LIST",
+      "AMHG GET VISITS ALL PATS"
+    ],
     "RpmsRpc::BehavioralHealth::Groups": [
       "AMHG GET GROUP CPT",
       "AMHG GET GROUP EDU",
@@ -104,10 +129,21 @@
       "AMHG GET INTAKE DOCUMENTS"
     ],
     "RpmsRpc::BehavioralHealth::Reference": [
+      "AMHG CHECK ACTIVITY PCC",
+      "AMHG CHECK BH ICD",
+      "AMHG CHECK LOCK",
+      "AMHG GET ACTIVITY CODE",
       "AMHG GET ADMIN RECORDS",
       "AMHG GET CLINICS",
+      "AMHG GET HEALTH SUMMARY TYPES",
+      "AMHG GET KEYS",
+      "AMHG GET MEASUREMENT HELP",
       "AMHG GET PATIENT",
-      "AMHG GET SITE PARAMETERS"
+      "AMHG GET SET OF CODES",
+      "AMHG GET SITE PARAMETERS",
+      "AMHG GET TIMEOUT",
+      "AMHG GET VERSION",
+      "AMHG VALIDATE MEASUREMENT"
     ],
     "RpmsRpc::BehavioralHealth::Wellness": [
       "AMHG GET VISIT MSR DATA ENTRY",
@@ -118,6 +154,27 @@
     ],
     "RpmsRpc::Bgu": [
       "BGU MAILMAN MESSAGE"
+    ],
+    "RpmsRpc::Bmx": [
+      "BMX DEMO",
+      "BMX FIELD LIST",
+      "BMX FIND",
+      "BMX FIND PATIENT",
+      "BMX FIND VISIT",
+      "BMX IM HERE",
+      "BMX MULT LIST",
+      "BMX PATIENT DEMOG DATA GET",
+      "BMX PDATA CHART",
+      "BMX SECURITY KEY",
+      "BMX SQL",
+      "BMX SQL COLINFO",
+      "BMX TLIST",
+      "BMX USER",
+      "BMX VERSION INFO",
+      "BMXGetFacRS",
+      "BMXPatientInfoRS",
+      "BMXPatientLookupRS",
+      "BMXUserKeyRS"
     ],
     "RpmsRpc::Busa": [
       "BUSA LOG SECURITY AUDIT ENTRY"
@@ -180,6 +237,15 @@
       "DDR LOCK/UNLOCK NODE",
       "DDR VALIDATOR"
     ],
+    "RpmsRpc::DgPatientSelect": [
+      "DG CHK PAT MEANS TEST REQUIRED",
+      "DGWPT CLINRNG",
+      "DGWPT DIEDON",
+      "DGWPT SELCHK",
+      "DGWPT SELECT",
+      "DGWPT TOP",
+      "DGWPT1 PRCARE"
+    ],
     "RpmsRpc::DgSensitive": [
       "DG SENSITIVE RECORD ACCESS",
       "DG SENSITIVE RECORD BULLETIN"
@@ -208,11 +274,13 @@
       "BGOVHF GET",
       "BGOVPOV GET",
       "BGOVTM GET",
+      "DDR GETS ENTRY DATA",
       "ORWPT APPTLST"
     ],
     "RpmsRpc::ExamComponent": [
       "BGOVEXAM GET",
-      "BGOVEXAM SET"
+      "BGOVEXAM SET",
+      "DDR LISTER"
     ],
     "RpmsRpc::HealthFactor": [
       "BGOVHF GET",
@@ -229,7 +297,12 @@
     ],
     "RpmsRpc::Immunization": [
       "BGOVIMM GET",
+      "BGOVIMM GETCASE",
+      "BGOVIMM GETCONT",
       "BGOVIMM PROFILE",
+      "BGOVIMM5 DTERUN",
+      "BGOVIMM5 FOREON",
+      "BGOVIMM6 DUPALLOW",
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::ImmunizationLot": [
@@ -257,6 +330,7 @@
       "BGOVMSR LAST",
       "BGOVMSR SET",
       "DDR GETS ENTRY DATA",
+      "DDR LISTER",
       "ORQQVI VITALS"
     ],
     "RpmsRpc::Medication": [
@@ -355,6 +429,7 @@
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::PatientSelection": [
+      "BEHOPTCX PTINFO",
       "BEHOPTPL DOBLKP",
       "BEHOPTPL HRNLKP",
       "BEHOPTPL LISTALL",
@@ -367,9 +442,11 @@
       "BEHOCIR1 GETCCDS"
     ],
     "RpmsRpc::Pov": [
+      "BGOVPOV DEL",
       "BGOVPOV GET",
       "BGOVPOV RECENT",
-      "BGOVPOV SET"
+      "BGOVPOV SET",
+      "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::Practitioner": [
       "DDR GETS ENTRY DATA",
@@ -383,6 +460,7 @@
       "BGOPROB SET",
       "BGOPROB1 EDPROB",
       "BGOPROB1 GETONE",
+      "BGOPROB2 DUPCHK",
       "DDR GETS ENTRY DATA",
       "ORQQPL AUDIT HIST",
       "ORQQPL CLIN SRCH",
@@ -429,7 +507,9 @@
       "BMC SEARCH REFERRAL",
       "BMC SEARCH REFERRED TO",
       "BMC UPDATE REFERRAL",
-      "DDR GETS ENTRY DATA"
+      "DDR GETS ENTRY DATA",
+      "DDR LISTER",
+      "DDR LOCK/UNLOCK NODE"
     ],
     "RpmsRpc::Registration": [
       "AGG ADD NEW PATIENT",
@@ -467,24 +547,39 @@
       "BSDX ADD NEW APPOINTMENT",
       "BSDX ADD NEW AVAILABILITY",
       "BSDX ALL APPOINTMENTS",
+      "BSDX APPT BLOCKS OVERLAP",
+      "BSDX APPT EVENT LOG",
       "BSDX CANCEL APPOINTMENT",
       "BSDX CANCEL AV BY DATE",
       "BSDX CANCEL CHECKOUT APPT",
+      "BSDX CANCEL CLINIC LIST",
       "BSDX CHECKIN APPOINTMENT",
       "BSDX CHECKOUT APPOINTMENT",
+      "BSDX CLINIC LETTERS",
       "BSDX CLINIC SETUP",
       "BSDX CLINIC VAR APPT",
       "BSDX CREATE APPT SCHEDULE",
       "BSDX CREATE ASGND SLOT SCHED",
       "BSDX EDIT APPOINTMENT",
+      "BSDX GROUP RESOURCE",
       "BSDX HOSPITAL LOCATION",
+      "BSDX HS PWH TYPES",
       "BSDX NOSHOW",
+      "BSDX NOSHOW COUNT",
       "BSDX OVERBOOK",
       "BSDX PATIENT APPT DISPLAY",
+      "BSDX RESOURCE GROUPS BY USER",
+      "BSDX RESOURCE LETTERS",
       "BSDX RESOURCES",
       "BSDX RESOURCES BY USER",
+      "BSDX SCHEDULE USER",
+      "BSDX SCHEDULING USER INFO",
       "BSDX SEARCH AVAILABILITY",
-      "BSDX UNCANCEL APPT"
+      "BSDX TYPE BLOCKS OVERLAP",
+      "BSDX UNCANCEL APPT",
+      "BSDXPatientLookupRS",
+      "DDR GETS ENTRY DATA",
+      "DDR LISTER"
     ],
     "RpmsRpc::SchedulingMaintenance": [
       "BSDX ADD RES GROUP ITEM",
@@ -511,6 +606,20 @@
     "RpmsRpc::Symptom": [
       "ORWDAL32 DEF",
       "ORWDAL32 SYMPTOMS"
+    ],
+    "RpmsRpc::Taxonomy": [
+      "DDR LISTER"
+    ],
+    "RpmsRpc::Terminology": [
+      "BSTS GET CODESETS",
+      "BSTS GET CONCEPT DETAIL",
+      "BSTS GET SUBSET LIST",
+      "BSTS GET USER PREFS",
+      "BSTS ICD9 TO SNOMED",
+      "BSTS LOG SELECTED CONCEPT",
+      "BSTS SEARCH TYPE AHEAD",
+      "BSTS SET USER PREFS",
+      "BSTS SNOMED SEARCH"
     ],
     "RpmsRpc::Tribal": [
       "DDR GETS ENTRY DATA",
@@ -599,6 +708,14 @@
         "test/fixtures/captured_replies/patient-profile.yml"
       ]
     },
+    "AGG CHECK DIVISION": {
+      "methods": {
+        "RpmsRpc::Agg.division_parameters": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/agg-lookups.yml"
+      ]
+    },
     "AGG CHECK SENSITIVE PATIENT": {
       "methods": {
         "RpmsRpc::Agg.check_sensitive_patient": "non_idempotent_write"
@@ -638,6 +755,22 @@
         "test/fixtures/captured_replies/registration-hrn-readback.yml"
       ]
     },
+    "AGG GET WINDOW DEF TABLE": {
+      "methods": {
+        "RpmsRpc::Agg.table_entries": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/agg-lookups.yml"
+      ]
+    },
+    "AGG GET WINDOW DEFINITION": {
+      "methods": {
+        "RpmsRpc::Agg.window_definition": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/agg-lookups.yml"
+      ]
+    },
     "AGG LOCK PATIENT": {
       "methods": {
         "RpmsRpc::Agg.editing": "non_idempotent_write",
@@ -673,7 +806,7 @@
     },
     "AGG LOOKUP PATIENTS": {
       "methods": {
-        "RpmsRpc::Agg.registration_candidates": "non_idempotent_write",
+        "RpmsRpc::Agg.registration_candidates": "read",
         "RpmsRpc::Patient.lookup": "read",
         "RpmsRpc::Patient.register": "non_idempotent_write",
         "RpmsRpc::Registration.register": "non_idempotent_write",
@@ -684,8 +817,7 @@
         "test/fixtures/captured_replies/agg-patient-lookup.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-hrn-readback.yml",
-        "test/fixtures/captured_replies/registration-safety.yml",
-        "test/fixtures/wire_captures/agg-lookup-patients.yml"
+        "test/fixtures/captured_replies/registration-safety.yml"
       ]
     },
     "AGG PATIENT EDIT CHECK": {
@@ -712,6 +844,14 @@
         "RpmsRpc::PatientProfile.add_other_tribe": "non_idempotent_write"
       },
       "replies": []
+    },
+    "AGG REPORT LIST": {
+      "methods": {
+        "RpmsRpc::Agg.reports": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/agg-lookups.yml"
+      ]
     },
     "AGG SEND SENSITIVE NOTIFY": {
       "methods": {
@@ -842,6 +982,22 @@
         "test/fixtures/captured_replies/patient-profile.yml"
       ]
     },
+    "AGG VALIDATE KEY": {
+      "methods": {
+        "RpmsRpc::Agg.key_held": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/agg-lookups.yml"
+      ]
+    },
+    "AGG VERSION INFO": {
+      "methods": {
+        "RpmsRpc::Agg.version_info": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/agg-lookups.yml"
+      ]
+    },
     "AGG WINDOW DATA VALIDATION": {
       "methods": {
         "RpmsRpc::Agg.validate_field": "non_idempotent_write",
@@ -876,6 +1032,62 @@
         "test/fixtures/captured_replies/patient-profile.yml"
       ]
     },
+    "AMHBH RECORD DISPLAY": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.mhss_record_summary": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHBH TIU FIELD": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.tiu_field": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHBH TIU IEN": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.tiu_document": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG CHECK ACTIVITY PCC": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.activity_passes_to_pcc?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG CHECK BH ICD": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.pov_passes_to_pcc?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG CHECK LOCK": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.locked?": "non_idempotent_write"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG CHECK VISIT EXISTS": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.pcc_visit?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG CREATE/EDIT VISIT": {
       "methods": {
         "RpmsRpc::BehavioralHealth.save_pcc_visit": "non_idempotent_write"
@@ -884,9 +1096,17 @@
         "test/fixtures/captured_replies/amhg-create-edit-visit.yml"
       ]
     },
+    "AMHG GET ACTIVITY CODE": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.activity_code": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET ADMIN RECORDS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Reference.admin_records": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Reference.admin_records": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml",
@@ -895,7 +1115,7 @@
     },
     "AMHG GET CASE DATES": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::CaseManagement.case_dates": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::CaseManagement.case_dates": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -904,7 +1124,7 @@
     },
     "AMHG GET CASE MANAGEMENT": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::CaseManagement.case_management": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::CaseManagement.case_management": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -913,7 +1133,7 @@
     },
     "AMHG GET CLINICS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Reference.clinics": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Reference.clinics": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -921,7 +1141,7 @@
     },
     "AMHG GET COMMUNITY ACTIVITIES": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::CaseManagement.community_activities": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::CaseManagement.community_activities": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -930,16 +1150,24 @@
     },
     "AMHG GET COMMUNITY ACTIVITY": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::CaseManagement.community_activity": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::CaseManagement.community_activity": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
+    "AMHG GET ESIG": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.signature_status": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET GROUP CPT": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.group_cpt": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.group_cpt": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -948,7 +1176,7 @@
     },
     "AMHG GET GROUP EDU": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.group_edu": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.group_edu": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -957,7 +1185,7 @@
     },
     "AMHG GET GROUP INFORMATION": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.group_information": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.group_information": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -966,7 +1194,7 @@
     },
     "AMHG GET GROUP PATIENTS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.group_patients": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.group_patients": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -975,7 +1203,7 @@
     },
     "AMHG GET GROUP POV": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.group_pov": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.group_pov": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -984,7 +1212,7 @@
     },
     "AMHG GET GROUP SEC PROVIDERS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.group_secondary_providers": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.group_secondary_providers": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -993,7 +1221,7 @@
     },
     "AMHG GET GROUP SOAP": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.group_soap": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.group_soap": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
@@ -1002,16 +1230,32 @@
     },
     "AMHG GET GROUPS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Groups.groups": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Groups.groups": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
+    "AMHG GET HEALTH SUMMARY TYPES": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.health_summary_types": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET HISTORICAL SCREENING": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.screening_history": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET INTAKE": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Intake.intakes": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Intake.intakes": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml",
@@ -1020,34 +1264,114 @@
     },
     "AMHG GET INTAKE DOCUMENTS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Intake.intake_documents": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Intake.intake_documents": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml",
         "test/fixtures/captured_replies/amhg-reference.yml"
+      ]
+    },
+    "AMHG GET KEYS": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.keys": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET MEASUREMENT HELP": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.measurement_help": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET MHSS RECORD DISPLAY": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.mhss_record_display": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
       ]
     },
     "AMHG GET PATIENT": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Reference.patients": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Reference.patients": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml",
         "test/fixtures/captured_replies/amhg-reference.yml"
+      ]
+    },
+    "AMHG GET PATIENT DEMOGRAPHICS": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.demographics": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET PCC PL NN": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.next_pcc_problem_number": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET PCC PROBLEM LIST": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.pcc_problems": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET PCC RECORD DISPLAY": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.pcc_visit_display": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET PCC VISITS": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.pcc_visit_choices": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG GET SET OF CODES": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.field_codes": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
       ]
     },
     "AMHG GET SITE PARAMETERS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth::Reference.site_parameters": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth::Reference.site_parameters": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml",
         "test/fixtures/captured_replies/amhg-reference.yml"
       ]
     },
+    "AMHG GET SUIC FORMS ALL PATS": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.suicide_forms_all_patients": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET SUICIDE FORM": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.suicide_form": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.suicide_form": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1055,7 +1379,7 @@
     },
     "AMHG GET SUICIDE FORM CF": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.suicide_form_contributing_factors": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.suicide_form_contributing_factors": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1063,15 +1387,23 @@
     },
     "AMHG GET SUICIDE FORM METHOD": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.suicide_form_methods": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.suicide_form_methods": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
+    "AMHG GET SUICIDE FORM ORI": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.suicide_form_other_information": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET SUICIDE FORM SUB": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.suicide_form_substances": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.suicide_form_substances": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1079,15 +1411,23 @@
     },
     "AMHG GET SUICIDE FORMS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.suicide_forms": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.suicide_forms": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
+    "AMHG GET TIMEOUT": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.timeout": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET TP NARRATIVE": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.treatment_plan_narrative": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.treatment_plan_narrative": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1095,7 +1435,7 @@
     },
     "AMHG GET TP PLAN PARTICIPANTS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.treatment_plan_participants": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.treatment_plan_participants": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1103,7 +1443,7 @@
     },
     "AMHG GET TP REVIEW": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.treatment_plan_reviews": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.treatment_plan_reviews": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1111,7 +1451,7 @@
     },
     "AMHG GET TREATMENT PLAN": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.treatment_plan": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.treatment_plan": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1119,15 +1459,23 @@
     },
     "AMHG GET TREATMENT PLANS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.treatment_plans": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.treatment_plans": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
+    "AMHG GET VERSION": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.version_current?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET VISIT ACTIVITY": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_activity": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_activity": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1135,7 +1483,7 @@
     },
     "AMHG GET VISIT ASSESSMENT": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_assessment": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_assessment": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1143,7 +1491,7 @@
     },
     "AMHG GET VISIT AXIS II": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_axis_ii": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_axis_ii": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1151,7 +1499,7 @@
     },
     "AMHG GET VISIT AXIS III": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_axis_iii": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_axis_iii": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1159,7 +1507,7 @@
     },
     "AMHG GET VISIT AXIS IV": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_axis_iv": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_axis_iv": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1167,15 +1515,23 @@
     },
     "AMHG GET VISIT AXIS V": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_axis_v": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_axis_v": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
+    "AMHG GET VISIT BH WELLNES ACT": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.wellness_activities": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
     "AMHG GET VISIT CC": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_chief_complaint": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_chief_complaint": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1184,7 +1540,7 @@
     "AMHG GET VISIT COMM APP": {
       "methods": {
         "RpmsRpc::BehavioralHealth.save_progress_note": "non_idempotent_write",
-        "RpmsRpc::BehavioralHealth.visit_comment_appointment": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_comment_appointment": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml",
@@ -1193,10 +1549,18 @@
     },
     "AMHG GET VISIT INFORMATION": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_information": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_information": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
+      ]
+    },
+    "AMHG GET VISIT LIST": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.visit_list": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
       ]
     },
     "AMHG GET VISIT MSR DATA ENTRY": {
@@ -1209,7 +1573,7 @@
     },
     "AMHG GET VISIT SCREENING": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visit_screenings": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_screenings": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
@@ -1218,7 +1582,7 @@
     "AMHG GET VISIT SOAP": {
       "methods": {
         "RpmsRpc::BehavioralHealth.save_progress_note": "non_idempotent_write",
-        "RpmsRpc::BehavioralHealth.visit_soap": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visit_soap": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml",
@@ -1227,10 +1591,18 @@
     },
     "AMHG GET VISITS": {
       "methods": {
-        "RpmsRpc::BehavioralHealth.visits": "non_idempotent_write"
+        "RpmsRpc::BehavioralHealth.visits": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-reads.yml"
+      ]
+    },
+    "AMHG GET VISITS ALL PATS": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.visits_all_patients": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
       ]
     },
     "AMHG SAVE HEALTH FACTORS": {
@@ -1279,6 +1651,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-save-visit.yml"
+      ]
+    },
+    "AMHG VALIDATE MEASUREMENT": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Reference.measurement_validation": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml"
       ]
     },
     "BEHOART SIGNLIST": {
@@ -1331,8 +1711,7 @@
         "RpmsRpc::Encounter.open": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/encounter.yml",
-        "test/fixtures/wire_captures/behoencx-chkvisit.yml"
+        "test/fixtures/captured_replies/encounter.yml"
       ]
     },
     "BEHOENCX FETCH": {
@@ -1346,8 +1725,7 @@
         "test/fixtures/captured_replies/bsdx-scheduling.yml",
         "test/fixtures/captured_replies/encounter-save.yml",
         "test/fixtures/captured_replies/encounter.yml",
-        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml",
-        "test/fixtures/wire_captures/behoencx-fetch.yml"
+        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml"
       ]
     },
     "BEHOENCX GETPRV": {
@@ -1370,8 +1748,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/encounter.yml",
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/behoencx-getvisit.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "BEHOENCX VISITLST": {
@@ -1406,13 +1783,13 @@
     },
     "BEHOPTCX PTINFO": {
       "methods": {
-        "RpmsRpc::Patient.brief_header": "non_idempotent_write"
+        "RpmsRpc::Patient.brief_header": "non_idempotent_write",
+        "RpmsRpc::PatientSelection.find": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/patient-brief-header.yml",
-        "test/fixtures/captured_replies/patient-designated-providers.yml",
-        "test/fixtures/wire_captures/behoptcx-ptinfo.yml"
+        "test/fixtures/captured_replies/patient-designated-providers.yml"
       ]
     },
     "BEHOPTPC GETBDP": {
@@ -1422,8 +1799,7 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/patient-brief-header.yml",
-        "test/fixtures/captured_replies/patient-designated-providers.yml",
-        "test/fixtures/wire_captures/behoptpc-getbdp.yml"
+        "test/fixtures/captured_replies/patient-designated-providers.yml"
       ]
     },
     "BEHOPTPL DOBLKP": {
@@ -1509,8 +1885,7 @@
         "RpmsRpc::Measurement.newest_by_type": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/behovm2-vunits.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "BEHOXQ ALRLIST": {
@@ -1564,6 +1939,7 @@
         "RpmsRpc::Problem.delete": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/problem-duplicate-check.yml",
         "test/fixtures/captured_replies/problem-write.yml"
       ]
     },
@@ -1579,6 +1955,7 @@
         "RpmsRpc::Problem.update": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/problem-duplicate-check.yml",
         "test/fixtures/captured_replies/problem-write.yml"
       ]
     },
@@ -1593,6 +1970,14 @@
         "RpmsRpc::Problem.integrated_entry": "read"
       },
       "replies": []
+    },
+    "BGOPROB2 DUPCHK": {
+      "methods": {
+        "RpmsRpc::Problem.duplicate_check": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/problem-duplicate-check.yml"
+      ]
     },
     "BGOREF GETREA": {
       "methods": {
@@ -1657,9 +2042,28 @@
     "BGOVIMM GET": {
       "methods": {
         "RpmsRpc::Immunization.find": "read",
-        "RpmsRpc::Immunization.for_patient": "read"
+        "RpmsRpc::Immunization.for_patient": "read",
+        "RpmsRpc::Immunization.forecast": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm-forecast.yml"
+      ]
+    },
+    "BGOVIMM GETCASE": {
+      "methods": {
+        "RpmsRpc::Immunization.registry_case": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm-registry.yml"
+      ]
+    },
+    "BGOVIMM GETCONT": {
+      "methods": {
+        "RpmsRpc::Immunization.contraindications": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm-registry.yml"
+      ]
     },
     "BGOVIMM GETVFC": {
       "methods": {
@@ -1682,13 +2086,36 @@
       },
       "replies": []
     },
+    "BGOVIMM5 DTERUN": {
+      "methods": {
+        "RpmsRpc::Immunization.state_forecast_last_run": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm-registry.yml"
+      ]
+    },
+    "BGOVIMM5 FOREON": {
+      "methods": {
+        "RpmsRpc::Immunization.state_forecaster_on?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm-registry.yml"
+      ]
+    },
+    "BGOVIMM6 DUPALLOW": {
+      "methods": {
+        "RpmsRpc::Immunization.duplicates_allowed?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm-registry.yml"
+      ]
+    },
     "BGOVMSR GET": {
       "methods": {
         "RpmsRpc::Measurement.for_visit": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/bgovmsr-get.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "BGOVMSR LAST": {
@@ -1696,8 +2123,7 @@
         "RpmsRpc::Measurement.latest": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/bgovmsr-last.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "BGOVMSR SET": {
@@ -1717,6 +2143,14 @@
         "RpmsRpc::PatientEducation.problem_linked": "read"
       },
       "replies": []
+    },
+    "BGOVPOV DEL": {
+      "methods": {
+        "RpmsRpc::Pov.delete": "non_idempotent_write"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pov-delete.yml"
+      ]
     },
     "BGOVPOV GET": {
       "methods": {
@@ -1848,7 +2282,7 @@
     },
     "BMC CHK YEAR SITE PARAM": {
       "methods": {
-        "RpmsRpc::Referral.check_year_site_param": "non_idempotent_write"
+        "RpmsRpc::Referral.check_year_site_param": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1864,7 +2298,7 @@
     },
     "BMC GET PURPOSE OF REF API": {
       "methods": {
-        "RpmsRpc::Referral.purposes": "non_idempotent_write"
+        "RpmsRpc::Referral.purposes": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1872,7 +2306,7 @@
     },
     "BMC GET RCIS TEMPLATE DETAIL": {
       "methods": {
-        "RpmsRpc::Referral.rcis_template_detail": "non_idempotent_write"
+        "RpmsRpc::Referral.rcis_template_detail": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1880,7 +2314,7 @@
     },
     "BMC GET RCIS TEMPLATE LIST": {
       "methods": {
-        "RpmsRpc::Referral.rcis_templates": "non_idempotent_write"
+        "RpmsRpc::Referral.rcis_templates": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1888,7 +2322,7 @@
     },
     "BMC GET REFERENCE DATA": {
       "methods": {
-        "RpmsRpc::Referral.reference_data": "non_idempotent_write"
+        "RpmsRpc::Referral.reference_data": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1901,12 +2335,13 @@
       "replies": [
         "test/fixtures/captured_replies/bmc-get-referral.yml",
         "test/fixtures/captured_replies/referral-calls.yml",
+        "test/fixtures/captured_replies/referral-diagnosis.yml",
         "test/fixtures/captured_replies/referral-wire.yml"
       ]
     },
     "BMC GET USERS/PROVIDERS": {
       "methods": {
-        "RpmsRpc::Referral.users_providers": "non_idempotent_write"
+        "RpmsRpc::Referral.users_providers": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1914,7 +2349,7 @@
     },
     "BMC HEALTH SUMMARY TYPE": {
       "methods": {
-        "RpmsRpc::Referral.health_summary_types": "non_idempotent_write"
+        "RpmsRpc::Referral.health_summary_types": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1922,7 +2357,7 @@
     },
     "BMC PATIENT ELIGIBILITY STATUS": {
       "methods": {
-        "RpmsRpc::Referral.patient_eligibility_status": "non_idempotent_write"
+        "RpmsRpc::Referral.patient_eligibility_status": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1955,7 +2390,7 @@
     },
     "BMC PROVIDERS": {
       "methods": {
-        "RpmsRpc::Referral.providers": "non_idempotent_write"
+        "RpmsRpc::Referral.providers": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1964,15 +2399,17 @@
     "BMC REFERRAL STATUS UPDATE": {
       "methods": {
         "RpmsRpc::Referral.cancel": "non_idempotent_write",
+        "RpmsRpc::Referral.record_status": "non_idempotent_write",
         "RpmsRpc::Referral.update_status": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/referral-calls.yml"
+        "test/fixtures/captured_replies/referral-calls.yml",
+        "test/fixtures/captured_replies/referral-follow-up.yml"
       ]
     },
     "BMC SEARCH REFERRAL": {
       "methods": {
-        "RpmsRpc::Referral.for_patient": "non_idempotent_write",
+        "RpmsRpc::Referral.for_patient": "read",
         "RpmsRpc::Referral.pending": "read"
       },
       "replies": [
@@ -1983,7 +2420,7 @@
     },
     "BMC SEARCH REFERRED TO": {
       "methods": {
-        "RpmsRpc::Referral.search_referred_to": "non_idempotent_write"
+        "RpmsRpc::Referral.search_referred_to": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/referral-calls.yml"
@@ -1991,10 +2428,165 @@
     },
     "BMC UPDATE REFERRAL": {
       "methods": {
+        "RpmsRpc::Referral.record_follow_up": "non_idempotent_write",
         "RpmsRpc::Referral.update": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/referral-calls.yml"
+        "test/fixtures/captured_replies/referral-calls.yml",
+        "test/fixtures/captured_replies/referral-diagnosis.yml",
+        "test/fixtures/captured_replies/referral-follow-up.yml"
+      ]
+    },
+    "BMX DEMO": {
+      "methods": {
+        "RpmsRpc::Bmx.patients_from": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX FIELD LIST": {
+      "methods": {
+        "RpmsRpc::Bmx.fields": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX FIND": {
+      "methods": {
+        "RpmsRpc::Bmx.find": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX FIND PATIENT": {
+      "methods": {
+        "RpmsRpc::Bmx.find_patients": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX FIND VISIT": {
+      "methods": {
+        "RpmsRpc::Bmx.recent_visits": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX IM HERE": {
+      "methods": {
+        "RpmsRpc::Bmx.alive?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX MULT LIST": {
+      "methods": {
+        "RpmsRpc::Bmx.multiples": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX PATIENT DEMOG DATA GET": {
+      "methods": {
+        "RpmsRpc::Bmx.banner": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX PDATA CHART": {
+      "methods": {
+        "RpmsRpc::Bmx.chart": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX SECURITY KEY": {
+      "methods": {
+        "RpmsRpc::Bmx.holds_key?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX SQL": {
+      "methods": {
+        "RpmsRpc::Bmx.sql": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX SQL COLINFO": {
+      "methods": {
+        "RpmsRpc::Bmx.sql_columns": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX TLIST": {
+      "methods": {
+        "RpmsRpc::Bmx.files": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX USER": {
+      "methods": {
+        "RpmsRpc::Bmx.user_name": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMX VERSION INFO": {
+      "methods": {
+        "RpmsRpc::Bmx.version": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMXGetFacRS": {
+      "methods": {
+        "RpmsRpc::Bmx.facilities": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMXPatientInfoRS": {
+      "methods": {
+        "RpmsRpc::Bmx.patient_info": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMXPatientLookupRS": {
+      "methods": {
+        "RpmsRpc::Bmx.patient_lookup": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
+      ]
+    },
+    "BMXUserKeyRS": {
+      "methods": {
+        "RpmsRpc::Bmx.user_keys": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bmx-library.yml"
       ]
     },
     "BQI PATIENT INSURANCE": {
@@ -2010,8 +2602,8 @@
         "RpmsRpc::Scheduling.add_appointment": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/wire_captures/bsdx-add-new-appointment.yml"
+        "test/fixtures/captured_replies/bsdx-lookups.yml",
+        "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
     "BSDX ADD NEW AVAILABILITY": {
@@ -2048,10 +2640,26 @@
     },
     "BSDX ALL APPOINTMENTS": {
       "methods": {
-        "RpmsRpc::Scheduling.all_appointments": "non_idempotent_write"
+        "RpmsRpc::Scheduling.all_appointments": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
+      ]
+    },
+    "BSDX APPT BLOCKS OVERLAP": {
+      "methods": {
+        "RpmsRpc::Scheduling.appointment_overlaps": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
+    "BSDX APPT EVENT LOG": {
+      "methods": {
+        "RpmsRpc::Scheduling.appointment_events": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
       ]
     },
     "BSDX CANCEL APPOINTMENT": {
@@ -2059,8 +2667,8 @@
         "RpmsRpc::Scheduling.cancel_appointment": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/wire_captures/bsdx-cancel-appointment.yml"
+        "test/fixtures/captured_replies/bsdx-lookups.yml",
+        "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
     "BSDX CANCEL AV BY DATE": {
@@ -2079,6 +2687,14 @@
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
+    "BSDX CANCEL CLINIC LIST": {
+      "methods": {
+        "RpmsRpc::Scheduling.cancellation_letter_list": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
     "BSDX CHECKIN APPOINTMENT": {
       "methods": {
         "RpmsRpc::Scheduling.cancel_checkin": "non_idempotent_write",
@@ -2086,8 +2702,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml",
-        "test/fixtures/wire_captures/bsdx-checkin-appointment.yml"
+        "test/fixtures/captured_replies/scheduling-stock-rpcs.yml"
       ]
     },
     "BSDX CHECKOUT APPOINTMENT": {
@@ -2099,9 +2714,17 @@
         "test/fixtures/captured_replies/scheduling-stock-rpcs.yml"
       ]
     },
+    "BSDX CLINIC LETTERS": {
+      "methods": {
+        "RpmsRpc::Scheduling.appointment_letter_list": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
     "BSDX CLINIC SETUP": {
       "methods": {
-        "RpmsRpc::Scheduling.clinic_setup": "non_idempotent_write"
+        "RpmsRpc::Scheduling.clinic_setup": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
@@ -2117,17 +2740,21 @@
     },
     "BSDX CREATE APPT SCHEDULE": {
       "methods": {
-        "RpmsRpc::Scheduling.appointments": "non_idempotent_write"
+        "RpmsRpc::Scheduling.appointments": "non_idempotent_write",
+        "RpmsRpc::Scheduling.open_slots": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/bsdx-open-slots.yml",
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
     "BSDX CREATE ASGND SLOT SCHED": {
       "methods": {
+        "RpmsRpc::Scheduling.open_slots": "non_idempotent_write",
         "RpmsRpc::Scheduling.slot_schedule": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/bsdx-open-slots.yml",
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
@@ -2151,12 +2778,28 @@
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
+    "BSDX GROUP RESOURCE": {
+      "methods": {
+        "RpmsRpc::Scheduling.user_resource_group_members": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
     "BSDX HOSPITAL LOCATION": {
       "methods": {
-        "RpmsRpc::Scheduling.hospital_locations": "non_idempotent_write"
+        "RpmsRpc::Scheduling.hospital_locations": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
+      ]
+    },
+    "BSDX HS PWH TYPES": {
+      "methods": {
+        "RpmsRpc::Scheduling.wellness_handout_types": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
       ]
     },
     "BSDX NOSHOW": {
@@ -2164,8 +2807,15 @@
         "RpmsRpc::Scheduling.mark_no_show": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/bsdx-scheduling.yml",
-        "test/fixtures/wire_captures/bsdx-noshow.yml"
+        "test/fixtures/captured_replies/bsdx-scheduling.yml"
+      ]
+    },
+    "BSDX NOSHOW COUNT": {
+      "methods": {
+        "RpmsRpc::Scheduling.no_show_count": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
       ]
     },
     "BSDX OVERBOOK": {
@@ -2184,12 +2834,30 @@
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
+    "BSDX RESOURCE GROUPS BY USER": {
+      "methods": {
+        "RpmsRpc::Scheduling.user_resource_groups": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
+    "BSDX RESOURCE LETTERS": {
+      "methods": {
+        "RpmsRpc::Scheduling.resource_letters": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
     "BSDX RESOURCES": {
       "methods": {
+        "RpmsRpc::Scheduling.open_slots": "non_idempotent_write",
         "RpmsRpc::Scheduling.resources": "read",
         "RpmsRpc::SchedulingMaintenance.save_resource_user": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/bsdx-open-slots.yml",
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
@@ -2201,12 +2869,36 @@
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
       ]
     },
+    "BSDX SCHEDULE USER": {
+      "methods": {
+        "RpmsRpc::Scheduling.schedule_users": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
+    "BSDX SCHEDULING USER INFO": {
+      "methods": {
+        "RpmsRpc::Scheduling.scheduling_manager?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
     "BSDX SEARCH AVAILABILITY": {
       "methods": {
-        "RpmsRpc::Scheduling.availability": "non_idempotent_write"
+        "RpmsRpc::Scheduling.availability": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
+      ]
+    },
+    "BSDX TYPE BLOCKS OVERLAP": {
+      "methods": {
+        "RpmsRpc::Scheduling.access_block_overlaps": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
       ]
     },
     "BSDX UNCANCEL APPT": {
@@ -2215,6 +2907,87 @@
       },
       "replies": [
         "test/fixtures/captured_replies/bsdx-scheduling.yml"
+      ]
+    },
+    "BSDXPatientLookupRS": {
+      "methods": {
+        "RpmsRpc::Scheduling.patient_lookup": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsdx-lookups.yml"
+      ]
+    },
+    "BSTS GET CODESETS": {
+      "methods": {
+        "RpmsRpc::Terminology.code_sets": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-terminology.yml"
+      ]
+    },
+    "BSTS GET CONCEPT DETAIL": {
+      "methods": {
+        "RpmsRpc::Terminology.concept": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-terminology.yml"
+      ]
+    },
+    "BSTS GET SUBSET LIST": {
+      "methods": {
+        "RpmsRpc::Terminology.subsets": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-subsets-icd9.yml"
+      ]
+    },
+    "BSTS GET USER PREFS": {
+      "methods": {
+        "RpmsRpc::Terminology.preferences": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-user-prefs.yml"
+      ]
+    },
+    "BSTS ICD9 TO SNOMED": {
+      "methods": {
+        "RpmsRpc::Terminology.from_icd9": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-subsets-icd9.yml"
+      ]
+    },
+    "BSTS LOG SELECTED CONCEPT": {
+      "methods": {
+        "RpmsRpc::Terminology.record_selection": "non_idempotent_write"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-user-prefs.yml"
+      ]
+    },
+    "BSTS SEARCH TYPE AHEAD": {
+      "methods": {
+        "RpmsRpc::Terminology.type_ahead": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-type-ahead.yml"
+      ]
+    },
+    "BSTS SET USER PREFS": {
+      "methods": {
+        "RpmsRpc::Terminology.delete_preferences": "non_idempotent_write",
+        "RpmsRpc::Terminology.update_preferences": "non_idempotent_write"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-user-prefs.yml"
+      ]
+    },
+    "BSTS SNOMED SEARCH": {
+      "methods": {
+        "RpmsRpc::Terminology.search": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bsts-terminology.yml"
       ]
     },
     "BUSA LOG SECURITY AUDIT ENTRY": {
@@ -2227,7 +3000,7 @@
     },
     "CIANBRPC CANRUN": {
       "methods": {
-        "RpmsRpc::Agg.available?": "non_idempotent_write"
+        "RpmsRpc::Agg.available?": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/agg-registration.yml"
@@ -2306,6 +3079,7 @@
         "RpmsRpc::Coverage.on_file": "read",
         "RpmsRpc::DdrFileman.gets_entry": "read",
         "RpmsRpc::EmergencyRoom.visit": "read",
+        "RpmsRpc::Encounter.save": "non_idempotent_write",
         "RpmsRpc::Immunization.find": "read",
         "RpmsRpc::ImmunizationLot.find": "read",
         "RpmsRpc::ImmunizationLot.list": "read",
@@ -2320,13 +3094,17 @@
         "RpmsRpc::Patient.race": "non_idempotent_write",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
         "RpmsRpc::PatientProfile.add_other_tribe": "non_idempotent_write",
+        "RpmsRpc::Pov.delete": "non_idempotent_write",
         "RpmsRpc::Practitioner.detail": "non_idempotent_write",
-        "RpmsRpc::Practitioner.roles": "non_idempotent_write",
+        "RpmsRpc::Practitioner.roles": "read",
         "RpmsRpc::Problem.add": "non_idempotent_write",
         "RpmsRpc::Problem.delete": "non_idempotent_write",
         "RpmsRpc::Problem.update": "non_idempotent_write",
         "RpmsRpc::Procedure.add": "non_idempotent_write",
         "RpmsRpc::Referral.find": "non_idempotent_write",
+        "RpmsRpc::Referral.follow_up_state": "read",
+        "RpmsRpc::Referral.record_follow_up": "non_idempotent_write",
+        "RpmsRpc::Referral.record_status": "non_idempotent_write",
         "RpmsRpc::Registration.add_eligibility_modifier": "non_idempotent_write",
         "RpmsRpc::Registration.address_history": "read",
         "RpmsRpc::Registration.advance_directives": "read",
@@ -2346,6 +3124,7 @@
         "RpmsRpc::RegistrationParameters.for_facility": "read",
         "RpmsRpc::RegistrationSetup.local_flag": "read",
         "RpmsRpc::RegistrationSetup.local_flag_history": "read",
+        "RpmsRpc::Scheduling.open_slots": "non_idempotent_write",
         "RpmsRpc::SchedulingSetup.cancelled_by": "read",
         "RpmsRpc::SchedulingSetup.clinic_rules": "read",
         "RpmsRpc::SchedulingSetup.clinic_settings": "read",
@@ -2367,29 +3146,34 @@
         "test/fixtures/captured_replies/amhg-save-visit.yml",
         "test/fixtures/captured_replies/amhg-wellness.yml",
         "test/fixtures/captured_replies/bmc-get-referral.yml",
+        "test/fixtures/captured_replies/bsdx-open-slots.yml",
         "test/fixtures/captured_replies/coverage-on-file.yml",
         "test/fixtures/captured_replies/coverage.yml",
         "test/fixtures/captured_replies/ddr-fileman.yml",
         "test/fixtures/captured_replies/ddr-gets-entry-data-flags-i.yml",
         "test/fixtures/captured_replies/e-signature-clinician.yml",
         "test/fixtures/captured_replies/er-visit.yml",
+        "test/fixtures/captured_replies/health-factor-entry.yml",
         "test/fixtures/captured_replies/immunization-lot.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml",
         "test/fixtures/captured_replies/patient-address-contact.yml",
         "test/fixtures/captured_replies/patient-application.yml",
         "test/fixtures/captured_replies/patient-race.yml",
+        "test/fixtures/captured_replies/pov-delete.yml",
         "test/fixtures/captured_replies/practitioner-detail.yml",
+        "test/fixtures/captured_replies/problem-duplicate-check.yml",
         "test/fixtures/captured_replies/problem-write.yml",
         "test/fixtures/captured_replies/procedure-add.yml",
         "test/fixtures/captured_replies/referral-calls.yml",
+        "test/fixtures/captured_replies/referral-diagnosis.yml",
+        "test/fixtures/captured_replies/referral-follow-up.yml",
         "test/fixtures/captured_replies/referral-wire.yml",
         "test/fixtures/captured_replies/registration-bprm418.yml",
         "test/fixtures/captured_replies/registration-edits.yml",
         "test/fixtures/captured_replies/registration-parameters.yml",
         "test/fixtures/captured_replies/registration-preferred-name.yml",
         "test/fixtures/captured_replies/registration-race-ethnicity.yml",
-        "test/fixtures/captured_replies/tribal.yml",
-        "test/fixtures/wire_captures/ddr-gets-entry-data.yml"
+        "test/fixtures/captured_replies/tribal.yml"
       ]
     },
     "DDR KEY VALIDATOR": {
@@ -2410,18 +3194,24 @@
         "RpmsRpc::ClinicalReview.record": "non_idempotent_write",
         "RpmsRpc::Coverage.delete_medicare_record": "non_idempotent_write",
         "RpmsRpc::Coverage.delete_private_insurance": "non_idempotent_write",
+        "RpmsRpc::DdrFileman.list_all": "read",
         "RpmsRpc::DdrFileman.lister": "non_idempotent_write",
+        "RpmsRpc::ExamComponent.types": "read",
         "RpmsRpc::HealthSummary.component_data": "read",
         "RpmsRpc::HealthSummary.for_patient": "read",
         "RpmsRpc::HealthSummary.generate_selective": "read",
         "RpmsRpc::HealthSummary.summary_types": "read",
         "RpmsRpc::ImmunizationLot.list": "read",
         "RpmsRpc::Location.search": "read",
+        "RpmsRpc::Measurement.types": "read",
         "RpmsRpc::Patient.register": "non_idempotent_write",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
         "RpmsRpc::PatientApplication.for_patient": "read",
         "RpmsRpc::PatientApplication.types": "read",
         "RpmsRpc::PatientApplication.update_status": "non_idempotent_write",
+        "RpmsRpc::Referral.follow_up_state": "read",
+        "RpmsRpc::Referral.record_follow_up": "non_idempotent_write",
+        "RpmsRpc::Referral.update": "non_idempotent_write",
         "RpmsRpc::Registration.add_eligibility_modifier": "non_idempotent_write",
         "RpmsRpc::Registration.add_mbi": "non_idempotent_write",
         "RpmsRpc::Registration.address_history": "read",
@@ -2453,6 +3243,7 @@
         "RpmsRpc::RegistrationSetup.local_flags": "read",
         "RpmsRpc::RegistrationSetup.rename_eligibility_modifier": "non_idempotent_write",
         "RpmsRpc::RegistrationSetup.update_local_flag": "non_idempotent_write",
+        "RpmsRpc::Scheduling.open_slots": "non_idempotent_write",
         "RpmsRpc::SchedulingMaintenance.save_resource_user": "non_idempotent_write",
         "RpmsRpc::SchedulingSetup.access_types": "read",
         "RpmsRpc::SchedulingSetup.add_clinic_provider": "non_idempotent_write",
@@ -2470,6 +3261,8 @@
         "RpmsRpc::SchedulingSetup.resource_users": "read",
         "RpmsRpc::SchedulingSetup.set_clinic_note": "non_idempotent_write",
         "RpmsRpc::SchedulingSetup.set_default_provider": "non_idempotent_write",
+        "RpmsRpc::Taxonomy.list": "read",
+        "RpmsRpc::Taxonomy.members": "read",
         "RpmsRpc::Tribal.communities": "read",
         "RpmsRpc::Tribal.tribes": "read",
         "RpmsRpc::WaitList.add": "non_idempotent_write",
@@ -2485,11 +3278,15 @@
         "test/fixtures/captured_replies/amhg-save-health-factors.yml",
         "test/fixtures/captured_replies/amhg-save-pov.yml",
         "test/fixtures/captured_replies/amhg-save-visit.yml",
+        "test/fixtures/captured_replies/bsdx-open-slots.yml",
         "test/fixtures/captured_replies/coverage.yml",
         "test/fixtures/captured_replies/ddr-fileman.yml",
         "test/fixtures/captured_replies/health-summary.yml",
         "test/fixtures/captured_replies/immunization-lot.yml",
         "test/fixtures/captured_replies/patient-application.yml",
+        "test/fixtures/captured_replies/reference-code-lists.yml",
+        "test/fixtures/captured_replies/referral-diagnosis.yml",
+        "test/fixtures/captured_replies/referral-follow-up.yml",
         "test/fixtures/captured_replies/registration-bprm418.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-edits.yml",
@@ -2508,12 +3305,15 @@
         "RpmsRpc::BehavioralHealth::Wellness.save_measurements": "non_idempotent_write",
         "RpmsRpc::BehavioralHealth::Wellness.save_screening": "non_idempotent_write",
         "RpmsRpc::DdrFileman.lock": "non_idempotent_write",
-        "RpmsRpc::DdrFileman.unlock": "non_idempotent_write"
+        "RpmsRpc::DdrFileman.unlock": "non_idempotent_write",
+        "RpmsRpc::Referral.record_follow_up": "non_idempotent_write",
+        "RpmsRpc::Referral.record_status": "non_idempotent_write"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-save-health-factors.yml",
         "test/fixtures/captured_replies/amhg-wellness.yml",
-        "test/fixtures/captured_replies/ddr-fileman.yml"
+        "test/fixtures/captured_replies/ddr-fileman.yml",
+        "test/fixtures/captured_replies/referral-follow-up.yml"
       ]
     },
     "DDR VALIDATOR": {
@@ -2525,6 +3325,14 @@
       "replies": [
         "test/fixtures/captured_replies/ddr-fileman.yml",
         "test/fixtures/captured_replies/tribal.yml"
+      ]
+    },
+    "DG CHK PAT MEANS TEST REQUIRED": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.means_test_required?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/dgwpt.yml"
       ]
     },
     "DG SENSITIVE RECORD ACCESS": {
@@ -2541,6 +3349,54 @@
       },
       "replies": [
         "test/fixtures/captured_replies/dg-sensitive.yml"
+      ]
+    },
+    "DGWPT CLINRNG": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.clinic_date_ranges": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/dgwpt.yml"
+      ]
+    },
+    "DGWPT DIEDON": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.date_of_death": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/dgwpt.yml"
+      ]
+    },
+    "DGWPT SELCHK": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.sensitivity": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/dgwpt.yml"
+      ]
+    },
+    "DGWPT SELECT": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.select": "non_idempotent_write"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/dgwpt.yml"
+      ]
+    },
+    "DGWPT TOP": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.last_selected": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/dgwpt.yml"
+      ]
+    },
+    "DGWPT1 PRCARE": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.primary_care": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/dgwpt.yml"
       ]
     },
     "GMV ADD VM": {
@@ -2589,8 +3445,7 @@
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/data-mapper-fetch.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
-        "test/fixtures/captured_replies/retry-safety-reads.yml",
-        "test/fixtures/wire_captures/orqqal-list.yml"
+        "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
     },
     "ORQQCN CANEDIT": {
@@ -2636,7 +3491,7 @@
     },
     "ORQQPL EDIT LOAD": {
       "methods": {
-        "RpmsRpc::Problem.edit_load": "non_idempotent_write"
+        "RpmsRpc::Problem.edit_load": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/read-call-formals.yml"
@@ -2656,8 +3511,7 @@
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orqqpl-list-retired-icd.yml",
-        "test/fixtures/captured_replies/read-call-formals.yml",
-        "test/fixtures/wire_captures/orqqpl-list.yml"
+        "test/fixtures/captured_replies/read-call-formals.yml"
       ]
     },
     "ORQQPL PROB COMMENTS": {
@@ -2740,8 +3594,7 @@
         "RpmsRpc::Reminders.applicable": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/orqqpxrm-reminders-applicable.yml",
-        "test/fixtures/wire_captures/orqqpxrm-reminders-applicable.yml"
+        "test/fixtures/captured_replies/orqqpxrm-reminders-applicable.yml"
       ]
     },
     "ORQQPXRM REMINDERS UNEVALUATED": {
@@ -2758,8 +3611,7 @@
       "replies": [
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
-        "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/wire_captures/orqqvi-vitals.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
     "ORWDAL32 ALLERGY MATCH": {
@@ -2892,7 +3744,7 @@
     },
     "ORWOR UNSIGN": {
       "methods": {
-        "RpmsRpc::Order.unsigned_for_patient": "non_idempotent_write"
+        "RpmsRpc::Order.unsigned_for_patient": "read"
       },
       "replies": []
     },
@@ -2919,8 +3771,7 @@
         "RpmsRpc::ClinicalEvent.education_topics": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-get-education-topics.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE GET EXAM TYPE": {
@@ -2928,8 +3779,7 @@
         "RpmsRpc::ClinicalEvent.exam_types": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-get-exam-type.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE GET HEALTH FACTORS TY": {
@@ -2937,8 +3787,7 @@
         "RpmsRpc::ClinicalEvent.health_factor_types": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-get-health-factors-ty.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE GET IMMUNIZATION TYPE": {
@@ -2946,8 +3795,7 @@
         "RpmsRpc::ClinicalEvent.immunization_types": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-get-immunization-type.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE GET SKIN TEST TYPE": {
@@ -2955,8 +3803,7 @@
         "RpmsRpc::ClinicalEvent.skin_test_types": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-get-skin-test-type.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE GET VISIT": {
@@ -2964,8 +3811,7 @@
         "RpmsRpc::ClinicalEvent.visit_for_note": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-get-visit.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE HASVISIT": {
@@ -2974,8 +3820,7 @@
         "RpmsRpc::ClinicalEvent.visit_status": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-hasvisit.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE NOTEVSTR": {
@@ -2983,8 +3828,7 @@
         "RpmsRpc::ClinicalEvent.note_visit_string": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-notevstr.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPCE PCE4NOTE": {
@@ -2992,8 +3836,7 @@
         "RpmsRpc::ClinicalEvent.pce_for_note": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/wire_captures/orwpce-pce4note.yml"
+        "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
     "ORWPS ACTIVE": {
@@ -3003,8 +3846,7 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orwps-active.yml",
-        "test/fixtures/captured_replies/read-call-formals.yml",
-        "test/fixtures/wire_captures/orwps-active.yml"
+        "test/fixtures/captured_replies/read-call-formals.yml"
       ]
     },
     "ORWPT ADMITLST": {
@@ -3020,7 +3862,8 @@
         "RpmsRpc::Encounter.for_patient": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-data.yml"
+        "test/fixtures/captured_replies/clinical-data.yml",
+        "test/fixtures/captured_replies/orwpt-apptlst.yml"
       ]
     },
     "ORWPT CWAD": {
@@ -3031,8 +3874,7 @@
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orwpt-cwad-letters.yml",
         "test/fixtures/captured_replies/patient-brief-header.yml",
-        "test/fixtures/captured_replies/patient-designated-providers.yml",
-        "test/fixtures/wire_captures/orwpt-cwad.yml"
+        "test/fixtures/captured_replies/patient-designated-providers.yml"
       ]
     },
     "ORWPT DISCHARGE": {
@@ -3056,8 +3898,7 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orwpt-id-info.yml",
-        "test/fixtures/captured_replies/retry-safety-reads.yml",
-        "test/fixtures/wire_captures/orwpt-id-info.yml"
+        "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
     },
     "ORWPT INPLOC": {
@@ -3083,8 +3924,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/data-mapper-fetch.yml",
-        "test/fixtures/captured_replies/retry-safety-reads.yml",
-        "test/fixtures/wire_captures/orwpt-select.yml"
+        "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
     },
     "ORWRA IMAGING EXAMS1": {
@@ -3200,8 +4040,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/note-write-flow-text.yml",
-        "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/wire_captures/tiu-create-record.yml"
+        "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
     "TIU DELETE RECORD": {
@@ -3214,7 +4053,7 @@
     },
     "TIU DIV AND CLASS INFO": {
       "methods": {
-        "RpmsRpc::Practitioner.roles": "non_idempotent_write"
+        "RpmsRpc::Practitioner.roles": "read"
       },
       "replies": []
     },
@@ -3242,8 +4081,7 @@
         "RpmsRpc::ProgressNote.fetch_text": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/wire_captures/tiu-get-record-text.yml"
+        "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
     "TIU LOCK RECORD": {
@@ -3252,8 +4090,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/captured_replies/tiu-authorization.yml",
-        "test/fixtures/wire_captures/tiu-lock-record.yml"
+        "test/fixtures/captured_replies/tiu-authorization.yml"
       ]
     },
     "TIU SET DOCUMENT TEXT": {
@@ -3263,8 +4100,7 @@
       "replies": [
         "test/fixtures/captured_replies/note-write-flow-text.yml",
         "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/captured_replies/tiu-authorization.yml",
-        "test/fixtures/wire_captures/tiu-set-document-text.yml"
+        "test/fixtures/captured_replies/tiu-authorization.yml"
       ]
     },
     "TIU SIGN RECORD": {
@@ -3273,8 +4109,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/e-signature-clinician.yml",
-        "test/fixtures/captured_replies/e-signature.yml",
-        "test/fixtures/wire_captures/tiu-sign-record.yml"
+        "test/fixtures/captured_replies/e-signature.yml"
       ]
     },
     "TIU TEMPLATE ACCESS LEVEL": {
@@ -3324,8 +4159,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml",
-        "test/fixtures/captured_replies/tiu-authorization.yml",
-        "test/fixtures/wire_captures/tiu-unlock-record.yml"
+        "test/fixtures/captured_replies/tiu-authorization.yml"
       ]
     },
     "TIU WHICH SIGNATURE ACTION": {

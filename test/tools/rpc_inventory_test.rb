@@ -2,12 +2,15 @@
 
 require "minitest/autorun"
 require "json"
+require "tmpdir"
+require "fileutils"
 require "rpms_rpc"
 require_relative "../../tools/rpc_inventory/rpc_inventory"
+require_relative "../rpms_rpc/rpcs_v3_fixture"
 
 # tools/rpc_inventory, behind `rake rpc:inventory`. The fixtures are real assets of lakeraven/openrpms as published
 # for bcer-9.0-20261116-2a9b3fe on both engines, byte for byte: <tag>-rpcs.json (gzipped with `gzip -9 -n`),
-# <tag>-rpms-rpc-live.json, <tag>-harness.json and both <tag>-conformance-<persona>.jsonl. rpms-rpc's side is this
+# <tag>-rpms-rpc-live.json, <tag>-harness.json and both <tag>-conformance-<label>.jsonl (-programmer and -least_privilege: they were gated before roles). rpms-rpc's side is this
 # checkout, read the way rake rpc:api_coverage reads it.
 class RpcInventoryTest < Minitest::Test
   I = RpcInventory
@@ -53,6 +56,39 @@ class RpcInventoryTest < Minitest::Test
     refute_empty r["live_tests"]
     assert_equal "least_privilege=answered;programmer=answered", r["wire_cases_iris"]
   end
+
+  # A release gated since roles carries -conformance-operator and -provider; with both sets on it (a release
+  # gated before roles, then gated again), the roles' records are the ones read. The records are the fixture's
+  # own, under the names the gate writes now.
+  def test_a_release_gated_since_roles_shows_each_leg_by_its_role
+    Dir.mktmpdir("rpc-inventory-roles") do |dir|
+      Dir[File.join(DIR, "#{IRIS}-*")].each { |f| FileUtils.cp(f, dir) }
+      { "programmer" => "operator", "least_privilege" => "provider" }.each do |legacy, role|
+        FileUtils.cp(File.join(DIR, "#{IRIS}-conformance-#{legacy}.jsonl"), File.join(dir, "#{IRIS}-conformance-#{role}.jsonl"))
+      end
+      release = I.load_release(dir, IRIS)
+      assert_equal %w[operator provider], release.cases.keys
+      assert_equal "operator=answered;provider=answered", I.wire_cells(release)["ORWU USERINFO"]
+      FileUtils.rm(Dir[File.join(dir, "#{IRIS}-conformance-*.jsonl")])
+      assert_nil I.case_labels(dir, IRIS)
+      assert_empty I.load_release(dir, IRIS).cases
+    end
+  end
+
+  # An rpcs.v3 release (the real file test/rpms_rpc/rpcs_v3_fixture.rb describes) as the YottaDB side: contexts
+  # names the outer options that reach an RPC through a nested option, so CIAV VUECENTRIC shows on an RPC it reaches
+  # only through OR CPRS GUI CHART, and the summary says which release carries the nested reach.
+  def test_contexts_include_the_nested_reach_of_an_rpcs_v3_release
+    Dir.mktmpdir("rpc-inventory-v3") do |dir|
+      with_v3 = [ releases.first, I.load_release(RpcsV3Fixture.write(dir), RpcsV3Fixture::TAG) ]
+      rs = I.rows(with_v3, coverage, I.clients(ROOT), I.reviewed_exclusions(ROOT))
+      iris, ydb = rs.find { |r| r["rpc"] == "GMV ADD VM" }["contexts"].match(/\Airis: (.*); ydb: (.*)\z/).captures.map { |c| c.split("; ") }
+      refute_includes iris, "CIAV VUECENTRIC"
+      assert_equal (iris + [ "CIAV VUECENTRIC", "MWVS MEDICAL DOMAIN WEB SVCS" ]).sort, ydb
+      assert_includes I.markdown(rs, with_v3), "| contexts include nested options (rpcs.v3 `reach.via`) | no | yes |"
+    end
+  end
+
 
   # A known row on YottaDB: ORWRP REPORT TEXT passed on IRIS and failed on YottaDB in the same build's live run.
   def test_orwrp_report_text_fails_on_ydb_only
@@ -101,6 +137,39 @@ class RpcInventoryTest < Minitest::Test
     assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 29; sent by a wrapper anyway: none."
   end
 
+  # Every RPC a release registers has exactly one disposition there, the first that holds: excluded by review,
+  # unreachable by its reach class, proven (wrapped, and the release's live run passed it), else not yet accounted for.
+  def test_the_dispositions_partition_the_registry
+    I::ENGINES.each do |e|
+      registered = rows.select { |r| r["registered_#{e}"] == "yes" }
+      assert_equal 5592, registered.size
+      assert registered.all? { |r| I::DISPOSITIONS.key?(r["disposition_#{e}"]) }, "#{e}: an RPC it registers has no disposition"
+      assert_equal registered.size, I.tally_dispositions(rows, e).values.sum, "#{e}: the dispositions do not sum to the registered total"
+    end
+    assert_equal({ "proven" => 45, "excluded" => 29, "unreachable" => 604, "unaccounted" => 4914 }, I.tally_dispositions(rows, "iris"))
+    assert_equal({ "proven" => 44, "excluded" => 29, "unreachable" => 604, "unaccounted" => 4915 }, I.tally_dispositions(rows, "ydb"))
+    assert_equal %w[proven proven], row("ORWU USERINFO").values_at("disposition_iris", "disposition_ydb")
+    assert_equal %w[excluded excluded], row("CIAVMRPC GETPAR").values_at("disposition_iris", "disposition_ydb")
+    assert_equal %w[unreachable unreachable], row("ADE APPT ADD").values_at("disposition_iris", "disposition_ydb")
+    # Wrapped, passed on IRIS, failed on YottaDB: the difference shows per engine.
+    assert_equal %w[proven unaccounted], row("ORWRP REPORT TEXT").values_at("disposition_iris", "disposition_ydb")
+    assert_empty I.problems(rows, releases, I.context_clients(ROOT))
+    md = files["rpc-inventory.md"]
+    assert_includes md, "| **not yet accounted for** | 4914 | 4915 |"
+    assert_includes md, "| registered (the sum) | 5592 | 5592 |"
+    assert_includes md, "**Not yet accounted for** on either release (4915), VueCentric-observed first, with the recorded calls: `ORWDX DGNM` (64),"
+  end
+
+  # An RPC lakeraven-ehr calls is never excluded: excluding one fails the inventory, naming it.
+  def test_an_rpc_lakeraven_ehr_calls_cannot_be_excluded
+    assert_equal "yes", row("XUS GET USER INFO")["lakeraven_ehr"]
+    excluded = I.reviewed_exclusions(ROOT).merge("XUS GET USER INFO" => "write_needs_fixture")
+    rs = I.rows(releases, coverage, I.clients(ROOT), excluded)
+    assert_equal [ "XUS GET USER INFO is excluded (write_needs_fixture) and lakeraven-ehr calls it: " \
+                   "take it out of #{I::EXCLUSIONS} and prove it" ], I.problems(rs, releases, I.context_clients(ROOT))
+    assert_equal %w[excluded excluded], rs.find { |r| r["rpc"] == "XUS GET USER INFO" }.values_at("disposition_iris", "disposition_ydb")
+  end
+
   # A reviewed exclusion on an RPC a wrapper sends stays in the row and is named in the summary.
   def test_an_excluded_rpc_a_wrapper_sends_is_reported
     excluded = I.reviewed_exclusions(ROOT).merge("ORWU USERINFO" => "gui_plumbing")
@@ -121,7 +190,8 @@ class RpcInventoryTest < Minitest::Test
     tags = { "iris" => IRIS, "ydb" => YDB }
     notes = I.release_notes(tags, header, { tag: "v0.4.0", header: HEADER_EFA4BA23 })
     assert_includes notes, "`bundle exec rake rpc:inventory IRIS=#{IRIS} YDB=#{YDB}`"
-    assert_includes notes, "Columns changed since `v0.4.0`: added `vuecentric_calls`, `vuecentric_sessions`, `excluded`; removed or renamed none."
+    assert_includes notes, "Columns changed since `v0.4.0`: added `clients`, `client_scope`, `vuecentric_calls`, `vuecentric_sessions`, " \
+                           "`excluded`, `disposition_iris`, `disposition_ydb`; removed or renamed none."
     assert_includes I.release_notes(tags, header, { tag: "v0.5.0", header: header }), "Columns: the same #{I::COLUMNS.size} as `v0.5.0`."
     assert_includes I.release_notes(tags, header, nil), "the first release to carry the inventory"
   end

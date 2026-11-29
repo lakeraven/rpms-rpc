@@ -66,7 +66,5 @@ class RequiredRpcsTest < Minitest::Test
     assert_equal [ "test/fixtures/captured_replies/allergen.yml" ], allergen.fetch("replies")
     # A capture inside another RPC's flow file counts for the RPC it sent.
     assert_includes rpcs.fetch("ORQQAL LIST").fetch("replies"), "test/fixtures/captured_replies/allergy-save.yml"
-    # A wire capture counts too.
-    assert_includes rpcs.fetch("BGOVMSR GET").fetch("replies"), "test/fixtures/wire_captures/bgovmsr-get.yml"
   end
 end

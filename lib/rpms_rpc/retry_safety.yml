@@ -3,19 +3,19 @@
 #
 #   read                    every RPC the method may send is a pure read: no
 #                           FileMan file or edit, lock, sign, audit or print
-#                           log, sign-on or verify-code change, status update,
-#                           or session context change. A method that sends no
-#                           RPC is read only when the body itself has no side
-#                           effect.
+#                           log, sign-on or verify-code change, or status
+#                           update. Binding a broker context option for the
+#                           call and restoring the caller's afterwards
+#                           (ContextScope) is allowed: that is how stock
+#                           clients use contexts, and it changes session
+#                           state, not data (Ryan, 2026-11-24, rpms-rpc#389).
+#                           A method that sends no RPC is read only when the
+#                           body itself has no side effect.
 #   idempotent_write        a write the server dedupes. None are listed: no
 #                           method proves a dedupe.
 #   non_idempotent_write    a write, lock, sign, log, session change, sign-on,
 #                           electronic-signature check, or a call whose effect
-#                           the code does not establish. Binding a broker
-#                           context option (ContextScope) is a session context
-#                           change: restore is best-effort, so those methods
-#                           are not auto-retry-safe even when the RPC they
-#                           wrap only returns data.
+#                           the code does not establish.
 #
 # Only read is auto-retry-safe. A method with no entry is not.
 "RpmsRpc::Adt.admissions": read
@@ -23,18 +23,22 @@
 "RpmsRpc::Adt.discharge_datetime": read
 "RpmsRpc::Adt.movements": read
 "RpmsRpc::Agg.add_patient": non_idempotent_write
-"RpmsRpc::Agg.available?": non_idempotent_write
+"RpmsRpc::Agg.available?": read
 "RpmsRpc::Agg.canonical_dfn": read
 "RpmsRpc::Agg.check_sensitive_patient": non_idempotent_write
+"RpmsRpc::Agg.division_parameters": read
 "RpmsRpc::Agg.edit_check": non_idempotent_write
 "RpmsRpc::Agg.editing": non_idempotent_write
 "RpmsRpc::Agg.encode_parms": read
 "RpmsRpc::Agg.error_screen": read
+"RpmsRpc::Agg.key_held": read
 "RpmsRpc::Agg.parse_reply": read
 "RpmsRpc::Agg.patient_languages": read
 "RpmsRpc::Agg.quantum_check": non_idempotent_write
-"RpmsRpc::Agg.registration_candidates": non_idempotent_write
+"RpmsRpc::Agg.registration_candidates": read
+"RpmsRpc::Agg.reports": read
 "RpmsRpc::Agg.send_sensitive_notify": non_idempotent_write
+"RpmsRpc::Agg.table_entries": read
 "RpmsRpc::Agg.table_lookup": read
 "RpmsRpc::Agg.temporary_hrn": non_idempotent_write
 "RpmsRpc::Agg.update_aliases": non_idempotent_write
@@ -43,6 +47,8 @@
 "RpmsRpc::Agg.update_patient": non_idempotent_write
 "RpmsRpc::Agg.update_special_multiple": non_idempotent_write
 "RpmsRpc::Agg.validate_field": non_idempotent_write
+"RpmsRpc::Agg.version_info": read
+"RpmsRpc::Agg.window_definition": read
 "RpmsRpc::Agg.window_multiple": read
 "RpmsRpc::Agg.window_values": non_idempotent_write
 "RpmsRpc::Allergen.search": read
@@ -68,49 +74,96 @@
 "RpmsRpc::BehavioralHealth.save_pov": non_idempotent_write
 "RpmsRpc::BehavioralHealth.save_progress_note": non_idempotent_write
 "RpmsRpc::BehavioralHealth.save_visit": non_idempotent_write
-"RpmsRpc::BehavioralHealth.suicide_form": non_idempotent_write
-"RpmsRpc::BehavioralHealth.suicide_form_contributing_factors": non_idempotent_write
-"RpmsRpc::BehavioralHealth.suicide_form_methods": non_idempotent_write
-"RpmsRpc::BehavioralHealth.suicide_form_substances": non_idempotent_write
-"RpmsRpc::BehavioralHealth.suicide_forms": non_idempotent_write
-"RpmsRpc::BehavioralHealth.treatment_plan": non_idempotent_write
-"RpmsRpc::BehavioralHealth.treatment_plan_narrative": non_idempotent_write
-"RpmsRpc::BehavioralHealth.treatment_plan_participants": non_idempotent_write
-"RpmsRpc::BehavioralHealth.treatment_plan_reviews": non_idempotent_write
-"RpmsRpc::BehavioralHealth.treatment_plans": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_activity": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_assessment": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_axis_ii": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_axis_iii": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_axis_iv": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_axis_v": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_chief_complaint": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_comment_appointment": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_information": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_screenings": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visit_soap": non_idempotent_write
-"RpmsRpc::BehavioralHealth.visits": non_idempotent_write
-"RpmsRpc::BehavioralHealth::CaseManagement.case_dates": non_idempotent_write
-"RpmsRpc::BehavioralHealth::CaseManagement.case_management": non_idempotent_write
-"RpmsRpc::BehavioralHealth::CaseManagement.community_activities": non_idempotent_write
-"RpmsRpc::BehavioralHealth::CaseManagement.community_activity": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.group_cpt": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.group_edu": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.group_information": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.group_patients": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.group_pov": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.group_secondary_providers": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.group_soap": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Groups.groups": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Intake.intake_documents": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Intake.intakes": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Reference.admin_records": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Reference.clinics": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Reference.patients": non_idempotent_write
-"RpmsRpc::BehavioralHealth::Reference.site_parameters": non_idempotent_write
+"RpmsRpc::BehavioralHealth.suicide_form": read
+"RpmsRpc::BehavioralHealth.suicide_form_contributing_factors": read
+"RpmsRpc::BehavioralHealth.suicide_form_methods": read
+"RpmsRpc::BehavioralHealth.suicide_form_substances": read
+"RpmsRpc::BehavioralHealth.suicide_forms": read
+"RpmsRpc::BehavioralHealth.treatment_plan": read
+"RpmsRpc::BehavioralHealth.treatment_plan_narrative": read
+"RpmsRpc::BehavioralHealth.treatment_plan_participants": read
+"RpmsRpc::BehavioralHealth.treatment_plan_reviews": read
+"RpmsRpc::BehavioralHealth.treatment_plans": read
+"RpmsRpc::BehavioralHealth.visit_activity": read
+"RpmsRpc::BehavioralHealth.visit_assessment": read
+"RpmsRpc::BehavioralHealth.visit_axis_ii": read
+"RpmsRpc::BehavioralHealth.visit_axis_iii": read
+"RpmsRpc::BehavioralHealth.visit_axis_iv": read
+"RpmsRpc::BehavioralHealth.visit_axis_v": read
+"RpmsRpc::BehavioralHealth.visit_chief_complaint": read
+"RpmsRpc::BehavioralHealth.visit_comment_appointment": read
+"RpmsRpc::BehavioralHealth.visit_information": read
+"RpmsRpc::BehavioralHealth.visit_screenings": read
+"RpmsRpc::BehavioralHealth.visit_soap": read
+"RpmsRpc::BehavioralHealth.visits": read
+"RpmsRpc::BehavioralHealth::CaseManagement.case_dates": read
+"RpmsRpc::BehavioralHealth::CaseManagement.case_management": read
+"RpmsRpc::BehavioralHealth::CaseManagement.community_activities": read
+"RpmsRpc::BehavioralHealth::CaseManagement.community_activity": read
+"RpmsRpc::BehavioralHealth::Encounters.demographics": read
+"RpmsRpc::BehavioralHealth::Encounters.mhss_record_display": read
+"RpmsRpc::BehavioralHealth::Encounters.mhss_record_summary": read
+"RpmsRpc::BehavioralHealth::Encounters.next_pcc_problem_number": read
+"RpmsRpc::BehavioralHealth::Encounters.pcc_problems": read
+"RpmsRpc::BehavioralHealth::Encounters.pcc_visit?": read
+"RpmsRpc::BehavioralHealth::Encounters.pcc_visit_choices": read
+"RpmsRpc::BehavioralHealth::Encounters.pcc_visit_display": read
+"RpmsRpc::BehavioralHealth::Encounters.screening_history": read
+"RpmsRpc::BehavioralHealth::Encounters.signature_status": read
+"RpmsRpc::BehavioralHealth::Encounters.suicide_form_other_information": read
+"RpmsRpc::BehavioralHealth::Encounters.suicide_forms_all_patients": read
+"RpmsRpc::BehavioralHealth::Encounters.tiu_document": read
+"RpmsRpc::BehavioralHealth::Encounters.tiu_field": read
+"RpmsRpc::BehavioralHealth::Encounters.visit_list": read
+"RpmsRpc::BehavioralHealth::Encounters.visits_all_patients": read
+"RpmsRpc::BehavioralHealth::Encounters.wellness_activities": read
+"RpmsRpc::BehavioralHealth::Groups.group_cpt": read
+"RpmsRpc::BehavioralHealth::Groups.group_edu": read
+"RpmsRpc::BehavioralHealth::Groups.group_information": read
+"RpmsRpc::BehavioralHealth::Groups.group_patients": read
+"RpmsRpc::BehavioralHealth::Groups.group_pov": read
+"RpmsRpc::BehavioralHealth::Groups.group_secondary_providers": read
+"RpmsRpc::BehavioralHealth::Groups.group_soap": read
+"RpmsRpc::BehavioralHealth::Groups.groups": read
+"RpmsRpc::BehavioralHealth::Intake.intake_documents": read
+"RpmsRpc::BehavioralHealth::Intake.intakes": read
+"RpmsRpc::BehavioralHealth::Reference.activity_code": read
+"RpmsRpc::BehavioralHealth::Reference.activity_passes_to_pcc?": read
+"RpmsRpc::BehavioralHealth::Reference.admin_records": read
+"RpmsRpc::BehavioralHealth::Reference.clinics": read
+"RpmsRpc::BehavioralHealth::Reference.field_codes": read
+"RpmsRpc::BehavioralHealth::Reference.health_summary_types": read
+"RpmsRpc::BehavioralHealth::Reference.keys": read
+"RpmsRpc::BehavioralHealth::Reference.locked?": non_idempotent_write
+"RpmsRpc::BehavioralHealth::Reference.measurement_help": read
+"RpmsRpc::BehavioralHealth::Reference.measurement_validation": read
+"RpmsRpc::BehavioralHealth::Reference.patients": read
+"RpmsRpc::BehavioralHealth::Reference.pov_passes_to_pcc?": read
+"RpmsRpc::BehavioralHealth::Reference.site_parameters": read
+"RpmsRpc::BehavioralHealth::Reference.timeout": read
+"RpmsRpc::BehavioralHealth::Reference.version_current?": read
 "RpmsRpc::BehavioralHealth::Wellness.save_measurements": non_idempotent_write
 "RpmsRpc::BehavioralHealth::Wellness.save_screening": non_idempotent_write
 "RpmsRpc::Bgu.send_mailman_message": non_idempotent_write
+"RpmsRpc::Bmx.alive?": read
+"RpmsRpc::Bmx.banner": read
+"RpmsRpc::Bmx.chart": read
+"RpmsRpc::Bmx.facilities": read
+"RpmsRpc::Bmx.fields": read
+"RpmsRpc::Bmx.files": read
+"RpmsRpc::Bmx.find": read
+"RpmsRpc::Bmx.find_patients": read
+"RpmsRpc::Bmx.holds_key?": read
+"RpmsRpc::Bmx.multiples": read
+"RpmsRpc::Bmx.patient_info": read
+"RpmsRpc::Bmx.patient_lookup": read
+"RpmsRpc::Bmx.patients_from": read
+"RpmsRpc::Bmx.recent_visits": read
+"RpmsRpc::Bmx.sql": read
+"RpmsRpc::Bmx.sql_columns": read
+"RpmsRpc::Bmx.user_keys": read
+"RpmsRpc::Bmx.user_name": read
+"RpmsRpc::Bmx.version": read
 "RpmsRpc::Busa.log_security_audit": non_idempotent_write
 "RpmsRpc::Busa.parse_log_reply": read
 "RpmsRpc::ChiefComplaint.for_visit": read
@@ -157,6 +210,7 @@
 "RpmsRpc::DdrFileman.gets_entry_param": read
 "RpmsRpc::DdrFileman.key_validator_param": read
 "RpmsRpc::DdrFileman.lines": read
+"RpmsRpc::DdrFileman.list_all": read
 "RpmsRpc::DdrFileman.lister": non_idempotent_write
 "RpmsRpc::DdrFileman.lister_param": read
 "RpmsRpc::DdrFileman.lock": non_idempotent_write
@@ -168,6 +222,13 @@
 "RpmsRpc::DdrFileman.validate_field": read
 "RpmsRpc::DdrFileman.validate_key": read
 "RpmsRpc::DdrFileman.validator_param": read
+"RpmsRpc::DgPatientSelect.clinic_date_ranges": read
+"RpmsRpc::DgPatientSelect.date_of_death": read
+"RpmsRpc::DgPatientSelect.last_selected": read
+"RpmsRpc::DgPatientSelect.means_test_required?": read
+"RpmsRpc::DgPatientSelect.primary_care": read
+"RpmsRpc::DgPatientSelect.select": non_idempotent_write
+"RpmsRpc::DgPatientSelect.sensitivity": read
 "RpmsRpc::DgSensitive.check_access": non_idempotent_write
 "RpmsRpc::DgSensitive.parse_access_reply": read
 "RpmsRpc::DgSensitive.parse_bulletin_result": read
@@ -189,6 +250,7 @@
 "RpmsRpc::Encounter.visits": read
 "RpmsRpc::ExamComponent.add": non_idempotent_write
 "RpmsRpc::ExamComponent.for_patient": read
+"RpmsRpc::ExamComponent.types": read
 "RpmsRpc::HealthFactor.add": non_idempotent_write
 "RpmsRpc::HealthFactor.for_patient": read
 "RpmsRpc::HealthSummary.clinical_reminders": read
@@ -198,8 +260,14 @@
 "RpmsRpc::HealthSummary.reminder_detail": read
 "RpmsRpc::HealthSummary.summary_types": read
 "RpmsRpc::Image.exams_for_patient": read
+"RpmsRpc::Immunization.contraindications": read
+"RpmsRpc::Immunization.duplicates_allowed?": read
 "RpmsRpc::Immunization.find": read
 "RpmsRpc::Immunization.for_patient": read
+"RpmsRpc::Immunization.forecast": read
+"RpmsRpc::Immunization.registry_case": read
+"RpmsRpc::Immunization.state_forecast_last_run": read
+"RpmsRpc::Immunization.state_forecaster_on?": read
 "RpmsRpc::Immunization.text_summary": read
 "RpmsRpc::ImmunizationLot.find": read
 "RpmsRpc::ImmunizationLot.list": read
@@ -217,6 +285,7 @@
 "RpmsRpc::Measurement.for_visit": read
 "RpmsRpc::Measurement.latest": read
 "RpmsRpc::Measurement.newest_by_type": read
+"RpmsRpc::Measurement.types": read
 "RpmsRpc::Medication.active_for_patient": read
 "RpmsRpc::Medication.find": read
 "RpmsRpc::Medication.for_patient": read
@@ -245,7 +314,7 @@
 "RpmsRpc::Order.sheets_for_patient": read
 "RpmsRpc::Order.sign_and_release": non_idempotent_write
 "RpmsRpc::Order.summaries": read
-"RpmsRpc::Order.unsigned_for_patient": non_idempotent_write
+"RpmsRpc::Order.unsigned_for_patient": read
 "RpmsRpc::Organization.find": read
 "RpmsRpc::Orwu.fileman_datetime": read
 "RpmsRpc::Patient.address": non_idempotent_write
@@ -292,11 +361,12 @@
 "RpmsRpc::Phr.has_access?": read
 "RpmsRpc::Phr.referrals_for_visits": read
 "RpmsRpc::Pov.add": non_idempotent_write
+"RpmsRpc::Pov.delete": non_idempotent_write
 "RpmsRpc::Pov.for_patient": read
 "RpmsRpc::Pov.for_visit": read
 "RpmsRpc::Practitioner.detail": non_idempotent_write
 "RpmsRpc::Practitioner.find": read
-"RpmsRpc::Practitioner.roles": non_idempotent_write
+"RpmsRpc::Practitioner.roles": read
 "RpmsRpc::Practitioner.search": read
 "RpmsRpc::Problem.add": non_idempotent_write
 "RpmsRpc::Problem.audit_history": read
@@ -305,7 +375,8 @@
 "RpmsRpc::Problem.comments": read
 "RpmsRpc::Problem.delete": non_idempotent_write
 "RpmsRpc::Problem.details": read
-"RpmsRpc::Problem.edit_load": non_idempotent_write
+"RpmsRpc::Problem.duplicate_check": read
+"RpmsRpc::Problem.edit_load": read
 "RpmsRpc::Problem.for_patient": read
 "RpmsRpc::Problem.init_patient": read
 "RpmsRpc::Problem.integrated": read
@@ -325,26 +396,29 @@
 "RpmsRpc::Referral.add": non_idempotent_write
 "RpmsRpc::Referral.add_c32_print_log": non_idempotent_write
 "RpmsRpc::Referral.cancel": non_idempotent_write
-"RpmsRpc::Referral.check_year_site_param": non_idempotent_write
+"RpmsRpc::Referral.check_year_site_param": read
 "RpmsRpc::Referral.create": non_idempotent_write
 "RpmsRpc::Referral.find": non_idempotent_write
-"RpmsRpc::Referral.for_patient": non_idempotent_write
-"RpmsRpc::Referral.health_summary_types": non_idempotent_write
-"RpmsRpc::Referral.patient_eligibility_status": non_idempotent_write
+"RpmsRpc::Referral.follow_up_state": read
+"RpmsRpc::Referral.for_patient": read
+"RpmsRpc::Referral.health_summary_types": read
+"RpmsRpc::Referral.patient_eligibility_status": read
 "RpmsRpc::Referral.patient_face_sheet": non_idempotent_write
 "RpmsRpc::Referral.patient_health_summary": non_idempotent_write
 "RpmsRpc::Referral.pending": read
 "RpmsRpc::Referral.print": non_idempotent_write
-"RpmsRpc::Referral.providers": non_idempotent_write
-"RpmsRpc::Referral.purposes": non_idempotent_write
-"RpmsRpc::Referral.rcis_template_detail": non_idempotent_write
-"RpmsRpc::Referral.rcis_templates": non_idempotent_write
-"RpmsRpc::Referral.reference_data": non_idempotent_write
-"RpmsRpc::Referral.search_referred_to": non_idempotent_write
+"RpmsRpc::Referral.providers": read
+"RpmsRpc::Referral.purposes": read
+"RpmsRpc::Referral.rcis_template_detail": read
+"RpmsRpc::Referral.rcis_templates": read
+"RpmsRpc::Referral.record_follow_up": non_idempotent_write
+"RpmsRpc::Referral.record_status": non_idempotent_write
+"RpmsRpc::Referral.reference_data": read
+"RpmsRpc::Referral.search_referred_to": read
 "RpmsRpc::Referral.update": non_idempotent_write
 "RpmsRpc::Referral.update_consultation_status": non_idempotent_write
 "RpmsRpc::Referral.update_status": non_idempotent_write
-"RpmsRpc::Referral.users_providers": non_idempotent_write
+"RpmsRpc::Referral.users_providers": read
 "RpmsRpc::Registration.add_eligibility_modifier": non_idempotent_write
 "RpmsRpc::Registration.add_mbi": non_idempotent_write
 "RpmsRpc::Registration.address_history": read
@@ -395,29 +469,43 @@
 "RpmsRpc::Reminders.education_topics": read
 "RpmsRpc::Reminders.unevaluated": read
 "RpmsRpc::Reminders.web_references": read
+"RpmsRpc::Scheduling.access_block_overlaps": read
 "RpmsRpc::Scheduling.add_appointment": non_idempotent_write
 "RpmsRpc::Scheduling.add_availability": non_idempotent_write
-"RpmsRpc::Scheduling.all_appointments": non_idempotent_write
+"RpmsRpc::Scheduling.all_appointments": read
+"RpmsRpc::Scheduling.appointment_events": read
+"RpmsRpc::Scheduling.appointment_letter_list": read
+"RpmsRpc::Scheduling.appointment_overlaps": read
 "RpmsRpc::Scheduling.appointments": non_idempotent_write
-"RpmsRpc::Scheduling.availability": non_idempotent_write
+"RpmsRpc::Scheduling.availability": read
 "RpmsRpc::Scheduling.cancel_appointment": non_idempotent_write
 "RpmsRpc::Scheduling.cancel_availability_by_date": non_idempotent_write
 "RpmsRpc::Scheduling.cancel_checkin": non_idempotent_write
 "RpmsRpc::Scheduling.cancel_checkout": non_idempotent_write
+"RpmsRpc::Scheduling.cancellation_letter_list": read
 "RpmsRpc::Scheduling.checkin_appointment": non_idempotent_write
 "RpmsRpc::Scheduling.checkin_visit": read
 "RpmsRpc::Scheduling.checkout_appointment": non_idempotent_write
-"RpmsRpc::Scheduling.clinic_setup": non_idempotent_write
+"RpmsRpc::Scheduling.clinic_setup": read
 "RpmsRpc::Scheduling.edit_appointment": non_idempotent_write
-"RpmsRpc::Scheduling.hospital_locations": non_idempotent_write
+"RpmsRpc::Scheduling.hospital_locations": read
 "RpmsRpc::Scheduling.mark_no_show": non_idempotent_write
+"RpmsRpc::Scheduling.no_show_count": read
+"RpmsRpc::Scheduling.open_slots": non_idempotent_write
 "RpmsRpc::Scheduling.overbook_allowed": non_idempotent_write
 "RpmsRpc::Scheduling.patient_appointments": read
+"RpmsRpc::Scheduling.patient_lookup": read
+"RpmsRpc::Scheduling.resource_letters": read
 "RpmsRpc::Scheduling.resources": read
 "RpmsRpc::Scheduling.resources_by_user": read
+"RpmsRpc::Scheduling.schedule_users": read
+"RpmsRpc::Scheduling.scheduling_manager?": read
 "RpmsRpc::Scheduling.slot_schedule": non_idempotent_write
 "RpmsRpc::Scheduling.uncancel_appointment": non_idempotent_write
+"RpmsRpc::Scheduling.user_resource_group_members": read
+"RpmsRpc::Scheduling.user_resource_groups": read
 "RpmsRpc::Scheduling.variable_length?": non_idempotent_write
+"RpmsRpc::Scheduling.wellness_handout_types": read
 "RpmsRpc::SchedulingMaintenance.add_resource_group_member": non_idempotent_write
 "RpmsRpc::SchedulingMaintenance.remove_resource_group_member": non_idempotent_write
 "RpmsRpc::SchedulingMaintenance.remove_resource_user": non_idempotent_write
@@ -453,6 +541,18 @@
 "RpmsRpc::Site.list": read
 "RpmsRpc::Symptom.defaults": read
 "RpmsRpc::Symptom.search": read
+"RpmsRpc::Taxonomy.list": read
+"RpmsRpc::Taxonomy.members": read
+"RpmsRpc::Terminology.code_sets": read
+"RpmsRpc::Terminology.concept": read
+"RpmsRpc::Terminology.delete_preferences": non_idempotent_write
+"RpmsRpc::Terminology.from_icd9": read
+"RpmsRpc::Terminology.preferences": read
+"RpmsRpc::Terminology.record_selection": non_idempotent_write
+"RpmsRpc::Terminology.search": read
+"RpmsRpc::Terminology.subsets": read
+"RpmsRpc::Terminology.type_ahead": read
+"RpmsRpc::Terminology.update_preferences": non_idempotent_write
 "RpmsRpc::Tribal.communities": read
 "RpmsRpc::Tribal.eligibility": read
 "RpmsRpc::Tribal.enrollment": read

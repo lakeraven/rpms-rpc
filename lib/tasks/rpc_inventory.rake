@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # The RPC inventory: one row per RPC across one IRIS and one YottaDB openrpms release, with what rpms-rpc covers
-# (wrappers, REST paths, read or write, live specs, captured replies, live verdicts) and which clients use it.
+# (wrappers, REST paths, read or write, live specs, captured replies, live verdicts), which clients use it, and each
+# RPC's disposition per release: proven, excluded, unreachable, or not yet accounted for (rpms-rpc#957).
 #
 #   rake rpc:inventory [IRIS=<tag>] [YDB=<tag>] [OUT=tmp/rpc-inventory] [CACHE=tmp/openrpms]
 #   rake rpc:inventory_tags [IRIS=<tag>] [YDB=<tag>]
@@ -9,7 +10,9 @@
 #
 # A tag defaults to the newest published (non-draft) release of that engine; pass both to pin the run. The
 # release assets are downloaded with gh into CACHE/<tag>/ once. Writes OUT/rpc-inventory.csv and .md; commits
-# nothing. Same tags, same checkout: the same bytes. The implementation lives in tools/rpc_inventory/.
+# nothing. Same tags, same checkout: the same bytes. The implementation lives in tools/rpc_inventory/. It prints how
+# many RPCs each release leaves not yet accounted for, and fails, naming each, on an option the releases list that
+# data/rpc_inventory/context-clients.tsv lacks, and on an excluded RPC lakeraven-ehr calls.
 #
 # inventory_tags prints the pair the inventory would use as iris=<tag> and ydb=<tag> lines (a GitHub step output).
 # inventory_notes writes RELEASE's notes with the inventory section in place (tools/rpc_inventory release_notes):
@@ -49,10 +52,11 @@ namespace :rpc do
     out = File.expand_path(ENV["OUT"] || "tmp/rpc-inventory", root)
     begin
       releases = RpcInventory::ENGINES.map { |e| RpcInventory.load_release(RpcInventory.fetch(tags[e], cache), tags[e]) }
-      files = RpcInventory.render(releases, root)
+      rows = RpcInventory.checked_rows(releases, root)
     rescue RuntimeError, JSON::ParserError, RpmsRpc::Error => e
-      abort "rpc:inventory: #{e.message}"
+      abort "EXPLICIT FAILURE: rpc:inventory: #{e.message}"
     end
+    files = RpcInventory.files(rows, releases)
 
     FileUtils.mkdir_p(out)
     files.each do |name, body|
@@ -60,9 +64,9 @@ namespace :rpc do
       File.write(path, body)
       abort "rpc:inventory: #{path} does not hold what was generated" unless File.read(path) == body
     end
-    rows = files["rpc-inventory.csv"].count("\n") - 1
+    unaccounted = RpcInventory::ENGINES.map { |e| "#{e} #{rows.count { |r| r["disposition_#{e}"] == 'unaccounted' }}" }
     puts "EXPLICIT SUCCESS: rpc:inventory wrote #{files.keys.map { |f| File.join(out, f).delete_prefix("#{root}/") }.join(' and ')}: " \
-         "#{rows} RPCs, #{tags.values_at(*RpcInventory::ENGINES).join(' + ')}"
+         "#{rows.size} RPCs, #{tags.values_at(*RpcInventory::ENGINES).join(' + ')}; not yet accounted for: #{unaccounted.join(', ')}"
   end
 
   desc "Rewrite the inventory's client lists from their sources (CLOUD_RPMS=, OPENRPMS=, LAKERAVEN_EHR= checkouts; BPRM_XML= file)"

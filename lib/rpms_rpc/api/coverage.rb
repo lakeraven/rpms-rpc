@@ -190,7 +190,8 @@ module RpmsRpc
     # broker returns nothing that can be read as a reply. rien is the patient
     # IEN (integer when the piece is digits). mien is the eligibility multiple
     # IEN as text. A non-blank mien must be a positive integer. params are
-    # limited to the window's allowlist (no RIEN, no MIEN).
+    # limited to the window's allowlist (no RIEN, no MIEN). PARMS the wire
+    # cannot frame is :frame_too_long (frame_refused), and nothing was sent.
     def medicare_update(dfn, proc:, definition:, mien: "", params: {}, client: RpmsRpc.client)
       procedure = require_proc!(proc)
       window = pinned_window!(definition, MEDICARE_WINDOWS)
@@ -203,6 +204,8 @@ module RpmsRpc
       scoped(client, AGG_CONTEXT) do
         finish_medicare(call_array(client, MEDICARE_RPC, id, procedure, window, multiple, encoded))
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e).merge(rien: nil, mien: nil)
     end
 
     # UPD^AGGUPMCD, module-internal. Pinned to Medicaid and Medicaid Eligibility.
@@ -210,7 +213,8 @@ module RpmsRpc
     # blank the routine lays a new record in with FILE^DICN. Returns
     # { success:, error:, message:, record_ien:, multiple_ien: }, or nil on an
     # empty reply. A non-blank record or multiple IEN must be a positive
-    # integer. An outstanding-claims refusal is :billed_eligibility.
+    # integer. An outstanding-claims refusal is :billed_eligibility. PARMS the
+    # wire cannot frame is :frame_too_long (frame_refused), and nothing was sent.
     def medicaid_update(dfn, proc:, definition:, record_ien: "", multiple_ien: "", params: {}, client: RpmsRpc.client)
       procedure = require_proc!(proc)
       window = pinned_window!(definition, MEDICAID_WINDOWS)
@@ -224,6 +228,8 @@ module RpmsRpc
       scoped(client, AGG_CONTEXT) do
         finish_medicaid(call_array(client, MEDICAID_RPC, id, procedure, window, record, multiple, encoded))
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e).merge(record_ien: nil, multiple_ien: nil)
     end
     private :medicare_update, :medicaid_update
 
@@ -458,6 +464,7 @@ module RpmsRpc
     #
     # Returns { success: true, record_ien:, policy_holder_ien: } or
     # { success: false, error: :coverage_rejected, message: }; nil on no reply.
+    # PARMS the wire cannot frame is :frame_too_long (frame_refused).
     def add_private_insurance(dfn, insurer_ien:, policy_holder:, member_number:, effective_on:,
                               policy_number: nil, ends_on: nil, relationship_ien: nil, client: RpmsRpc.client)
       params = {
@@ -481,6 +488,8 @@ module RpmsRpc
       scoped(client, AGG_CONTEXT) do
         finish_private(call_array(client, PRIVATE_RPC, "A", id, "", "", encode_params(params)))
       end
+    rescue Client::FrameTooLongError => e
+      frame_refused(e)
     end
     shape :add_private_insurance, resource: "coverages", verb: "POST", path: "/patients/{dfn}/coverages/private-insurance"
 
@@ -860,6 +869,15 @@ module RpmsRpc
 
     def verification_failed(message, **ids)
       { success: false, error: :verification_failed, message: message, **ids }
+    end
+
+    # An AGG coverage write whose PARMS the wire cannot frame (XWB 999 bytes a
+    # value, BMX 512 a request) is refused before it is sent (#472), so AG
+    # filed nothing of it. The message names the limit, never the value. A
+    # refused eligibility step after a filed header is reported as any other
+    # eligibility failure: header_left, or the record rolled back (#480).
+    def frame_refused(error)
+      { success: false, error: :frame_too_long, message: error.message }
     end
 
     # #9000003.11 is a subfile. LIST^DIC with IENS ",DFN," is that patient's

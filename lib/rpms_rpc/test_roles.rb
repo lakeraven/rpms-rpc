@@ -14,8 +14,9 @@ module RpmsRpc
   #
   # The accounts are the openrpms build's published demo users (SEEDPERS) on
   # synthetic data, so their pairs are published here, as the build publishes
-  # them. The one exception is the operator's verify code, which is not
-  # published: a run as the operator takes it from RPMS_VERIFY.
+  # them. The operator's pair is the -demo image's development credential
+  # (openrpms README, quick start: SYS123 / RPMS.000); a base or deployed image
+  # sets its own, and a run against one names it in RPMS_ACCESS / RPMS_VERIFY.
   #
   # Least privilege means each row is minimal: the role holds what its
   # persona's work needs and no more. test/live/role_refusal_live_test.rb proves
@@ -24,7 +25,7 @@ module RpmsRpc
   # signed-on account's XUPROGMODE disagrees with its row, so an operator
   # sign-on cannot pass for another role and hide a permission gap.
   #
-  # The rows are what bcer-9.0-20261119-f67498c-ydb seeds (its personas.json),
+  # The rows are what bcer-9.0-20261124-60d39b6-ydb seeds (its personas.json),
   # with the options each role is answered in as observed by the refusal spec
   # on that release. A pending row is instead what its openrpms issue seeds,
   # until a release carries it. When the release adds a `role` field to
@@ -56,8 +57,8 @@ module RpmsRpc
     ROLES = [
       Role.new(name: :provider, persona: "provider", account: "PROFILE,MD",
                access: "PMD123", verify: "PMD123!!", esig: "123456",
-               contexts: (CLINICAL_CONTEXTS + [ "BMCRPC" ]).freeze,
-               keys: %w[PROVIDER ORES BMCZMENU AMHZMENU].freeze, xuprogmode: false),
+               contexts: (CLINICAL_CONTEXTS + [ "BMCRPC", "OR CPRS GUI CHART", "XQAL GUI ALERTS" ]).freeze,
+               keys: %w[PROVIDER ORES BMCZMENU].freeze, xuprogmode: false),
       Role.new(name: :nurse, persona: "nurse", account: "PROFILE,RN",
                access: "PRN123", verify: "PRN123!!", esig: "123456",
                contexts: CLINICAL_CONTEXTS, keys: %w[PROVIDER ORELSE].freeze, xuprogmode: false),
@@ -77,15 +78,23 @@ module RpmsRpc
       # The behavioral health provider, a licensed clinical social worker, the
       # BH clinic's provider: the Behavioral Health System's primary menu
       # AMHMENU, its keys AMHZMENU and AMHZ DATA ENTRY, and the BH GUI's context
-      # AMHGRPC; openrpms#1299 moves behavioral health off the provider. No release
-      # carries the account yet, so the row is pending; when one does, drop
-      # pending, add the role to role_refusal_live_test.rb, and take AMHZMENU
-      # off the provider's row.
+      # AMHGRPC; openrpms#1299 moved behavioral health off the provider, and
+      # bcer-9.0-20261124-60d39b6-ydb is the first release that carries it.
       Role.new(name: :bh_provider, persona: "bh_provider", account: "PROFILE,BH",
                access: "PBH123", verify: "PBH123!!", esig: "123456",
                contexts: [ "CIAV VUECENTRIC", "BMXRPC", "AMHGRPC" ].freeze,
-               keys: [ "PROVIDER", "AMHZMENU", "AMHZ DATA ENTRY" ].freeze, xuprogmode: false,
-               pending: "openrpms#1299"),
+               keys: [ "PROVIDER", "AMHZMENU", "AMHZ DATA ENTRY" ].freeze, xuprogmode: false),
+      # The care manager, who works patient lists in iCare: BQIRPC, the one
+      # option that registers iCare's BQI RPCs, BMXRPC (iCare signs on over
+      # BMX) and CIAV VUECENTRIC (a CIA sign-on); primary menu XUSERTOOLS and
+      # no keys (which of iCare's optional role keys a care manager holds is
+      # the analyst's to decide). openrpms#1401 seeds it (SEEDPERS PROFILE,CM,
+      # openrpms 4f82f270); no release carries it yet, so the row is pending.
+      # When one does, drop pending and add the role to role_refusal_live_test.rb.
+      Role.new(name: :care_manager, persona: "care_manager", account: "PROFILE,CM",
+               access: "PCM123", verify: "PCM123!!", esig: nil,
+               contexts: [ "CIAV VUECENTRIC", "BMXRPC", "BQIRPC" ].freeze,
+               keys: [].freeze, xuprogmode: false, pending: "openrpms#1401"),
       # Roll-and-scroll only: no CIAV VUECENTRIC, so no broker signs it on.
       Role.new(name: :billing_technician, persona: "billing_technician", account: "PROFILE,BILL",
                access: "PBIL123", verify: "PBIL123!!", esig: nil,
@@ -93,7 +102,7 @@ module RpmsRpc
                xuprogmode: false),
       # The Admin: the build's operator, and the only role that holds XUPROGMODE.
       Role.new(name: :operator, persona: nil, account: "MANAGER,SYSTEM",
-               access: "SYS123", verify: nil, esig: "123456",
+               access: "SYS123", verify: "RPMS.000", esig: "123456",
                contexts: [].freeze, keys: %w[XUPROGMODE].freeze, xuprogmode: true)
     ].to_h { |role| [ role.name, role ] }.freeze
 

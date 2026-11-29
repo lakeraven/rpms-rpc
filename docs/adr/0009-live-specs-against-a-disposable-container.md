@@ -29,15 +29,21 @@ testable because the container is thrown away.
    openrpms#713; the exclusions, #323, generated from the pinned reach face, #394).
 2. **Contract.** A generated live sweep makes one safe read call per callable
    RPC from its `#8994` input parameters and RETURN VALUE TYPE, and records the
-   reply's shape per build and persona (#348). Its output is the build's
+   reply's shape per build and test role (#348). Its output is the build's
    contract catalogue, stored in lakeraven/rpms-diffs as evidence for client
-   builders. It is not a test. `rake wire:capture` output moves there (#347).
+   builders. It is not a test. `rake wire:capture`, which wrote replies into
+   this repo as test fixtures, is retired (#347, amended 2026-11-28).
    Writes are not swept; they enter at layer 3.
 3. **Client API.** The gem's mappings, for the RPCs clients use. Each is
    proven by a live spec.
 4. **Data surfaces.** FileMan through the DDR RPCs, and the BMW SQL projection.
 
 Coverage is reported per layer: accounted for, contract known, typed in the gem.
+Every live record names the test role that signed on, never a pair: the live
+specs' summaries, `rake rpc:live` evidence (`<backend>.<role>.json`) and the
+wire cases openrpms runs as `operator` and `provider` (amended 2026-11-22, when
+the coverage tooling dropped the least-privilege and programmer labels). A run
+as the operator, which holds XUPROGMODE, never counts toward a number.
 
 ### Live specs prove layer 3
 
@@ -101,7 +107,12 @@ the failing test is a live spec where a container can serve it.
   the live run's summary.
 - CI runs only if an image for the runner's architecture exists (only arm64 is
   known locally).
-- Legacy wire-capture tests stay until live specs cover their RPCs (#347).
+- `rake test` no longer checks a mapping's field layout against wire captures:
+  the captures, their contract test and the pilot readiness checklist graded
+  from them retired once live specs sent every RPC a public method sends, and
+  the captures of RPCs no public method sends were deleted (#347, amended
+  2026-11-28). A layout is proven live, and hermetically only where a captured
+  reply (`tools/capture_replies.rb`) is replayed through the client.
 
 ### Alternatives considered
 

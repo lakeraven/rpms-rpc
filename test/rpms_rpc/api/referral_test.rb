@@ -206,9 +206,9 @@ def test_find_after_update_reads_the_filed_fields_back
 end
 
 def test_update_refuses_an_unknown_field_before_sending
-  err = assert_raises(ArgumentError) { RpmsRpc::Referral.update("1", diagnosis_code: "R69.") }
+  err = assert_raises(ArgumentError) { RpmsRpc::Referral.update("1", diagnosis_kind: "R69.") }
 
-  assert_match(/unknown field\(s\) diagnosis_code/, err.message)
+  assert_match(/unknown field\(s\) diagnosis_kind/, err.message)
   assert_empty @client.calls
 end
 
@@ -390,7 +390,12 @@ BMC_CALLS = {
 }.freeze
 
 def test_the_bind_table_names_every_public_method_that_reaches_the_wire
-  expected = RpmsRpc::Referral.public_instance_methods(false).sort - [ :create ]
+  # follow_up_state sends only stock DDR reads, in the caller's option, and
+  # record_follow_up reaches BMC UPDATE REFERRAL only after those reads
+  # answer: referral_follow_up_test.rb proves both binds. record_status
+  # likewise reads .15 in the caller's option around BMC REFERRAL STATUS
+  # UPDATE: referral_status_test.rb proves its binds.
+  expected = RpmsRpc::Referral.public_instance_methods(false).sort - %i[create follow_up_state record_follow_up record_status]
 
   assert_equal expected, BMC_CALLS.keys.sort,
     "a new Referral method must be added to BMC_CALLS so its context bind is proven"
@@ -422,6 +427,18 @@ def test_every_bmc_call_runs_under_bmcrpc_and_restores_the_callers_context
     assert_equal caller_context, client.current_context, "#{method} left the session on #{client.current_context.inspect}"
     assert_equal [ "BMCRPC", caller_context ], client.binds, "#{method}: expected one bind and one restore"
   end
+end
+
+# HSLIST^BQIRHSR answers IEN^NAME per HEALTH SUMMARY TYPE after its typed
+# header (BQIRHSR.m:32-37); there is no abbreviation column (rpms-rpc#221).
+def test_health_summary_types_are_ien_and_name
+  replay("health_summary_types")
+
+  types = RpmsRpc::Referral.health_summary_types
+
+  assert_equal({ ien: "1", name: "VPR MINI" }, types.first)
+  assert_equal 19, types.size
+  assert(types.all? { |t| t.keys == %i[ien name] })
 end
 
 def test_create_binds_no_context

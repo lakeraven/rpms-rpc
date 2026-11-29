@@ -14,11 +14,11 @@ A web client that keeps them stays tied to VueCentric's option, so each one shou
 This ADR is the short list that analysis feeds: which VueCentric-only RPCs the gem keeps today, and why.
 
 The list is computed, not kept by hand: an RPC is on it when `lib/rpms_rpc/required_rpcs.json` names it and the broker-option inventory of the openrpms release under test (`<tag>-contexts_19_05.txt`, fetched by `rake openrpms:fetch`, rpms-rpc#724) lists it in `CIAV VUECENTRIC` only.
-On `bcer-9.0-20261116-2a9b3fe-ydb` that is 63 RPCs.
+On `bcer-9.0-20261124-60d39b6-ydb` that is 77 RPCs.
 
 ## Decision
 
-1. The gem keeps the 63 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
+1. The gem keeps the 77 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
 2. A VueCentric-only RPC is added to the gem only with a row here, in the same change. `test/rpms_rpc/vuecentric_only_rpcs_test.rb` fails when `required_rpcs.json` gains one this table does not list, and when the table lists one that is no longer VueCentric-only or no longer sent.
 3. The problem-list writes and the psych CPT are decided, not pending: problem writes stay on `BGOPROB SET` / `BGOPROB DEL` (#527), and the CPT is filed through `BEHOENPC SAVE` (#524). Both are live-proven.
 4. Leaving one of these for a stock route takes its own change: the stock route proven live, the RPC gone from `required_rpcs.json`, and its row deleted.
@@ -64,6 +64,7 @@ On `bcer-9.0-20261116-2a9b3fe-ydb` that is 63 RPCs.
 | `BGOPROB SET` | `RpmsRpc::Problem` | `ORQQPL ADD SAVE` / `EDIT SAVE` lose the same. Decided (#527). | None; stays. |
 | `BGOPROB1 EDPROB` | `RpmsRpc::Problem` | The active problems that carry a SNOMED CT concept, as VueCentric offers them for education and care plans. | As for `BGOPROB GET`. |
 | `BGOPROB1 GETONE` | `RpmsRpc::Problem` | One integrated-list problem, any status. | As for `BGOPROB GET`. |
+| `BGOPROB2 DUPCHK` | `RpmsRpc::Problem` | The check VueCentric runs before it adds a concept: the patient's problems that hold it or an equivalent lateralized concept (`EQUIV^BSTSAPI`), else the concept as a new entry with the description and ICD codes BSTS gives it. No stock route checks SNOMED CT or laterality. | DDR LISTER on PROBLEM (#9000011) by the APCT and ASLT cross-references, without the BSTS equivalents, unverified. |
 | `BGOREF GETREA` | `RpmsRpc::ImmunizationRefusal` | Refusals; no stock route found. | None; primary care, planned for later. |
 | `BGOREF SET` | `RpmsRpc::ImmunizationRefusal` | As above. | As above. |
 | `BGOUTL CHKSEC` | `RpmsRpc::Authentication` | Key flags and per-user parameter settings with the granting user class, in one call; how the BGO components decide editing (`BGO DISABLE ... EDITING`). Keys alone have the stock `ORWU NPHASKEY` (`held_keys`). | `ORWU NPHASKEY` for keys; for the parameter and its class grant, none found. |
@@ -73,14 +74,20 @@ On `bcer-9.0-20261116-2a9b3fe-ydb` that is 63 RPCs.
 | `BGOVHF GET` | `RpmsRpc::Encounter`, `RpmsRpc::HealthFactor` | The health factors VueCentric lists for a patient (V HEALTH FACTORS), with category and lock flag. | DDR LISTER on V HEALTH FACTORS (#9000010.23), unverified. |
 | `BGOVHF SET` | `RpmsRpc::HealthFactor` | Health factors; which store a BH screening belongs in is unconfirmed. | `AMHG SAVE SCREENING` for BH, probable. |
 | `BGOVIMM GET` | `RpmsRpc::Immunization` | Immunization reads; no stock route. | None; primary care, planned for later. |
+| `BGOVIMM GETCASE` | `RpmsRpc::Immunization` | The patient's immunization registry entry (`GETCASE^BGOVIMM2`, GETS^DIQ of #9002084), or the package's not-registered answer. | DDR GETS ENTRY DATA on IMMUNIZATION PATIENT (#9002084), unverified. |
+| `BGOVIMM GETCONT` | `RpmsRpc::Immunization` | The active contraindication reasons the immunization component offers (`GETCONT^BGOVIMM2`, #9002084.81); no stock route outside `CIAV VUECENTRIC` lists them. | DDR LISTER on #9002084.81 with the active screen, unverified. |
 | `BGOVIMM GETVFC` | `RpmsRpc::Eligibility` | VFC eligibility; as above. | As above. |
 | `BGOVIMM PROFILE` | `RpmsRpc::Immunization` | `PROFILE^BGOVIMM2` wraps `IMMPROF^BIRPC`. The BI package's own RPCs (`BI PATIENT PROFILE GET` and the rest) are registered in no broker option on the build. | None until BI's RPCs are in an option. |
 | `BGOVIMM2 GETELIG` | `RpmsRpc::Eligibility` | As for `BGOVIMM GETVFC`. | As above. |
+| `BGOVIMM5 DTERUN` | `RpmsRpc::Immunization` | The date the state forecaster last answered for a patient (`DTERUN^BGOVIMM5`, `^BYIMRT("RSP")`). | None planned for December: no stack runs the state forecaster. |
+| `BGOVIMM5 FOREON` | `RpmsRpc::Immunization` | Whether the state forecaster is on (`FOREON^BGOVIMM5`, the BGO IMM REGISTRY ON parameter); the immunization component asks before it offers a state forecast. | `XPAR GET ALL` style reads of BGO IMM REGISTRY ON, unverified. |
+| `BGOVIMM6 DUPALLOW` | `RpmsRpc::Immunization` | Whether a vaccine may be given twice on one day (`DUPALLOW^BGOVIMM6`, #9002084.97), the check the component makes before it files a second dose. | DDR GETS ENTRY DATA on #9002084.97, unverified. |
 | `BGOVMSR GET` | `RpmsRpc::Measurement` | Measurements; GMV not checked. | `AMHG SAVE MEASUREMENTS` for BH; otherwise unverified. |
 | `BGOVMSR LAST` | `RpmsRpc::Measurement` | As above. | As above. |
 | `BGOVMSR SET` | `RpmsRpc::Measurement` | As above. | As above. |
 | `BGOVPED GET` | `RpmsRpc::PatientEducation` | Patient education entries (V PATIENT ED) with the topic name VueCentric shows; no stock route checked. | DDR LISTER on V PATIENT ED (#9000010.16), unverified. |
 | `BGOVPED2 GETPVED` | `RpmsRpc::PatientEducation` | A visit's problem-linked education (V PATIENT ED field 1103), as the problem-list education pane lists it; no stock route checked. | DDR LISTER on V PATIENT ED (#9000010.16) by visit, unverified. |
+| `BGOVPOV DEL` | `RpmsRpc::Pov` | Removes a visit diagnosis and takes the visit off its problem's visit list (#9000011.14), so the problem no longer reads as used. | `BEHOENPC SAVE` (VueCentric-only) or DDR FILER on V POV (#9000010.07), which leaves the problem's visit list, unverified. |
 | `BGOVPOV GET` | `RpmsRpc::Encounter`, `RpmsRpc::Pov` | One visit's diagnoses with episodicity, modifiers, injury, primary/secondary and qualifiers. `ORWPCE PCE4NOTE` gives the visit's diagnoses without those. | DDR LISTER on V POV (#9000010.07). |
 | `BGOVPOV RECENT` | `RpmsRpc::Pov` | `RECENT^BGOVPOV` lists V POVs by patient or by visit, with SNOMED CT, asthma control and the lock flag. `ORWPCE PCE4NOTE` gives one visit's diagnoses only. | DDR LISTER on V POV (#9000010.07). |
 | `BGOVPOV SET` | `RpmsRpc::Pov` | Visit diagnosis outside BH. | `AMHG SAVE POV` for BH; `BEHOENPC SAVE` (VueCentric-only) otherwise. |
@@ -89,6 +96,13 @@ On `bcer-9.0-20261116-2a9b3fe-ydb` that is 63 RPCs.
 | `BGOVUPD SET` | `RpmsRpc::ClinicalReview` | As above. | DDR FILER on #9000010.54, unverified. |
 | `BGU MAILMAN MESSAGE` | `RpmsRpc::Bgu` | `EN^BGUMAIL` sends a MailMan message to a mail group (`^XMD`). The other MailMan RPCs on the build (`PSB MAIL`, `SC MAILMAN`) belong to their packages' options. | None found. |
 | `CIAVCXUS VIMINFO` | `RpmsRpc::Session` | Reads the signed-on DUZ on a CIA session. | `XUS GET USER INFO`, unverified (see docs/vuecentric-exit.md, open points). |
+| `DG CHK PAT MEANS TEST REQUIRED` | `RpmsRpc::DgPatientSelect` | Whether registration must ask for a VA means test (`GUIMT^DPTLK6`), as the patient-selection flow checks; IHS sites keep no means test, and no stock route outside `CIAV VUECENTRIC` answers it. | None needed for IHS: the answer is 0 at an IHS site; drop it when the web tier stops asking. |
+| `DGWPT CLINRNG` | `RpmsRpc::DgPatientSelect` | The date ranges a clinic patient list offers (`CLINRNG^DGWPT`), as VueCentric's patient-selection dialog shows them. Fixed text, no stock RPC outside `CIAV VUECENTRIC`. | The web tier's own list of ranges. |
+| `DGWPT DIEDON` | `RpmsRpc::DgPatientSelect` | Whether the selected patient has died (`DIEDON^DGWPT`, `^DPT(DFN,.35)`), as patient selection warns. | DDR GETS ENTRY DATA on PATIENT (#2) .351, unverified. |
+| `DGWPT SELCHK` | `RpmsRpc::DgPatientSelect` | Whether the record is sensitive or the user's own (`$$EN1^DGQPT2`), the check patient selection makes before it opens a record. | `DG SENSITIVE RECORD ACCESS` (`OR CPRS GUI CHART`), already wrapped by `RpmsRpc::DgSensitive`, which also logs the access. |
+| `DGWPT SELECT` | `RpmsRpc::DgPatientSelect` | Selects the patient for the session and answers the banner pieces (`SELECT^DGWPT`), recording the user's last-selected patient. | `ORWPT SELECT` (`OR CPRS GUI CHART`), already wrapped by `RpmsRpc::Patient`, unverified as a drop-in. |
+| `DGWPT TOP` | `RpmsRpc::DgPatientSelect` | The user's last-selected patient (`TOP^DGWPT`, `^DISV`), which patient selection offers first. | `ORWPT TOP` (`OR CPRS GUI CHART`), unverified. |
+| `DGWPT1 PRCARE` | `RpmsRpc::DgPatientSelect` | The patient's primary care team, provider and attending (`PRCARE^DGWPT1`). It reads PCMM, which IHS sites do not fill. | DDR read of IHS PATIENT (#9000001) .14, the designated provider, as `BEHOPTPC GETBDP` gives it. |
 
 ## Consequences
 
@@ -101,7 +115,7 @@ On `bcer-9.0-20261116-2a9b3fe-ydb` that is 63 RPCs.
 
 - The list is computed against the inventory of the openrpms release under test. A release whose options differ changes the list, and the test fails until this table follows.
 - On a session bound to another option, each of these calls costs a bind and a restore.
-- The bind covers these RPCs only. A method that also sends an RPC the session's option lacks still needs that option bound: `Measurement.latest` reads `DDR GETS ENTRY DATA` beside `BGOVMSR LAST`, and `Patient.brief_header` reads `BEHOPTCX PTINFO` (in `CIAV VUECENTRIC` and `VEN RPC`) beside `BEHOPTPC GETBDP`; `OR CPRS GUI CHART` carries neither.
+- The bind covers these RPCs only. A method that also sends an RPC the session's option lacks still needs that option bound: `Measurement.latest` reads `DDR GETS ENTRY DATA` beside `BGOVMSR LAST`, and `Patient.brief_header` reads `BEHOPTCX PTINFO` (in `CIAV VUECENTRIC` and `VEN RPC`) beside `BEHOPTPC GETBDP`; `OR CPRS GUI CHART` carries neither. `PatientSelection.find` reads `BEHOPTCX PTINFO` for each patient its lookup lists, so it holds the `CIAV VUECENTRIC` bind for the whole search.
 
 ### Alternatives considered
 

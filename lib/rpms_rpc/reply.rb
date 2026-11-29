@@ -22,8 +22,10 @@ module RpmsRpc
   # take, drop, reverse, rotate, sort, sort_by, uniq, compact, flatten, zip,
   # each_slice ...) returns a plain Array and drops it, so ask the reply
   # before transforming it, or carry RpmsRpc::Reply.altered?(reply) forward
-  # yourself. The gem's own identity-bearing readers (Allergy, Patient.lookup)
-  # do that for you and put `altered:` on each row they return.
+  # yourself. The gem's own readers do that for you: a DataMapper row read
+  # from an altered line says `altered: true`, and a value read from an
+  # altered reply is a Text that answers altered? (rpms-rpc#478). Allergy
+  # and Patient.lookup rows also say `altered: false` when clean.
   #
   # A Reply is FROZEN, along with its lines, and is built only through
   # Reply.from_wire: shifting a header off a reply would leave altered_lines
@@ -81,12 +83,14 @@ module RpmsRpc
 
     # A blob as valid UTF-8 text with the same flag. A Text passes through
     # unchanged, so it is never decoded (and so never laundered) twice.
-    def self.text(raw, controls: false)
+    # altered: true when the caller already knows the text was altered (a
+    # value read from an altered reply).
+    def self.text(raw, controls: false, altered: false)
       return raw if raw.is_a?(Text)
 
       decoded, changed, unlocated = decode(raw.to_s, controls)
       text = Text.new(decoded)
-      text.instance_variable_set(:@altered, changed)
+      text.instance_variable_set(:@altered, changed || altered)
       text.instance_variable_set(:@unlocated, unlocated)
       text.freeze
     end

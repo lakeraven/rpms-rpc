@@ -28,6 +28,9 @@ module LiveSpec
   # options and XUPROGMODE are its row in RpmsRpc::TestRoles, and nowhere else.
   ROLES = RpmsRpc::TestRoles
 
+  # An openrpms-ux scenario id, as a spec's `proves` names it: S-SCH-01.1.
+  SCENARIO_ID = /\AS-[A-Z]+-\d+\.\d+\z/
+
   module_function
 
   # The role ROLE names, or nil.
@@ -77,10 +80,27 @@ module LiveSpec
 
   def forget_xuprogmode_verdicts! = (@xuprogmode_verdicts = {})
 
+  # Whether this process refused ROLE because its account's XUPROGMODE disagreed with the row.
+  def xuprogmode_refused?(role) = !(@xuprogmode_verdicts || {})[role.to_s.strip.to_sym].nil?
+
   # The roles each spec file declares, read from its `runs_as` lines, so the
   # runner can say which role runs what without loading a spec.
   def declared_roles(path)
     File.read(path).scan(/^\s*runs_as\s+(.+)$/).flat_map { |(args)| args.scan(/:([a-z_]+)/).flatten.map(&:to_sym) }.uniq
+  end
+
+  # The scenarios each spec file declares, read from its `proves` lines, so
+  # `rake rpc:coverage` can list them without loading a spec.
+  def declared_scenarios(path)
+    File.read(path).scan(/^\s*proves\s+(.+)$/).flat_map { |(args)| args.scan(/"(S-[A-Z]+-\d+\.\d+)"/).flatten }.uniq
+  end
+
+  # { spec file => { roles:, scenarios: } } for every spec of any protocol that declares a scenario.
+  def scenario_plan(root: File.expand_path("../..", __dir__))
+    SPEC_GLOBS.values.flat_map { |glob| Dir[File.join(root, glob)] }.sort.filter_map do |f|
+      scenarios = declared_scenarios(f)
+      [ f.delete_prefix("#{root}/"), { roles: declared_roles(f), scenarios: scenarios } ] unless scenarios.empty?
+    end.to_h
   end
 
   # { role => [spec files] } for a protocol's specs, in table order.
@@ -99,7 +119,7 @@ module LiveSpec
   end
 
   # The names of the required variables that are unset or blank.
-  # RPMS_VERIFY is one of them for a role whose verify code is not published.
+  # RPMS_VERIFY is one of them for a row with no published verify code.
   def missing_env(env = ENV)
     missing = REQUIRED_ENV.select { |k| env[k].to_s.strip.empty? }
     missing << "RPMS_VERIFY" if role(env) && sign_on_pair(env).last.nil?
@@ -129,8 +149,8 @@ module LiveSpec
     "live specs sign on to an RPMS broker, and these settings are missing: #{missing.join(', ')}.\n" \
       "Set BROKER_HOST and BROKER_PORT (a local container, or an SSM tunnel to a stack) and\n" \
       "ROLE, the test role the run signs on as (e.g. ROLE=provider; README, Test roles). A role\n" \
-      "signs on with its published pair unless RPMS_ACCESS/RPMS_VERIFY say otherwise; the\n" \
-      "operator's verify code is not published, so ROLE=operator needs RPMS_VERIFY. See test/live/live_helper.rb."
+      "signs on with its published pair unless RPMS_ACCESS/RPMS_VERIFY say otherwise (a target\n" \
+      "other than an openrpms -demo image sets its own). See test/live/live_helper.rb."
   end
 
   # nil when a writing spec may run against this env, else the reason it may not.

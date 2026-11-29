@@ -218,7 +218,7 @@ container and `status` shows its health.
 
 ```sh
 bin/cloud_rpms up
-BROKER_HOST=127.0.0.1 BROKER_PORT=9100 bundle exec rake wire:capture RELEASE=bcer-9.0-ydb
+BROKER_HOST=127.0.0.1 BROKER_PORT=9100 ROLE=provider bundle exec rake test:live
 ```
 
 ## Components
@@ -243,14 +243,27 @@ A request the wire cannot frame is refused before that request is sent, with a `
 `BmxClient::RequestTooLongError` for a BMX request over 512 bytes (`BMXMBRK` cuts a request there). The connection stays usable.
 CIA has no such limit.
 
-API methods whose contract is a failure hash catch it and answer with that hash plus an `:error` naming the limit (never the value;
-`Registration.update`'s byte count is the whole joined window): the visit writes (`ProgressNote.update_text`, `ExamComponent`, `HealthFactor`, `Pov`, `Procedure`,
-`ImmunizationRefusal`), `Problem` add/update/delete, `ESignature.remove`, the `Scheduling` writes, `Registration.update`
-(`error: :frame_too_long` with `filed_windows:`), `Referral`'s BMC writers and `DdrFileman.filer`. `Referral`'s refusal hash carries
-`:error`, where a broker-side failure carries `:message` and `:raw` only, so a caller that branches on `:message` must also check
-`:error`. The rest let the error propagate and are not yet audited (#480); `Registration.register` and `Patient.register` raise it.
-On a real session an API may already have bound its context before the refused write, which changes no record. A host that creates a record and then updates it (create, then `update_text`) still
-holds the first record after a refusal; a pre-check is tracked in #480. `ProgressNote.update_text` wraps a line longer than 80 bytes
+API methods whose contract is a failure hash catch it and answer with that hash, giving the reason in the hash's own reason key and
+naming the limit, never the value (#480): the visit writes (`ProgressNote.update_text`, `ExamComponent`, `HealthFactor`, `Pov`,
+`Procedure`, `ImmunizationRefusal`, `Vital.add`, `Measurement.add`, `Encounter.save`), `Problem` add/update/delete, `Allergy.save`
+and `.no_known_allergies`, `Order.save`, `ESignature.remove`, the `Scheduling` writes, `Registration.register` and `.update` (and
+`Patient.register` and `.update`, which call them), the `Agg` writes and `Coverage`'s writes (`error: :frame_too_long`), `Referral`'s
+BMC writers, `Bgu.send_mailman_message`, `Busa.log_security_audit` and `DdrFileman.filer`. `Registration.update`'s byte count is the
+whole joined window. `Referral`'s refusal hash carries `:error`, where a broker-side failure carries `:message` and `:raw` only, so a
+caller that branches on `:message` must also check `:error`.
+
+A write that makes several calls says what the calls before the refused one filed, so a host can clean up rather than guess.
+`Registration.update` names the windows already filed (`filed_windows:`; each window is its own AGG call). `Coverage.add_medicare`
+reports `header_left:` and `add_medicaid` rolls its new record back. `Registration.register` is refused only before the patient is
+created: at AG's field check, the duplicate lookup or the add, since no call after the add carries a caller's value. A host that
+creates a record and then updates it with a second call (create, then `update_text`) holds the first record after any refusal, so
+`ProgressNote.update_text`'s failure carries `ien:`, the note it was given, and the host can retract that note whatever the reason.
+
+The behavioral-health writers raise their `SaveError` instead, saying nothing was sent and keeping the `FrameTooLongError` as the
+cause. Code that calls `call_rpc` directly gets the `FrameTooLongError` itself. On a real session an API may already have bound its
+context before the refused write, which changes no record.
+
+`ProgressNote.update_text` wraps a line longer than 80 bytes
 (or `wrap_width:`, an Integer from 4 to 999) into `TIUX("TEXT",n,0)` pieces before it is sent (#479), so a line over 999 bytes is sent
 on XWB rather than refused, and the chart shows those pieces as separate lines. Rejoining the pieces with the dropped character restores
 the line. Joined with a single space, a tab at a cut reads back as a space, and a space or tab cut at the very end of a line is dropped.
@@ -415,18 +428,52 @@ altered line.
   first, or carry `RpmsRpc::Reply.altered?(reply)` forward yourself.
   Coercing a `Reply::Text` (`to_s`, `slice`, `+`) likewise yields a plain `String`, which cannot carry a flag, so a control-altered
   Text coerced to a String reads clean; ask the Text first.
-- Other API modules that return identity-bearing text (names, identifiers) go
-  through `DataMapper` and do **not** yet carry the flag; the follow-up issue
-  lists them. Until then, call `client.call_rpc_lines` and check the reply
-  yourself before trusting their text.
+- `DataMapper` carries the flag into what it returns (rpms-rpc#478). A row read
+  from a line that had a byte replaced says `altered: true`
+  (`fetch_one`, `fetch_many`, `fetch_many_or_nil`, `fetch_many!`, `fetch_lines`
+  and the `parse_*` methods behind them; a one-row read is flagged when any line
+  of its reply was). A clean row has **no** `altered` key, so every shape a host
+  already reads is unchanged: refuse a row whose `row[:altered]` is true. A
+  String from `fetch_scalar` or `fetch_text` read from an altered reply is a
+  `Reply::Text` that answers `altered?`; a clean one is a plain String.
+  So the readers that return DataMapper's rows as they come carry it, among
+  them `Patient.search`, `Patient.find`, `Patient.find_by_ssn`,
+  `Practitioner.find` and `Practitioner.search`.
+- A reader that parses raw lines itself (`lines!`, or `call_rpc` and its own
+  split) or builds new rows from DataMapper's does **not** carry the flag
+  unless it says so: ask the reply first (`client.call_rpc_lines`) before
+  trusting its text. `PatientSelection.find` is one: its rows carry the
+  name lookup's flag, but not PTINFO's, whose identifiers it merges in.
 
 On CIA, control characters (and DEL) in a line have always become a space; they
 still do, and that is now reported as altered too. Valid non-ASCII text is no
-longer turned into spaces.
+longer turned into spaces. So a row whose RPC uses a control character as a
+delimiter says `altered: true`: `ORWDAL32 SYMPTOMS`'s synonym rows (`$C(9)`) and
+`BSTS GET CONCEPT DETAIL` (`$C(28)` between ICD codes). CIA's reply grammar also
+reports a reply altered when it drops more than one trailing empty line, which a
+stock `XUS GET USER INFO` reply has, so its row says `altered: true` with no byte
+replaced.
 
 ## RPC coverage against a backend (the headline number)
 
-The coverage number is measured against **one backend's registry**, not against allowlists
+The headline is **per pilot scenario, as the role that plays it** (#818).
+A live spec declares the openrpms-ux scenarios it proves beside its role (`proves "S-REG-02.6"`), and `rake test:live` records, in each role's summary (`coverage/live/<role>.json`), every spec it ran with its result and the RPCs it sent, each answered, refused or an error.
+`rake rpc:coverage` reads those summaries (`LIVE_SUMMARY_DIR=` points at another directory, such as downloaded CI artifacts, at any depth) against the pilot stories in `data/rpc_coverage/pilot.yml` (registration, scheduling and the chart, each with the role STORIES.md gives its persona):
+
+```sh
+LIVE_SUMMARY_DIR=tmp/live-artifacts rake rpc:coverage
+# pilot scenarios whose calls are all proven live as their role: 3 of 3 (the scenarios live specs declare, in 10 pilot stories)
+#   S-REG-02.6   front_desk_clerk  proven  1 spec(s) passed; 4 call(s), all proven
+# registered RPCs a role's live spec got an answer to: ... (answered only as the operator, counted nowhere: ...)
+```
+
+- A scenario is **proven** when every spec that declares it ran as its role, passed, and sent at least one RPC.
+  It is **short** otherwise, and says why: no spec declares it as that role, no run as that role, a spec failed, or a spec was skipped by its tracked issue (`needs "<option>", tracked:`: the role's row does not hold the option).
+- The operator's summary is never read for a scenario: XUPROGMODE answers under every option.
+  A run whose account's XUPROGMODE disagrees with its role's row records no spec, so it counts toward nothing.
+- `coverage/rpc/scenarios.json` holds every row with its specs and calls.
+
+Below that, the coverage number is measured against **one backend's registry**, not against allowlists
 (#270):
 
 ```sh
@@ -455,8 +502,9 @@ rake rpc:coverage
   in its reach face. So: never drop or "fix" a mapping because its routine is missing from FOIA; check the
   release's registry and reach face, and treat a name registered nowhere (no `#8994` row on any captured
   build) as the only sign of an invented RPC. Every invented name found so far was client-side.
-- **Covered:** a live run against that backend got an answer that was not a broker error.
+- **Covered:** a live run against that backend, as a test role other than the operator, got an answer that was not a broker error.
   Unit tests do not count, captured replies included: only a live run shows that a server answered.
+  The operator holds XUPROGMODE, so the broker answers it under every option; its run only classifies the RPCs the other roles did not reach (`permission_gap`: a role was refused and the operator answered; `operator_only`; `errors_for_both`; ...).
 - **Output:** the one-liner and per-status counts on stdout.
   `coverage/rpc/rpcs.tsv` has every registered RPC, one row each, with its status
   (`covered`, `live_error`, `declared_untested`, `not_declared`, `excluded:<reason>`).
@@ -468,18 +516,20 @@ rake rpc:coverage
   register (lower it toward 0, #207), a bad exclusion (unknown reason, unregistered name, or an
   excluded RPC that answered live), a malformed registry, or a sign-on code in the live evidence.
 
-Live evidence for a backend is refreshed with a read-only run of the API catalogue, one broker
-connection at a time, which merges into `rpc-coverage/live/<BACKEND>.json` in
+Live evidence for a backend is refreshed with a read-only run of the API catalogue as one test role, one broker
+connection at a time, which merges into `rpc-coverage/live/<BACKEND>.<ROLE>.json` in
 [lakeraven/rpms-diffs](https://github.com/lakeraven/rpms-diffs):
 
 ```sh
-rake rpc:live BACKEND=local-ydb-0930 BROKER_HOST=127.0.0.1 BROKER_PORT=19300 \
-  RPMS_ACCESS=... RPMS_VERIFY=... [RPMS_CONTEXT="CIAV VUECENTRIC"]
+VISTA_RPC_ENV=development rake rpc:live BACKEND=local-ydb-1119 ROLE=provider BROKER_HOST=127.0.0.1 BROKER_PORT=19300 \
+  [RPMS_ACCESS=... RPMS_VERIFY=...] [RPMS_CONTEXT="CIAV VUECENTRIC"]
 ```
 
+The pair is the role's published one (README, Test roles); `RPMS_ACCESS` and `RPMS_VERIFY` give a target's own, and `ROLE=operator` needs `RPMS_VERIFY`.
+The run is refused, and writes nothing, unless the account it signs on as is the role's and holds XUPROGMODE exactly when the role's row says so: `ROLE=provider` with PROV123's pair stops at "signed on as PROVIDER,TEST, not PROFILE,MD".
 The run merges: a name already in the file stays there, so a name the gem stops calling is never dropped.
 After removing RPC names, delete the backend's file and run again to rebuild it.
-The headline is measured as the least-privilege PROV123; it is the development default pair, so that run needs `VISTA_RPC_ENV=development`.
+Evidence written before roles (`<BACKEND>.json` as least_privilege, `<BACKEND>.programmer.json`) still loads when a backend has no role's file, and the report says it is legacy.
 
 The codes are read from the environment and never written. The implementation lives in
 `tools/rpc_coverage/`, which is not part of the gem.
@@ -487,7 +537,7 @@ The codes are read from the environment and never written. The implementation li
 Live evidence is specific to one build, so it lives in rpms-diffs rather than in this repo.
 Both tasks read and write it in `rpc-coverage/live/` of an rpms-diffs checkout, by default the sibling `../rpms-diffs`.
 Set `RPMS_DIFFS_DIR=` (the checkout) or `RPC_EVIDENCE_DIR=` (the directory) to point elsewhere.
-`rpc:coverage` fails when the directory or the backend's file is missing, rather than reporting 0%.
+`rpc:coverage` fails when the directory or every one of the backend's files is missing, rather than reporting 0%.
 After `rpc:live`, commit the JSON in rpms-diffs.
 
 The same report can be browsed in SimpleCov's HTML interface:
@@ -585,10 +635,28 @@ The Markdown starts with a summary: counts per engine, how the engines differ, a
 ```sh
 rake rpc:inventory                        # the newest published release of each engine
 rake rpc:inventory IRIS=<tag> YDB=<tag>   # pinned: the same tags and checkout give the same bytes
-# EXPLICIT SUCCESS: rpc:inventory wrote tmp/rpc-inventory/rpc-inventory.csv and tmp/rpc-inventory/rpc-inventory.md: 5592 RPCs, ...
+# EXPLICIT SUCCESS: rpc:inventory wrote tmp/rpc-inventory/rpc-inventory.csv and tmp/rpc-inventory/rpc-inventory.md: 5592 RPCs, ...; not yet accounted for: iris ..., ydb ...
 ```
 
-It downloads each release's `<tag>-rpcs.json`, `<tag>-rpms-rpc-live.json`, `<tag>-harness.json` and `<tag>-conformance-<persona>.jsonl` with `gh` into `tmp/openrpms/<tag>/` (`CACHE=` overrides) once, and writes `tmp/rpc-inventory/` (`OUT=`).
+Every registered RPC has one disposition per release (`disposition_iris`, `disposition_ydb`), the first that holds:
+
+| Disposition | Meaning |
+|---|---|
+| `excluded` | a person decided not to wrap it, with a reason, in `data/rpc_coverage/exclusions.yml` |
+| `unreachable` | no client can call it on that release, by its reach class (no routine, no entry point, inactive, no context, out of order) |
+| `proven` | a wrapper sends it, and the release's live run passed it (`live_*`) |
+| `unaccounted` | none of these: the backlog, whose target is 0 |
+
+The success line prints the `unaccounted` count per release, and the Markdown lists those RPCs, VueCentric-observed first.
+To move one, wrap it and add its live spec, or add it to `exclusions.yml` with a reason.
+An exclusion is never final: an RPC lakeraven-ehr calls cannot be excluded, and the task fails, naming it, when one is.
+`clients` names the client applications an RPC is registered for: each option in `contexts`, nested options included where the release carries them, mapped by the reviewed `data/rpc_inventory/context-clients.tsv` (option, client, basis).
+`client_scope` says whether that is `one` client, `shared` by several, or `none`.
+An option a release lists that the map lacks fails the task, naming it; add its row, with the evidence, in the same pull request.
+The Markdown counts, per client application, the RPCs it may call, those only it reaches, and how those are accounted for.
+Only VueCentric has recorded sessions, so for any other client the label shows permission, not use.
+
+It downloads each release's `<tag>-rpcs.json`, `<tag>-rpms-rpc-live.json`, `<tag>-harness.json` and `<tag>-conformance-<role>.jsonl` (`-operator` and `-provider`; a release gated before roles carries `-programmer` and `-least_privilege`, read as they are) with `gh` into `tmp/openrpms/<tag>/` (`CACHE=` overrides) once, and writes `tmp/rpc-inventory/` (`OUT=`).
 Nothing is committed: the output is a view of published releases, as `rake openrpms:matrix` is.
 The client lists are snapshots in `data/rpc_inventory/clients/`, each naming its source.
 Refresh them from where each kind of evidence lives when a client changes, then commit the four files:
@@ -734,7 +802,9 @@ The gates (every RPC name registered, every RPC callable, every feature served) 
 The first `rake test` fetches it if needed, and `OPENRPMS_RELEASE=<tag>` names a specific release.
 That needs `gh` with read access to lakeraven/openrpms.
 `OPENRPMS_OFFLINE=1` keeps the run hermetic: those gate tests skip, each saying so, and the rest read a small fixture inventory cut from a real release.
-CI runs both: the hermetic `Test` job, and `.github/workflows/openrpms-release.yml`, which runs the gates and the live specs (once per test role) against the latest release and uploads `tested-against.json`.
+CI runs both: the hermetic `Test` job on every pull request and push, and `.github/workflows/openrpms-release.yml`, which runs the gates and the live specs (once per test role) against the latest release and uploads `tested-against.json`.
+That workflow runs on pushes to main, daily and by hand, never on a pull request: it holds a token that reads the private openrpms repository, and only code already on main gets it.
+So before pushing a branch, run the gates yourself with `bundle exec rake openrpms:fetch test`, which reads the release with your own `gh` login.
 
 ### Test results, quickly
 
@@ -746,7 +816,7 @@ Point it at a broker in either of two ways.
 - **An already-running broker.** Set `BROKER_HOST` and `BROKER_PORT` (a loopback address; `rake test:live` refuses any other host), and `BMX_PORT` for that target's BMX broker: a CIA spec that registers a patient runs its duplicate lookup over BMX (#609). `BUILD`, when set, is the build under test; otherwise the build is the tag of the Docker image that publishes that port. A publish bound to `0.0.0.0` or `::` counts only when that host is loopback (`127.0.0.1`, `localhost`, or `::1`). When the tag cannot be determined, the report records `unknown` and the command exits non-zero.
 - **A fresh container of the newest `bcer-*-ydb` release.** `FRESH=1` starts that release's image with its CIA broker (9100) and BMX broker (9101) published on free `127.0.0.1` ports, passes the BMX port to each live run as `BMX_PORT`, waits until the CIA connect answers, runs the suites, and removes the container when it finishes, including after a suite failure, a connect timeout, or an interrupt. The build in the report is that release's tag, including when the image is pinned by digest. A `BUILD` value that names a different tag is an error and the suites do not run; a dry run applies the same check. Each run chooses a unique container name, the time plus a random hex token, before `docker run`, and removes only that name. A failed removal is reported and exits non-zero. `FRESH=1 DRY_RUN=1` prints the plan and leaves Docker, coverage, and the suites untouched. The release is the newest published GitHub release. When `gh api` cannot read that list, or `BUILD` does not match that tag, the error is written to the error stream, no plan is printed, and the command exits non-zero.
 
-Each role signs on with its row's published pair (`lib/rpms_rpc/test_roles.rb`), or with `<ROLE>_ACCESS` and `<ROLE>_VERIFY` when they are set (`PROVIDER_ACCESS`, `OPERATOR_VERIFY`, and so on). The operator's verify code is the one the table does not publish, so `OPERATOR_VERIFY` must be set; without it the operator's live run is skipped, records `missing OPERATOR_ACCESS/OPERATOR_VERIFY`, and the command exits non-zero. Each role's pair is placed in `RPMS_ACCESS` and `RPMS_VERIFY` only inside that role's `rake test:live` child, with `ROLE` and the broker host and port. That child receives `LIVE_DISPOSABLE=1` when `FRESH=1`, and otherwise only when `LIVE_DISPOSABLE=1` is already set. `BROKER_PROTOCOL`, when set, is passed to that child and not to `rake test`. A signing role's electronic signature code is its row's; `<ROLE>_ESIG` (`PROVIDER_ESIG`), when set, is placed in `RPMS_ESIG` in that child only. The codes stay in that child environment. The printed summary, the report, the plan, and the command line carry the variable names only. A published access code (PMD123) is left as it is; verify and signature codes are always scrubbed.
+Each role signs on with its row's published pair (`lib/rpms_rpc/test_roles.rb`), or with `<ROLE>_ACCESS` and `<ROLE>_VERIFY` when they are set (`PROVIDER_ACCESS`, `OPERATOR_VERIFY`, and so on). Every row's pair is the openrpms `-demo` image's, the operator's included (MANAGER,SYSTEM, `SYS123` / `RPMS.000`, the development credential the openrpms README publishes); a target that is not a `-demo` image sets its own, and `<ROLE>_ACCESS` / `<ROLE>_VERIFY` name it. A role whose pair is then blank is skipped, records `missing <ROLE>_ACCESS/<ROLE>_VERIFY`, and the command exits non-zero. Each role's pair is placed in `RPMS_ACCESS` and `RPMS_VERIFY` only inside that role's `rake test:live` child, with `ROLE` and the broker host and port. That child receives `LIVE_DISPOSABLE=1` when `FRESH=1`, and otherwise only when `LIVE_DISPOSABLE=1` is already set. `BROKER_PROTOCOL`, when set, is passed to that child and not to `rake test`. A signing role's electronic signature code is its row's; `<ROLE>_ESIG` (`PROVIDER_ESIG`), when set, is placed in `RPMS_ESIG` in that child only. The codes stay in that child environment. The printed summary, the report, the plan, and the command line carry the variable names only. A published access code (PMD123) is left as it is; verify and signature codes are always scrubbed.
 
 The file is `<rpms-diffs>/rpc-coverage/daily/<date>-<build>.md`. `rpms-diffs` is the checkout beside this repo, or `RPMS_DIFFS_DIR`. The command stops before the suites, and before coverage, when `rpc-coverage/daily` is missing. Coverage does not run for `FRESH=1 DRY_RUN=1`. When `rake rpc:coverage` can run, its headline is included. When it cannot, the report says why. `rake rpc:coverage` reads the live evidence from an `rpms-diffs` checkout beside this repo, or `RPMS_DIFFS_DIR`.
 
@@ -755,7 +825,7 @@ The same checks can still be run one at a time:
 ```sh
 bundle exec rake report:daily
 FRESH=1 DRY_RUN=1 bundle exec rake report:daily
-FRESH=1 OPERATOR_VERIFY=... bundle exec rake report:daily
+FRESH=1 bundle exec rake report:daily
 
 bundle exec rake test
 bundle exec rake rpc:coverage
@@ -778,7 +848,7 @@ ROLE=provider bundle exec rake test:live
 ROLE=front_desk_clerk bundle exec rake test:live
 ROLE=scheduler bundle exec rake test:live
 ROLE=nurse bundle exec rake test:live   # and medical_assistant, registration_supervisor
-ROLE=operator RPMS_VERIFY=... bundle exec rake test:live
+ROLE=operator bundle exec rake test:live
 
 docker rm -f rpms-live
 ```
@@ -796,37 +866,50 @@ A live spec signs on as a test role, the way an app's tests sign on as an Admin 
 - **Programmer**: an account holding XUPROGMODE. The broker answers a programmer under every option, so a programmer's run proves nothing about permissions. Only the operator is one.
 
 A spec declares its role (`runs_as :scheduler`), and a run signs on as one role (`ROLE=scheduler`) and runs only the specs that declare it; the run's summary says how many spec classes ran as that role and how many belong to another.
+A spec also declares the openrpms-ux scenarios it proves (`proves "S-SCH-09.1"`), only when its tests exercise the scenario's Given, When and Then as that role; `rake rpc:coverage` reports the pilot ones (above, RPC coverage).
+It adds `whole_then: true` only when its tests assert each scenario's whole Then (`proves "S-VIS-11.2", whole_then: true`); otherwise it proves part of it.
 A spec that declares no role fails, and so does one run by hand as a role it does not declare.
 `PERSONA` is retired: a run that still sets it fails, naming the `ROLE` to set.
 `bundle exec rake test:live_roles` lists every spec under the role that runs it.
 
-Each role's account is defined once, in `lib/rpms_rpc/test_roles.rb`; the harness, `rake report:daily`, the wire captures and CI all read it.
-The accounts are the openrpms build's published demo users (SEEDPERS) on synthetic data, so their pairs are published there; only the operator's verify code is not, and a run as the operator takes it from `RPMS_VERIFY`.
+The declarations are this repository's rows of openrpms-ux's test plan, `docs/product-cycle/tests/rpms-rpc.tsv` there (openrpms-ux `docs/product-cycle/IMPLEMENTATIONS.md`, "Producers").
+Each row is one scenario, one test of the spec that declares it, and one role it runs as: interface `rpc`, `full` or `partial` from `whole_then:`, and the role's RPMS account as `as`.
+The rows are read from the specs' source, so writing them needs no broker:
+
+```sh
+bundle exec rake test:scenario_plan                                # print the rows
+bundle exec rake test:scenario_plan:write OPENRPMS_UX=<checkout>   # write them into an openrpms-ux checkout
+bundle exec rake test:scenario_plan:check OPENRPMS_UX=<checkout>   # exit 1 when that file is stale, or a spec declares a scenario its STORIES.md does not have
+```
+
+Run `:check` against openrpms-ux's main after changing a `proves` line or renaming a test, and land the written file there.
+
+Each role's account is defined once, in `lib/rpms_rpc/test_roles.rb`; the harness, `rake report:daily` and CI all read it.
+The accounts are the openrpms build's published demo users (SEEDPERS) on synthetic data, so their pairs are published there. The operator's pair is the `-demo` image's development credential (`SYS123` / `RPMS.000`, openrpms README quick start); a base or deployed image sets its own, and CI's operator run refuses an image whose `org.openrpms.profile` label is not `demo`.
 `RPMS_ACCESS`, `RPMS_VERIFY` and `RPMS_ESIG` override a row's codes for a target whose codes differ.
 
 | Role | RPMS account | Access code | Broker options its RPCs run under | Keys | XUPROGMODE | Runs |
 |---|---|---|---|---|---|---|
-| `provider` | PROFILE,MD | `PMD123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC, BMCRPC | PROVIDER, ORES, BMCZMENU, AMHZMENU | no | chart and clinical reads, notes, orders, visits, problems, vitals, immunizations, referrals, sign-on and broker behaviour |
+| `provider` | PROFILE,MD | `PMD123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC, BMCRPC, OR CPRS GUI CHART, XQAL GUI ALERTS | PROVIDER, ORES, BMCZMENU | no | chart and clinical reads, notes, orders, visits, problems, vitals, immunizations, referrals, sign-on and broker behaviour |
 | `nurse` | PROFILE,RN | `PRN123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC | PROVIDER, ORELSE | no | the role refusal and key specs |
 | `medical_assistant` | PROFILE,MA | `PMA123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC | PROVIDER, OREMAS | no | the role refusal and key specs; the BMX context refusal |
 | `front_desk_clerk` | PROFILE,REG | `PREG123` | CIAV VUECENTRIC, AGGRPC, BMXRPC, BSDXRPC | AGZMENU | no | patient registration and edits, coverage, tribal enrollment |
 | `registration_supervisor` | PROFILE,REGSUP | `PRSUP123` | CIAV VUECENTRIC, AGGRPC, BMXRPC, BSDXRPC | AGZMENU, AGZMGR, AGZVIEWSSN, DGPF ASSIGNMENT | no | the role refusal and key specs |
 | `scheduler` | PROFILE,SCHED | `PSCH123` | CIAV VUECENTRIC, AGGRPC, BMXRPC, BSDXRPC | SDZMENU, SDZREGMENU | no | clinics, availability, booking, check-in and check-out, wait list |
-| `bh_provider` | PROFILE,BH | `PBH123` | CIAV VUECENTRIC, BMXRPC, AMHGRPC (pending: no release carries the account yet) | PROVIDER, AMHZMENU, AMHZ DATA ENTRY | no | the Behavioral Health specs, skipped until a release carries the account (https://github.com/lakeraven/openrpms/issues/1299) |
+| `bh_provider` | PROFILE,BH | `PBH123` | CIAV VUECENTRIC, BMXRPC, AMHGRPC | PROVIDER, AMHZMENU, AMHZ DATA ENTRY | no | the Behavioral Health specs, and the role refusal spec (since bcer-9.0-20261124-60d39b6-ydb, https://github.com/lakeraven/openrpms/issues/1299) |
+| `care_manager` | PROFILE,CM | `PCM123` | CIAV VUECENTRIC, BMXRPC, BQIRPC (pending: no release carries the account yet) | none | no | the iCare (BQI) reads, skipped until a release carries the account (https://github.com/lakeraven/openrpms/issues/1401) |
 | `billing_technician` | PROFILE,BILL | `PBIL123` | none a broker signs on with (no CIAV VUECENTRIC) | ABMZMENU, ABMDZ EDIT CLAIM AND EXPORT, BARZMENU | no | no spec yet; the CIA sign-on refusal uses its pair |
 | `operator` | MANAGER,SYSTEM | `SYS123` | every option (XUPROGMODE) | XUPROGMODE | yes | coverage writes (`BQI PATIENT INSURANCE` needs BQIRPC, which no registration role holds; #814) and build setup |
 
 Least privilege means each row is minimal: the role holds what its persona's work needs and no more.
-`test/live/role_refusal_live_test.rb` proves every row: it runs as every role a broker signs on, and each option (AGGRPC, BSDXRPC, BMCRPC, AMHGRPC and the BMX broker's BMXRPC) answers the roles whose row holds it and refuses the rest.
+`test/live/role_refusal_live_test.rb` proves every row: it runs as every role a broker signs on, and each option (AGGRPC, BSDXRPC, BMCRPC, AMHGRPC, OR CPRS GUI CHART, BQIRPC and the BMX broker's BMXRPC) answers the roles whose row holds it and refuses the rest.
 When a release changes an account's menus, that spec fails and the row moves with the build.
 One guard keeps a run honest: right after sign-on it asks whether the account holds XUPROGMODE, and every spec fails when that disagrees with the role's row, so an operator pair under another role's name cannot hide a permission gap.
 
 PROV123 (PROVIDER,TEST) is not a test role; it stays a stack's staging sign-on.
-Where a spec needs an option its role's row does not give yet, it says so with `needs "<option>", tracked: "openrpms#NNN"` and is skipped by that issue until the row holds it:
-
-- AMHGRPC for the behavioral health provider, the Behavioral Health specs: https://github.com/lakeraven/openrpms/issues/1299. The row is `pending`: no release carries PROFILE,BH yet, so it holds no option on the build and the specs skip without signing on. When a release carries it, drop `pending:` from the row and add the role to the role refusal spec.
-- OR CPRS GUI CHART for the provider, the sensitive-record check, a note's patient, a user's roles, the stock VistA vital add, and the XWB user class: https://github.com/lakeraven/openrpms/issues/1276
-- XQAL GUI ALERTS for the provider, the notification spec: https://github.com/lakeraven/openrpms/issues/1277
+Where a spec needs an option its role's row does not give yet, it says so with `needs "<option>", tracked: "openrpms#NNN"` and is skipped by that issue until the row holds it.
+Since bcer-9.0-20261124-60d39b6-ydb every row holds what its specs need: AMHGRPC for the behavioral health provider (https://github.com/lakeraven/openrpms/issues/1299), and OR CPRS GUI CHART and XQAL GUI ALERTS for the provider (https://github.com/lakeraven/openrpms/issues/1276, https://github.com/lakeraven/openrpms/issues/1277). A run against an older release fails: `test/live/role_refusal_live_test.rb` names AMHGRPC or OR CPRS GUI CHART when the release does not grant it, and the notifications spec is refused XQAL GUI ALERTS.
+The care manager's row is `pending` (https://github.com/lakeraven/openrpms/issues/1401): openrpms main seeds PROFILE,CM since 4f82f270, and no release carries it yet, so the row holds no option on the build and the iCare specs skip by that issue without signing on. When a release carries it, drop `pending:` from the row and add the role to the role refusal spec.
 
 - **Wire-format tests** construct packet bytes and assert their layout
 - **Captured-reply tests** replay what a published release sent through the real broker client and assert what a host receives

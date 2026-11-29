@@ -20,12 +20,17 @@ module RpmsRpc
 
     # BEHOPTCX PTINFO — broad patient identity bundle for chart banner
     # Format: NAME^SEX^DOB^SSN^^^^^^^MRN^^^^^^DESIGNATED_TEAM^PRIMARY_PROVIDER^^
+    # Piece 9 is $$ISSENS^BEHOPTCX (BEHOPTCX.m:15, :82-85): PTSEC^DGSEC4's result
+    # code for the signed-on user, 0 when no sensitive-record action is needed,
+    # 1 to 4 when the warning (2: warning, OK and DG SECURITY LOG entry) or a
+    # refusal applies.
     DataMapper.define(:patient_ptinfo) do |m|
       m.rpc "BEHOPTCX PTINFO"
       m.field 0,  :name
       m.field 1,  :sex
       m.field 2,  :dob_raw
       m.field 3,  :ssn
+      m.field 8,  :sensitive_code, :integer
       m.field 10, :mrn
       m.field 16, :designated_team
       m.field 17, :primary_provider
@@ -60,21 +65,32 @@ module RpmsRpc
       m.field 4, :date_raw
     end
 
-    # BEHOVM TEMPLATE — vital field definitions for a location (multi-line)
-    # Format per line: IEN^DISPLAY_ORDER^NAME^ABBREV^UNITS^LOW^HIGH^PERCENTILE_RPC^REQUIRED^DISPLAY_ROW
+    # BEHOVM TEMPLATE — one row per vital on the location's template, as
+    # QUERY^BEHOVM builds it (BEHOVM.m:110):
+    #   VCTL ^ VTYP ^ NAME ^ ABBREV ^ UNITS ^ LOW ^ HIGH ^ PCTILE_RPC ^ QUALIFIERS ^ SD
+    # VCTL is the BEHOVM vital control (#90460.01) IEN; VTYP is the
+    # measurement type found for its name (#9999999.07, or #120.51 on the
+    # Vitals package), not a display order. UNITS ^ LOW ^ HIGH are the units
+    # and normal range in the units asked for (UNITS^BEHOVM: BEHOVM.m:267-276);
+    # a bound may carry decimals or be empty, so it stays a string.
+    # PCTILE_RPC is "BEHOVM PCTILE" when the vital has percentile tables.
+    # QUALIFIERS is 1 when the vital has qualifier categories (GETCATS^BEHOVM2).
+    # SD is the number of decimal places the vital keeps (TYPEINFO^BEHOVM:
+    # BEHOVM.m:215-216, 2 when the control entry leaves it empty).
+    # Vital.template reads only the rows after the count header (#221).
     DataMapper.define(:vital_template) do |m|
       m.rpc "BEHOVM TEMPLATE"
       m.context VUECENTRIC
-      m.field 0, :ien,            :integer
-      m.field 1, :display_order,  :integer
+      m.field 0, :ien,                  :integer
+      m.field 1, :measurement_type_ien, :integer
       m.field 2, :name
       m.field 3, :abbreviation
       m.field 4, :units
-      m.field 5, :low,            :integer
-      m.field 6, :high,           :integer
+      m.field 5, :low
+      m.field 6, :high
       m.field 7, :percentile_rpc
-      m.field 8, :required,       :integer
-      m.field 9, :display_row,    :integer
+      m.field 8, :has_qualifiers,       :boolean
+      m.field 9, :decimal_places,       :integer
     end
 
     # BEHOVM VALIDATE — server-side vital value validation (scalar)
@@ -316,13 +332,14 @@ module RpmsRpc
       m.text_blob :providers
     end
 
-    # BMC HEALTH SUMMARY TYPE — health-summary type lookup.
-    # Common shape: IEN^NAME^ABBREVIATION.
+    # BMC HEALTH SUMMARY TYPE — HSLIST^BQIRHSR(DATA,FAKE) (#8994 names that
+    # tag): a BMX typed header, I00010HEALTH_SUMMARY_TYPE^T00030HEALTH_SUMMARY_TYPE_NM,
+    # then IEN^NAME per HEALTH SUMMARY TYPE (#9001015) entry (BQIRHSR.m:32-37).
+    # There is no third column (#221).
     DataMapper.define(:bmc_health_summary_type) do |m|
       m.rpc "BMC HEALTH SUMMARY TYPE"
       m.field 0, :ien
       m.field 1, :name
-      m.field 2, :abbreviation
     end
 
     # BMC PATIENT ELIGIBILITY STATUS — GTPTELST^BMCRPC4 (BMCRPC4.m:129):
@@ -461,7 +478,7 @@ module RpmsRpc
     # Piece 3 is a service category ("A" ambulatory, "I" in-hospital, ...),
     # not an encounter status, and piece 5 is the visit id, not a ward —
     # the :status / :ward labels that sat there were never on this wire
-    # (#211). Live capture: test/fixtures/wire_captures/behoencx-getvisit.yml.
+    # (#211). Proven live: test/live/encounter_visit_live_test.rb.
     # BEHOENCX VISITLST(DATA,DFN,BEG,END,LOC,SCEXC,IGPFLG): the patient's
     # visits, newest first, one row each (VISITLST^BEHOENCX, BEHOENCX.m:230-251):
     #   VSTR^LOCNAME^DATE^STATUS^LOCKED^PRV^PRVNM^STANDALONE
@@ -594,12 +611,17 @@ module RpmsRpc
 
     # BGOVPOV GET — GET^BGOVPOV(RET,INP) (BGOVPOV.m:106). INP = VISIT IEN ^
     # V POV IEN (optional) ^ FORMAT; FORMAT 0 (sent empty) is the detailed
-    # row (BGOVPOV.m:100-105):
+    # row, as GET^BGOVPOV builds it (BGOVPOV.m:191-192 on
+    # bcer-9.0-20261119-f67498c-ydb; the header comment at :100-105 lists
+    # 29 pieces, the row has 30):
     #   IEN ^ VISIT DATE ^ FACILITY ^ FACILITY NAME ^ ICD ^ EPISODICITY ^
     #   NARRATIVE ^ MODIFIER ^ ONSET ^ STAGE ^ REVISIT ^ CAUSE ^ INJURY DATE ^
     #   EXTERNAL CAUSE ^ PLACE OF INJURY ^ PRIMARY ^ PROVIDER ^ VISIT IEN ^
-    #   LOCKED ^ ASTHMA CONTROL ^ SNOMED CT ^ PROVIDER TEXT ^ QUALIFIERS ^
-    #   PROBLEM ^ E-CODE ^ ICD NAME ^ ICD IEN ^ NORMAL/ABNORMAL ^ LATERALITY
+    #   LOCKED ^ ASTHMA CONTROL ^ SNOMED DESCRIPTION ^ PROVIDER TEXT ^
+    #   QUALIFIERS ^ PROBLEM ^ E-CODE ^ ICD NAME ^ ICD IEN ^ NORMAL/ABNORMAL ^
+    #   LATERALITY ^ FRACTURE ("<healing text>|<code>")
+    # Piece 21 is the concept's description ($$CONC^BSTSAPI piece 4), not
+    # its ID: the concept ID (V POV 1101) is not in the row (rpms-rpc#927).
     DataMapper.define(:visit_povs) do |m|
       m.rpc "BGOVPOV GET"
       m.context VUECENTRIC
@@ -623,7 +645,7 @@ module RpmsRpc
       m.field 17, :visit_ien,        :integer
       m.field 18, :visit_locked,     :boolean
       m.field 19, :asthma_control
-      m.field 20, :snomed_ct
+      m.field 20, :snomed_description
       m.field 21, :provider_text
       m.field 22, :qualifiers
       m.field 23, :problem_ien
@@ -632,6 +654,7 @@ module RpmsRpc
       m.field 26, :icd_ien,          :integer
       m.field 27, :normal_abnormal
       m.field 28, :laterality
+      m.field 29, :fracture
     end
 
     # BEHOENCX GETPRV — GETPRV^BEHOENCX(DATA,DFN,VSTR,PRI) (BEHOENCX.m:303):
@@ -751,7 +774,7 @@ module RpmsRpc
     # 5 = ^VA(200,PRV,0) piece 1; 6-8 only when the visit resolved (IEN>0);
     # 9 only when it did not ("-1^text" from FNDVIS or VIS2VSTR, lines 85
     # and 117-118). There is no location IEN and no ward on this wire.
-    # Live capture (CREATE=0): test/fixtures/wire_captures/behoencx-fetch.yml.
+    # Proven live (CREATE=0 and 1): test/live/encounter_visit_live_test.rb.
     DataMapper.define(:encounter_fetch) do |m|
       m.rpc "BEHOENCX FETCH"
       m.context VUECENTRIC
@@ -783,7 +806,7 @@ module RpmsRpc
     # side-effect free: when a visit has a note and lacks a POV or E&M
     # code, SEND^BEHOXQPC files an alert to the primary provider
     # (BEHOXQPC.m:64-74).
-    # Live capture: test/fixtures/wire_captures/behoencx-chkvisit.yml.
+    # Proven live: test/live/encounter_visit_live_test.rb.
     DataMapper.define(:encounter_chkvisit) do |m|
       m.rpc "BEHOENCX CHKVISIT"
       m.context VUECENTRIC
@@ -791,6 +814,144 @@ module RpmsRpc
       m.field 1, :message
     end
 
+    # ========================================================================
+    # IHS STANDARD TERMINOLOGY (BSTS*), option BSTSRPC (rpms-rpc#916)
+    # ========================================================================
+
+    # BSTS SNOMED SEARCH — SEARCH^BSTSRPC(DATA,SEARCH,PC): a BMX typed
+    # header (HDR^BSTSRPC, BSTSRPC.m:312-318), then one row per concept
+    # (:128-129): PRB_DSC ^ PRB_TRM ^ PREF_DSC ^ PREF_TRM ^ CONCID ^ DTSID ^
+    # FSN_DSC ^ FSN_TRM ^ ISA ^ ICD ^ SUBSETS ^ 10D ^ SYNONYMS ^ ISA_SYN_HDR ^
+    # MAPPED_ICD ^ PROMPT_LATERALITY ^ DEFAULT_STATUS ^ REQUIRE_EPISODICITY.
+    # ICD, SUBSETS and SYNONYMS are $C(28)-joined lists; only ICD is mapped.
+    DataMapper.define(:bsts_search) do |m|
+      m.rpc "BSTS SNOMED SEARCH"
+      m.context "BSTSRPC"
+      m.field 0, :description_id
+      m.field 1, :term
+      m.field 3, :preferred_term
+      m.field 4, :concept_id
+      m.field 5, :dts_id
+      m.field 7, :fsn
+      m.field 9, :icd
+    end
+
+    # BSTS GET CONCEPT DETAIL — DETAIL^BSTSRPC1(DATA,DTSID): a BMX typed
+    # header (HDR^BSTSRPC1, BSTSRPC1.m:252-257), then one row (:97-126):
+    # PRB_DSC ^ PRB_TRM ^ PREF_DSC ^ PREF_TRM ^ CONCID ^ DTSID ^ FSN_DSC ^
+    # FSN_TRM ^ ICD ($C(28)-joined) ^ PROMPT_LATERALITY ^ DEFAULT_STATUS ^
+    # REQUIRE_EPISODICITY ^ PROMPT_AF ^ SELECTABLE ("Y" or empty). An IEN no
+    # concept has answers the header alone.
+    DataMapper.define(:bsts_concept_detail) do |m|
+      m.rpc "BSTS GET CONCEPT DETAIL"
+      m.context "BSTSRPC"
+      m.field 1, :term
+      m.field 3, :preferred_term
+      m.field 4, :concept_id
+      m.field 5, :dts_id
+      m.field 7, :fsn
+      m.field 8, :icd
+      m.field 9, :prompt_laterality, :boolean
+      m.field 10, :default_status
+      m.field 11, :requires_episodicity, :boolean
+      m.field 12, :prompt_abnormal_finding, :boolean
+      m.field 13, :selectable
+    end
+
+    # BSTS GET CODESETS — CDSET^BSTSRPC(DATA,INPUT) (BSTSRPC.m:372-437): a
+    # BMX typed header (T00010CODE^T04096CODESET_NAME), then CODE ^ NAME per
+    # code set. INPUT "1" asks for the local listing.
+    DataMapper.define(:bsts_code_sets) do |m|
+      m.rpc "BSTS GET CODESETS"
+      m.context "BSTSRPC"
+      m.field 0, :id
+      m.field 1, :name
+    end
+
+    # BSTS SEARCH TYPE AHEAD — TAHEAD^BSTSRPC1(DATA,NMID,COUNT,SEARCH,SUBSETS)
+    # (BSTSRPC1.m:129-250): the words the local cache's terms hold that start
+    # with SEARCH, for a picker as the user types. A BMX typed header
+    # (T04096RESULTS), then one word per row. An empty SEARCH answers no rows
+    # and sets BMXSEC (:153), so the API refuses it before the wire.
+    DataMapper.define(:bsts_type_ahead) do |m|
+      m.rpc "BSTS SEARCH TYPE AHEAD"
+      m.context "BSTSRPC"
+      m.field 0, :word
+    end
+
+    # BSTS GET SUBSET LIST — SUBSET^BSTSRPC(DATA,INPUT) (BSTSRPC.m:320-370 on
+    # the bcer-9.0 image): NMID | LOCAL | DEBUG | IPL. The routine forces
+    # LOCAL to 1 (:339), so it reads the local cache's subsets (the "E" index
+    # of file #9002318.4, SUBSET^BSTSAPIA). A BMX typed header
+    # (T04096SUBSET^T04096DISPLAY_SUBSETS), then SUBSET ^ DISPLAY per subset;
+    # DISPLAY drops a leading "SRCH ". IPL 1 keeps only the SRCH subsets, the
+    # problem list's.
+    DataMapper.define(:bsts_subsets) do |m|
+      m.rpc "BSTS GET SUBSET LIST"
+      m.context "BSTSRPC"
+      m.field 0, :name
+      m.field 1, :display_name
+    end
+
+    # BSTS ICD9 TO SNOMED — ICD2SMD^BSTSRPC(DATA,INPUT) (BSTSRPC.m:136-304):
+    # ICD9 | SUBSETS ("~"-joined). It asks ICD2SMD^BSTSAPID with LOCAL blank,
+    # which reads as local (BSTSAPID.m:182), so the local cache answers first
+    # (ICD2SMD^BSTSAPIF); a code it maps to nothing is then asked of the DTS
+    # seam, which answers nothing on a stack with no terminology server
+    # (cloud-rpms ADR-0018). A BMX typed header
+    # (T00050CONCID^T00050DESC_ID^T00250PREF_TRM^T04096RELATIONS^T04096SUBSETS^T04096ICD9),
+    # then CONCID ^ DESC_ID ^ PREF_TRM ^ RELATIONS ^ SUBSETS ^ ICD9 per
+    # concept (:300). RELATIONS ($C(28)-joined, each $C(29)-joined) and
+    # SUBSETS ($C(28)-joined) hold spaces, and the CIA line delivers those
+    # separators as spaces, so they are not mapped. A text input ("?" first)
+    # searches instead; Terminology.from_icd9 refuses it.
+    DataMapper.define(:bsts_icd9_to_snomed) do |m|
+      m.rpc "BSTS ICD9 TO SNOMED"
+      m.context "BSTSRPC"
+      m.field 0, :concept_id
+      m.field 1, :description_id
+      m.field 2, :preferred_term
+      m.field 5, :icd
+    end
+
+    # BSTS GET USER PREFS — GET^BSTSUPRF(DATA,NMID) (BSTSUPRF.m:90-136): the
+    # signed-on user's (DUZ) search preferences for a code set, from file
+    # #9002318.7. A BMX typed header (T00100SETTINGS), then one row,
+    # FS | CNT | PC | AC: search type (F fully specified name, S synonym),
+    # records to return (25, 50, 100, 200 or ALL), show parents and children
+    # (1/0), disable autocomplete (1/0). "|||" when the user has saved none.
+    DataMapper.define(:bsts_user_prefs) do |m|
+      m.rpc "BSTS GET USER PREFS"
+      m.context "BSTSRPC"
+      m.field 0, :settings
+    end
+
+    # BSTS SET USER PREFS — SET^BSTSUPRF(DATA,NMID,INPUT) (BSTSUPRF.m:6-88):
+    # files FS | CNT | PC | AC for the signed-on user in file #9002318.7. The
+    # routine NEWs NMID before reading it (:24), so every save files under
+    # SNOMED CT (36) whatever NMID is sent. All four blank resets: the user's
+    # SNOMED CT entry is deleted (RESET, :138-171). A BMX typed header
+    # (T00001RESULT^T00100ERROR_MESSAGE), then "1^" filed or "-1^<text>"
+    # refused ("Invalid Record Count Value", "Could not file entry", ...).
+    DataMapper.define(:bsts_set_user_prefs) do |m|
+      m.rpc "BSTS SET USER PREFS"
+      m.context "BSTSRPC"
+      m.field 0, :result
+      m.field 1, :message
+    end
+
+    # BSTS LOG SELECTED CONCEPT — SELECT^BSTSRPC1(DATA,CONCID,NMID,DESCID,SUBSET)
+    # (BSTSRPC1.m:9-57): VueCentric's call after a concept is picked, which
+    # queues the pick for DTS (LOG^BSTSAPIL, ^XTMP("BSTSPROCQ","L")) when
+    # concept-selection logging is on. A BMX typed header (T00001SUCCESS),
+    # then "1". BSTS*2.0*7 switched that logging off in CENABLE^BSTSAPIL
+    # (it quits 0), so on these builds the call answers "1" and queues
+    # nothing. A blank CONCID answers nothing and sets BMXSEC (:29).
+    DataMapper.define(:bsts_log_selected) do |m|
+      m.rpc "BSTS LOG SELECTED CONCEPT"
+      m.context "BSTSRPC"
+      m.field 0, :success
+    end
     # ========================================================================
     # PHR / CCD (BEHOCCD*, BEHOCIR*)
     # ========================================================================
@@ -811,17 +972,29 @@ module RpmsRpc
       m.field 4, :type
     end
 
-    # BEHOCCD GETREF — referrals with CCD status
-    # Format per line: REFERRAL_IEN^VISIT_IEN^HAS_CCD^CCD_SENT_DATE^PROVIDER^FACILITY
+    # BEHOCCD GETREF — GETREF^BEHOCCD(RSLT,VISITS) takes the visit IENs as a
+    # list parameter (VISITS(1), VISITS(2), ...) and hands them to
+    # GETREFFV^BMCAPIS (BEHOCCD.m:82-92), which answers one row per V REFERRAL
+    # (#9000010.59) entry on each visit (BMCAPIS.m:45):
+    #   VISIT ^ RCIS_REFERRAL_IEN ^ PATIENT_IEN ^ PURPOSE ^ STATUS ^
+    #   REFERRAL_NUMBER ^ VENDOR_FAX ^ VENDOR_DIRECT_PARTICIPANT ^
+    #   VENDOR_DIRECT_EMAIL ^ VENDOR_NAME
+    # PURPOSE, STATUS, the number and the vendor's fields are external values
+    # of the RCIS REFERRAL (#90001) entry and its vendor; they are empty when
+    # the V REFERRAL names no RCIS referral (#221).
     DataMapper.define(:ccd_referral) do |m|
       m.rpc "BEHOCCD GETREF"
       m.context VUECENTRIC
-      m.field 0, :referral_ien, :integer
-      m.field 1, :visit_ien, :integer
-      m.field 2, :has_ccd, :boolean
-      m.field 3, :ccd_sent_date, :fileman_date
-      m.field 4, :provider_name
-      m.field 5, :facility
+      m.field 0, :visit_ien, :integer
+      m.field 1, :referral_ien, :integer
+      m.field 2, :patient_ien, :integer
+      m.field 3, :purpose
+      m.field 4, :status
+      m.field 5, :referral_number
+      m.field 6, :vendor_fax
+      m.field 7, :vendor_direct_participant
+      m.field 8, :vendor_direct_email
+      m.field 9, :vendor_name
     end
 
     # BGOVIMM GET — the patient's immunization history (multi-line). INP is
@@ -852,6 +1025,27 @@ module RpmsRpc
       m.field 25, :manufacturer
     end
 
+    # BGOVIMM GET with "F" — the patient's immunization forecast, the due list
+    # VueCentric's immunization component shows. GET^BGOVIMM5 calls
+    # IMMFORC^BIRPC (BGOVIMM5.m:216; BIRPC.m:119-200) and files each "^" piece
+    # of its answer as an "F" row, turning "|" into "^" (ADD, :321):
+    #   F ^ VACCINE ^ STATUS   one due vaccine: "  <name>|due" or "|past due",
+    #                          "*RB*" after it when risk based (BIRPC.m:188-196)
+    #   F ^ No immunizations due.   none due (BIRPC.m:176-178)
+    #   F ^ <text>. #<code>    the package produced no forecast: its error text
+    #                          from BI TABLE ERROR CODE (ERRCD^BIUTL2), e.g.
+    #                          #314 forecasting disabled in the site parameters
+    #                          (BIPATUP.m:49)
+    # Immunization.forecast tells the three apart.
+
+    DataMapper.define(:immunization_forecast) do |m|
+      m.rpc "BGOVIMM GET"
+      m.context VUECENTRIC
+      m.field 0, :record_type
+      m.field 1, :item
+      m.field 2, :status
+    end
+
     # BGOVIMM PROFILE — the patient's Immunization Profile, the text
     # VueCentric's immunization component shows. PROFILE^BGOVIMM2
     # (BGOVIMM2.m:129-132) is IMMPROF^BIRPC(.RET,DFN,"","") (BIRPC.m:219-276):
@@ -875,12 +1069,17 @@ module RpmsRpc
       m.field 1, :reconciled, :integer
     end
 
-    # BEHOCCD PHR — PHR enrollment/access check
+    # BEHOCCD PHR — PHR^BEHOCCD(RET,DFN) (BEHOCCD.m:4-10) answers one line:
+    # "0" when the patient has no PHR ACCESS DATE (#9000001.8801) entry,
+    # otherwise ACCESS ^ DATE for the latest entry. ACCESS is its field .02,
+    # 1 YES or 0 NO, read from the "ACT" index ^AUPNPAT(DFN,88,"ACT",DATE,
+    # ACCESS); DATE is the entry's date (its IEN, DINUM) as MM/DD/YYYY
+    # (FMTDATE^BGOUTL). There is no message line (#221).
     DataMapper.define(:phr_access) do |m|
       m.rpc "BEHOCCD PHR"
       m.context VUECENTRIC
       m.field 0, :has_access, :boolean
-      m.field 1, :message
+      m.field 1, :answered_on
     end
 
     # ========================================================================
@@ -984,6 +1183,24 @@ module RpmsRpc
       m.scalar :result
     end
 
+    # BGOPROB2 DUPCHK — DUPCHK^BGOPROB2(RET,INP) (BGOPROB2.m:92), the check
+    # VueCentric's problem entry runs before it adds a concept. One param:
+    #   DFN ^ SNOMED CT ^ laterality attribute|qualifier ^ problem IEN
+    # (the routine's own header names the pieces one place off; it reads
+    # them at :94-99). One row per problem on file, not deleted, for the
+    # concept or an equivalent lateralized one (EQUIV^BSTSAPI; the APCT and
+    # ASLT cross-references), or one row with IEN 0, the concept as a new
+    # entry (:117-129, SETDATA :226):
+    #   IEN ^ SNOMED CT ^ laterality ^ description ID ^ narrative ^ exact ^
+    #   laterality text ^ ICD codes (;-joined) ^ status ^ default status ^
+    #   prompts laterality (Y) ^ lateralized (1/0)
+    # Read line by line by Problem.duplicate_check.
+    DataMapper.define(:problem_duplicate_check) do |m|
+      m.rpc "BGOPROB2 DUPCHK"
+      m.context VUECENTRIC
+      m.field 0, :ien
+    end
+
     # ========================================================================
     # INTEGRATED PROBLEM LIST READS (BGOPROB GET, BGOPROB1 GETONE / EDPROB)
     # ========================================================================
@@ -1073,6 +1290,17 @@ module RpmsRpc
     #   First/Revisit[4]^Injury Dt[5]^Onset Date[6]
     DataMapper.define(:pov_set) do |m|
       m.rpc "BGOVPOV SET"
+      m.context VUECENTRIC
+      m.scalar :result
+    end
+
+    # BGOVPOV DEL — DEL^BGOVPOV(RET,VPOV,PROB) (BGOVPOV.m:196-205). With
+    # PROB, the visit is first taken off that problem's visit multiple
+    # (#9000011.14); then VFDEL^BGOUTL2 checks the visit (CHKVISIT^BGOUTL)
+    # and deletes the V POV (BGOUTL2.m:208-219). "" on success, else
+    # -CODE^text.
+    DataMapper.define(:pov_remove) do |m|
+      m.rpc "BGOVPOV DEL"
       m.context VUECENTRIC
       m.scalar :result
     end
@@ -2111,6 +2339,21 @@ module RpmsRpc
     DataMapper.define(:orwu_dt) do |m|
       m.rpc "ORWU DT"
       m.scalar :fileman_datetime
+    end
+    # The immunization component's registry reads (BGOVIMM;
+    # RpmsRpc::Immunization, immunization_registry.rb). The build lists them in
+    # CIAV VUECENTRIC only, so each binds it (ADR 0011). Each answers lines.
+    {
+      immunization_contraindications: "BGOVIMM GETCONT",   # GETCONT^BGOVIMM2: ien^name, active #9002084.81 only
+      immunization_state_forecaster_on: "BGOVIMM5 FOREON", # FOREON^BGOVIMM5: 1 unless BGO IMM REGISTRY ON turns it off
+      immunization_state_forecast_run: "BGOVIMM5 DTERUN",  # DTERUN^BGOVIMM5: external date, or "No state data found"
+      immunization_duplicates_allowed: "BGOVIMM6 DUPALLOW", # DUPALLOW^BGOVIMM6: $D(^BISDV(IMM,0))=1
+      immunization_registry_case: "BGOVIMM GETCASE"        # GETCASE^BGOVIMM2: GETS^DIQ of #9002084, or -1083^text
+    }.each do |name, rpc|
+      DataMapper.define(name) do |m|
+        m.rpc rpc
+        m.context VUECENTRIC
+      end
     end
   end
 end

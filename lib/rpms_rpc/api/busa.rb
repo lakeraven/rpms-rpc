@@ -20,7 +20,10 @@ module RpmsRpc
     # RPC^BUSARPC. Option: BUSARPC. One parameter, CAT|ACTION|CALL|DESC|DETAIL
     # (BUSARPC.m:363-367). A piece that itself contains "|" is refused
     # before the call: the routine would split it into the next piece.
-    # Returns { success:, message: } or nil when RPMS did not answer.
+    # Returns { success:, message: } or nil when RPMS did not answer. An entry
+    # the wire cannot frame (XWB 999 bytes, BMX 512) is refused before the call
+    # is sent: { success: false, message: } naming the limit, never the text
+    # (#480).
     def log_security_audit(category:, action:, call:, description:, detail:)
       pieces = [ category, action, call, description, detail ].map(&:to_s)
       if pieces.any? { |piece| piece.include?(PIPE) }
@@ -29,6 +32,8 @@ module RpmsRpc
 
       raw = in_context { call_array(RpmsRpc.client, LOG_RPC, pieces.join(PIPE)) }
       parse_log_reply(raw)
+    rescue RpmsRpc::Client::FrameTooLongError => e
+      { success: false, message: e.message }
     end
     shape :log_security_audit, resource: "busa", verb: "POST", path: "/busa/log-security-audit"
 

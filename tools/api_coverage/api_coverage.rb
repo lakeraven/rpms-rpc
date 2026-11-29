@@ -492,8 +492,8 @@ module ApiCoverage
   CONTRACT = "rpms-rpc-contract.v1"
 
   # Where the replies a parser is tested against live: captures replayed through the real reply
-  # parser, and wire captures gated against a mapping. Repo paths; neither ships in the gem.
-  REPLY_DIRS = %w[test/fixtures/captured_replies test/fixtures/wire_captures].freeze
+  # parser. A repo path; it does not ship in the gem.
+  REPLY_DIRS = %w[test/fixtures/captured_replies].freeze
 
   # The release's RPC list and contract, in lib/rpms_rpc/required_rpcs.json. `rake rpc:required_rpcs`
   # writes it; test/api_coverage/required_rpcs_test.rb fails when it is stale.

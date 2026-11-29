@@ -6,7 +6,6 @@ require "rpms_rpc/cia_client"
 require "rpms_rpc/xwb_client"
 require "rpms_rpc/bmx_client"
 require "rpms_rpc/session_pool"
-require "rpms_rpc/wire_capture"
 require "rpms_rpc/conformance"
 require "rpms_rpc/conformance/release_inventory"
 

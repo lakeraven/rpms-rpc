@@ -15,12 +15,15 @@ module RpmsRpc
 
     # ORWPT SELECT — core patient demographics
     # Format: NAME^SEX^DOB^SSN^LOCIEN^LOCNM^RMBD^CWAD^SENSITIVE^ADMITTED^CONV^SC^SC%^ICN^AGE^TS
+    # SENSITIVE (piece 9) is 1 for a record DG SECURITY LOG (#38.1) marks
+    # sensitive, else 0 (rpms-rpc#946).
     DataMapper.define(:patient_select) do |m|
       m.rpc "ORWPT SELECT"
       m.field 0,  :name
       m.field 1,  :sex
       m.field 2,  :dob,       :fileman_date
       m.field 3,  :ssn
+      m.field 8,  :sensitive, :boolean
       m.field 14, :age,       :integer
     end
 
@@ -32,8 +35,8 @@ module RpmsRpc
     # The prior declaration read piece 4 as :race_code and piece 6 as
     # :site_ien — the captured "N" at piece 4 is the veteran flag, and
     # piece 6 is empty for an outpatient; neither value was ever what it
-    # claimed (#191, caught by the wire-contract gate against
-    # test/fixtures/wire_captures/orwpt-id-info.yml).
+    # claimed (#191, caught by the wire-contract gate against a live capture;
+    # proven live now by test/live/patient_live_test.rb).
     # Despite the "ID INFO" name, this RPC does NOT return address,
     # city, state, zip, phone, tribal enrollment, service area, or
     # coverage — those fields were hallucinated in the prior mapping and
@@ -75,10 +78,13 @@ module RpmsRpc
     end
 
     # ORWPT APPTLST — patient appointments (multi-line)
-    # Format: APPTTIME^LOCIEN^LOCNAME^EXTSTATUS
+    # Format: APPTTIME^LOCIEN^LOCNAME^EXTSTATUS (APPTLST^ORWPT: ORWPT.m:151-162).
+    # APPTTIME is the appointment's FileMan date and time (piece 1 of
+    # ^UTILITY("VASD",$J,n,"I")), so it maps to a Time; read as a date it
+    # lost the hour (#221).
     DataMapper.define(:patient_appointments) do |m|
       m.rpc "ORWPT APPTLST"
-      m.field 0, :datetime,     :fileman_date
+      m.field 0, :datetime,     :fileman_datetime
       m.field 1, :location_ien, :integer
       m.field 2, :location
       m.field 3, :status
@@ -1560,6 +1566,24 @@ module RpmsRpc
       m.field 1, :name
       m.field 2, :category
       m.field 3, :category_ien, :integer
+    end
+    # The ADT patient-selection RPCs a VueCentric session sends (DGWPT,
+    # DGWPT1, DPTLK6; RpmsRpc::DgPatientSelect). The build lists them in CIAV
+    # VUECENTRIC only, so each binds it (ADR 0011). Each answers a single
+    # value or a short list, read as lines.
+    {
+      dgwpt_died_on: "DGWPT DIEDON",                    # DIEDON^DGWPT: +^DPT(DFN,.35)
+      dgwpt_sensitive_check: "DGWPT SELCHK",            # SELCHK^DGWPT: $$EN1^DGQPT2
+      dgwpt_select: "DGWPT SELECT",                     # SELECT^DGWPT: the banner pieces; sets ^DISV
+      dgwpt_last_selected: "DGWPT TOP",                 # TOP^DGWPT: ^DISV(DUZ,"^DPT(")
+      dgwpt_clinic_ranges: "DGWPT CLINRNG",             # CLINRNG^DGWPT: six fixed ranges
+      dgwpt_primary_care: "DGWPT1 PRCARE",              # PRCARE^DGWPT1: team^provider^attending
+      dg_means_test_required: "DG CHK PAT MEANS TEST REQUIRED" # GUIMT^DPTLK6
+    }.each do |name, rpc|
+      DataMapper.define(name) do |m|
+        m.rpc rpc
+        m.context "CIAV VUECENTRIC"
+      end
     end
   end
 end

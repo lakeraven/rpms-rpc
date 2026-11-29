@@ -7,7 +7,7 @@ require "rpms_rpc/conformance/release_inventory"
 # ClinicalEvent's ORWPCE reads, each with the note-patient read
 # (TIU GET ALERT INFO) the gem makes first, recorded as PROVIDER,TEST on
 # notes 3 and 5 of synthetic DFN 4 and on a location lookup for DFN 990003
-# that finds no visit (the inputs of test/fixtures/wire_captures/unmapped/orwpce-*.yml).
+# that finds no visit.
 # Read only. rpms-rpc#619.
 # ClinicalEvent asks the client which RPCs the server serves before each
 # read; CiaClient answers that with six DDR LISTER pages of #8994. Here the

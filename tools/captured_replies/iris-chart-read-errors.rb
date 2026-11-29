@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The eight pilot chart-read RPCs' error replies from an IRIS build
+# The eight chart-read RPCs' error replies from an IRIS build
 # (rpms-rpc#666): for a patient that does not exist, and for an input that
 # raises an M error inside the routine. The IRIS release's own recordings hold
 # only good-patient replies, so these come from a throwaway IRIS container
@@ -14,7 +14,7 @@
 missing = "999999999"
 too_long = "x" * 600
 CAPTURE = {
-  rpc: "ORWPT ID INFO", entry_point: "the eight chart reads of test/rpms_rpc/pilot_chart_reads_test.rb",
+  rpc: "ORWPT ID INFO", entry_point: "the eight chart reads of test/rpms_rpc/chart_reads_iris_errors_test.rb",
   signed_on_as: "MANAGER,SYSTEM (SYS123, the operator every image ships, a published pair)",
   access: "SYS123", verify: "RPMS.000",
   note: "Read-only. IRIS for Health Community 2026.2, release IRIS.DAT sha256 " \

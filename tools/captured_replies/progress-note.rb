@@ -3,8 +3,8 @@
 require "rpms_rpc/api/progress_note"
 
 # The TIU calls RpmsRpc::ProgressNote makes, on a note filed in setup as
-# PROFILE,MD on the seed patient DFN 4, title 248, visit 4 (the NoteWriteFlow
-# inputs), on a throwaway container. rpms-rpc#621.
+# PROFILE,MD on the seed patient DFN 4, title 248, visit 4, on a throwaway
+# container. rpms-rpc#621.
 NOTE_TEXT = "S: cough\nO: afebrile"
 
 def note_text_list(text) = RpmsRpc::ProgressNote.send(:text_list, text, RpmsRpc::ProgressNote::WRAP_WIDTH)

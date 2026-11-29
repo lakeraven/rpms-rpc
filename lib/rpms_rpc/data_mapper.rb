@@ -443,6 +443,12 @@ module RpmsRpc
       # Parse a single-line RPC response into a hash. Broker error rows
       # ("-N^message") and no-data sentinel rows ("^message") return nil —
       # they are not records (see DataMapper.non_data_row?).
+      #
+      # A row read from a reply that had a byte replaced (Reply.altered?)
+      # says `altered: true`, so a host refuses its text as identity
+      # (rpms-rpc#478). It reads one line of the reply and is flagged when
+      # any line was, erring toward altered. A clean row has no :altered key,
+      # so its shape is what it always was.
       def parse_one(response, extras: {})
         line = normalize_line(response)
         return nil if line.nil? || line.empty?
@@ -463,6 +469,7 @@ module RpmsRpc
         end
         result[@rcis_sections] = RcisWire.sections(rest) if @rcis_sections
         result = instance_exec(result, parts, &@after_row) if @after_row # rubocop:disable Security/Eval
+        result[:altered] = true if Reply.altered?(response)
 
         extras.each { |k, v| result[k] = v }
         result
@@ -473,22 +480,35 @@ module RpmsRpc
       # previously that crashed on String#filter_map. A broker error string
       # ("-1^message") yields no rows (never a bogus record built from the
       # error text); any other String is split into its lines.
+      #
+      # Each row read from a line a Reply (or Reply::Text) says was altered
+      # says `altered: true` (rpms-rpc#478); a row's flag is its own line's,
+      # never its neighbour's. A clean row has no :altered key, and a plain
+      # Array or String is parsed as it always was.
       def parse_many(response)
         return [] if response.nil? || response.empty?
+        return [] if response.is_a?(String) && response.start_with?("-1^")
 
-        if response.is_a?(String)
-          return [] if response.start_with?("-1^")
-
-          response = response.split(/\r?\n/)
-        end
-        response = response.flat_map { |line| rcis_records(line) } if rcis_record? && !@rcis_sections
-        response.filter_map do |line|
-          next if line.nil? || line.to_s.empty?
-          next if DataMapper.recordset_header_row?(line)
-          next if !status_reply? && DataMapper.non_data_row?(line)
-          parse_one(line)
+        lines = response.is_a?(String) ? response.split(/\r?\n/) : response
+        altered = response.is_a?(Reply) ? response.altered_lines : Reply.altered_indexes(response, lines)
+        lines.each_with_index.flat_map do |line, index|
+          rows = records(line)
+          altered.include?(index) ? rows.map { |row| row.merge(altered: true) } : rows
         end
       end
+
+      # The records one reply line holds: none for an empty, header, error or
+      # sentinel line, and one per sigil on an RCIS line (#rcis_records).
+      def records(line)
+        lines = rcis_record? && !@rcis_sections ? rcis_records(line) : [ line ]
+        lines.filter_map do |text|
+          next if text.nil? || text.to_s.empty?
+          next if DataMapper.recordset_header_row?(text)
+          next if !status_reply? && DataMapper.non_data_row?(text)
+          parse_one(text)
+        end
+      end
+      private :records
 
       # One record line per sigil. CRTMSG^BMCRPC4 files each record in its own
       # node, every one opening with "~`" (BMCRPC4.m:60), and the CIA broker
@@ -517,6 +537,8 @@ module RpmsRpc
       end
 
       # Parse a line-based response where each LINE is a different field.
+      # The result says `altered: true` when any line of the reply had a byte
+      # replaced (rpms-rpc#478), and has no such key when none did.
       def parse_lines(response, extras: {})
         return nil if response.nil? || response.empty?
 
@@ -531,27 +553,34 @@ module RpmsRpc
           raw = response[f.position]
           result[f.attribute] = raw.nil? ? nil : coerce(raw.to_s, f.type)
         end
+        result[:altered] = true if Reply.altered?(response)
 
         extras.each { |k, v| result[k] = v }
         result
       end
 
-      # Parse a scalar response (single value).
+      # Parse a scalar response (single value). A String read from an altered
+      # reply is a Reply::Text that answers altered? (rpms-rpc#478); every
+      # other value is what it always was.
       def parse_scalar(response)
         line = normalize_line(response)
         return nil if line.nil? || line.empty?
 
-        coerce(line, @scalar_type || :string)
+        value = coerce(line, @scalar_type || :string)
+        value.is_a?(String) && Reply.altered?(response) ? Reply.text(value, altered: true) : value
       end
 
-      # Parse a text blob response (join lines with newlines).
+      # Parse a text blob response (join lines with newlines). Text joined
+      # from an altered reply is a Reply::Text that answers altered?
+      # (rpms-rpc#478); a String reply is returned as it came, flag and all.
       def parse_text(response)
         return nil if response.nil?
         return nil if response.is_a?(Array) && response.empty?
         return response if response.is_a?(String) && !response.empty?
         return nil if response.is_a?(String) && response.empty?
 
-        response.join("\n")
+        text = response.join("\n")
+        Reply.altered?(response) ? Reply.text(text, altered: true) : text
       end
 
       # -- fetch_* methods: call RPC + parse in one shot -------------------------
@@ -610,22 +639,19 @@ module RpmsRpc
 
       # fetch_many for a read whose failure must not read as "nothing on
       # file": [] for an empty reply, Client::RpcError when the first row is
-      # an error row ("-N^text"), otherwise the parsed rows.
+      # an error row ("-N^text"), otherwise the parsed rows. It parses the
+      # reply itself, so a row from an altered line says so.
       def fetch_many!(*params)
-        parse_many(lines!(*params))
+        response = call(*params)
+        data_lines!(response)
+        parse_many(response)
       end
 
       # The data lines of a reply, for a read that parses them itself: []
       # for an empty reply, Client::RpcError when the first line is an error
-      # row ("-N^text"). $C(30)/$C(31) separators are stripped.
-      def lines!(*params)
-        response = call(*params)
-        lines = response.is_a?(String) ? response.split(/\r\n|\r|\n/) : Array(response)
-        lines = lines.map { |line| DataMapper.strip_recordset_separators(line.to_s) }.reject(&:empty?)
-        raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc_name} refused: #{lines.first}") if lines.first && DataMapper.error_row?(lines.first)
-
-        lines
-      end
+      # row ("-N^text"). $C(30)/$C(31) separators are stripped. They are
+      # plain Strings: a caller that matches on them asks the reply first.
+      def lines!(*params) = data_lines!(call(*params))
 
       def fetch_scalar(*params)
         response = call(*params)
@@ -683,6 +709,15 @@ module RpmsRpc
       def call(*params)
         client = RpmsRpc.client
         in_context(client) { client.call_rpc(rpc_name, *params) }
+      end
+
+      # #lines! of a reply already in hand.
+      def data_lines!(response)
+        lines = response.is_a?(String) ? response.split(/\r\n|\r|\n/) : Array(response)
+        lines = lines.map { |line| DataMapper.strip_recordset_separators(line.to_s) }.reject(&:empty?)
+        raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc_name} refused: #{lines.first}") if lines.first && DataMapper.error_row?(lines.first)
+
+        lines
       end
 
       # First DATA line of a response: recordset header rows and $C(30)/$C(31)
