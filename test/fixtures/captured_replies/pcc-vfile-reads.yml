@@ -1,0 +1,105 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb pcc-vfile-reads.rb.
+---
+rpc: BGOVPOV RECENT
+entry_point: RECENT^BGOVPOV
+release_tag: main-969143e3-ydb
+image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-29T22:09:29Z'
+note: Synthetic demo data; every flow is a read. Setup opens one ambulatory visit
+  for DFN 99902 (Encounter.create) and records a chief complaint on it (ChiefComplaint.record).
+captures:
+- name: pov_recent/1
+  rpc: BGOVPOV RECENT
+  inputs:
+  - '4'
+  context: Pov.for_patient(4)
+  raw_return: "5\010/16/2026^000012^DEMO IHS CLINIC^F43.25^Adjustment disorder w mixed
+    disturb of emotions and conduct^Adjustment disorder with mixed disturbance of
+    emotions AND conduct | ^5^7^504144^0^^^66381006^\r10/16/2026^000012^DEMO IHS CLINIC^N39.0^Urinary
+    tract infection, site not specified^Acute urinary tract infection | ^6^7^517599^0^^^431309003^\r10/05/2026^000012^DEMO
+    IHS CLINIC^N39.0^Urinary tract infection, site not specified^Acute urinary tract
+    infection | ^10^11^517599^0^^^431309003^\r10/02/2026^000012^DEMO IHS CLINIC^F43.25^Adjustment
+    disorder w mixed disturb of emotions and conduct^Adjustment disorder with mixed
+    disturbance of emotions AND conduct | ^8^9^504144^0^^^66381006^\r10/02/2026^000012^DEMO
+    IHS CLINIC^N39.0^Urinary tract infection, site not specified^Acute urinary tract
+    infection | ^9^10^517599^0^^^431309003^\r10/01/2026^000012^DEMO IHS CLINIC^N39.0^Urinary
+    tract infection, site not specified^Acute urinary tract infection | ^7^8^517599^0^^^431309003^\r09/02/2026^000012^DEMO
+    IHS CLINIC^J20.9^Acute bronchitis, unspecified^Acute bronchitis | ^4^4^509328^1^^^10509002^\r08/26/2026^000012^DEMO
+    IHS CLINIC^J20.9^Acute bronchitis, unspecified^Acute bronchitis | ^3^2^509328^1^^^10509002^\r"
+  sha256: a8e366a31f613f3c9ea5644842f47ed27f9a14bccbdf53ec976b6505842a0a0d
+- name: pov_visit/1
+  rpc: BGOVPOV GET
+  inputs:
+  - 4^^
+  context: Pov.for_visit(4)
+  raw_return: "5\04^09/02/2026^000012^DEMO IHS CLINIC^J20.9^^Acute bronchitis | ^^^^^^^^~^PRIMARY^MANAGER,SYSTEM^4^1^^Acute
+    bronchitis^ ^||^3^^Acute bronchitis, unspecified^509328^^^|\r"
+  sha256: b7d6dd4115ab4a5c43cf94e0d1a9b457dc8a0365bdf0a2dbf7f3423e833ac099
+- name: exams/1
+  rpc: BGOVEXAM GET
+  inputs:
+  - '4'
+  context: ExamComponent.for_patient(4)
+  raw_return: "5\0E^FOOT INSPECTION^09/02/2026^NORMAL/NEGATIVE^^MANAGER,SYSTEM^DEMO
+    IHS CLINIC^4^7819^28^1^4^E^1^09/02/2026\rE^DEPRESSION SCREENING^09/02/2026^NORMAL/NEGATIVE^^MANAGER,SYSTEM^DEMO
+    IHS CLINIC^4^7819^35^2^4^E^1^09/02/2026\r"
+  sha256: 052ca3865d9ce4bc173b2fa97b84d150e72b2c36222bd0a6806324ae4a048ada
+- name: education/1
+  rpc: BGOVPED GET
+  inputs:
+  - 4^
+  context: PatientEducation.for_patient(4)
+  raw_return: "5\0IMMUNIZATIONS-LITERATURE^09/02/2026^GOOD^MANAGER,SYSTEM^^1^^^^^^1^DEMO
+    IHS CLINIC^4^4^4126^7819^4^E^^^^^RECEPTIVE^No Code Selected^09/02/2026\rANEMIA-COMPLICATIONS^09/02/2026^GOOD^MANAGER,SYSTEM^Individual^5^^^^^^1^DEMO
+    IHS CLINIC^3^4^1611^7819^4^E^^^^^^No Code Selected^09/02/2026\rAcute bronchitis-EXERCISE^08/26/2026^FAIR^MANAGER,SYSTEM^Individual^5^^^^^^1^DEMO
+    IHS CLINIC^2^2^6412^7819^4^A^^^^^DISTRACTION^No Code Selected^09/03/2026\rACNE-ANATOMY
+    AND PHYSIOLOGY^08/26/2026^GOOD^MANAGER,SYSTEM^Individual^5^^^^^^1^DEMO IHS CLINIC^1^2^5998^7819^4^A^^^^^^No
+    Code Selected^09/02/2026\r"
+  sha256: 7cbb582c182fc93f6bf508cf06595d28c4ef48a96744e780110f333f2c958f12
+- name: education_problem_linked/1
+  rpc: BGOVPED2 GETPVED
+  inputs:
+  - '2'
+  context: PatientEducation.problem_linked(2)
+  raw_return: "5\03^Acute bronchitis-EXERCISE^09/03/2026^4^MANAGER,SYSTEM^2^Acute
+    bronchitis^EXERCISE^FAIR^5^DISTRACTION^\r"
+  sha256: d055e04d9cd607a436652dac694466243e51d214f983d8078e14aec51af67178
+- name: health_factors/1
+  rpc: BGOVHF GET
+  inputs:
+  - 4^^
+  context: HealthFactor.for_patient(4)
+  raw_return: "5\0ACTIVITY LEVEL^ACTIVE^08/26/2026^^^2^1^84^^1^09/02/2026^^^0\r"
+  sha256: 7e33a3848a507abc1dc3b1032ba0568cf4ff84341adb8466a694a4a005690de7
+- name: procedures/1
+  rpc: BGOVCPT GET
+  inputs:
+  - '4'
+  context: Procedure.for_patient(4)
+  raw_return: "5\009/02/2026^000012^DEMO IHS CLINIC^B9999^Parenteral Supp Not Othrws
+    C^Parenteral supp not othrws c^^Y^^^1^4^913^1^MANAGER,SYSTEM^^^1^CPT^\r10/16/2026^000012^DEMO
+    IHS CLINIC^A4206^1 cc sterile syringe&needle^1 cc sterile syringe&needle^^^^^2^7^87^1^MANAGER,SYSTEM^^^0^CPT^\r10/16/2026^000012^DEMO
+    IHS CLINIC^J1670^Tetanus immune globulin inj^Tetanus immune globulin inj^^^^^3^7^4726^1^PROFILE,MD^^^0^CPT^\r10/16/2026^000012^DEMO
+    IHS CLINIC^M1299^Flu immunize order/admin^Flu immunize order/admin^^^^^4^7^6957^1^PROFILE,MD^^^0^CPT^\r10/01/2026^000012^DEMO
+    IHS CLINIC^J1670^Tetanus immune globulin inj^Tetanus immune globulin inj^^^^^7^8^4726^1^PROFILE,MD^^^0^CPT^\r10/02/2026^000012^DEMO
+    IHS CLINIC^A4206^1 cc sterile syringe&needle^1 cc sterile syringe&needle^^^^^8^9^87^1^PROFILE,MD^^^0^CPT^\r10/05/2026^000012^DEMO
+    IHS CLINIC^J1670^Tetanus immune globulin inj^Tetanus immune globulin inj^^^^^9^11^4726^1^PROFILE,MD^^^0^CPT^\r"
+  sha256: 286d23c11b3dbf26e100d927dd57db2c8e71c3894ce67f6e0d8ea6c4ae330cf2
+- name: activity_time/1
+  rpc: BGOVTM GET
+  inputs:
+  - 4^4
+  context: Encounter.activity_time(4, 4)
+  raw_return: "5\01^30^30"
+  sha256: 2d96db722b7b8aa6652d5ced7f53482c533cff366e7f282be22255e27ad60a36
+- name: chief_complaint/1
+  rpc: BGOCC GET
+  inputs:
+  - '122'
+  context: ChiefComplaint.for_visit(<the visit setup opened>)
+  raw_return: "5\02^206~PROFILE,MD^1\r1.) Patient complains of ;Cough for 3 days\r"
+  sha256: 9a71ca462e816eb59b61307e3541035358a2865350226e217b0676aad9afd540
