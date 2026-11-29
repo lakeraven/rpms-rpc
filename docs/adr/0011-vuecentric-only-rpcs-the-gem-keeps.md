@@ -1,7 +1,7 @@
 # ADR 0011: The VueCentric-only RPCs the gem keeps
 
-**Status:** Proposed
-**Date:** 2026-11-11
+**Status:** Accepted
+**Date:** 2026-11-29 (accepted by the maintainer; proposed 2026-11-11)
 **Relates to:** rpms-rpc#528, #527 (problem list), #524 (psych CPT), #645 (the encounter write), [docs/vuecentric-exit.md](../vuecentric-exit.md)
 
 ## Context
