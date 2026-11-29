@@ -19,7 +19,7 @@ class ChartComponentReadsLiveTest < LiveSpec::Test
 
   runs_as :provider
 
-  VITALS_DFN = 2 # the demo patient with vitals and a PENICILLIN allergy
+  VITALS_DFN = 99_902 # DEMO,PATIENT TWO, the demo patient with vitals and a PENICILLIN allergy
   NOTES_DFN = 4 # DEMO,PATIENT ONE: notes, a CLINICAL WARNING, a BEE POLLEN allergy, problems
   VITALS_VISIT = 1 # VITALS_DFN's seeded visit, with the vitals and two procedures
 

@@ -12,8 +12,8 @@ require "rpms_rpc/api/ddr_fileman"
 # patient_test, patient_brief_header_test and patient_contact_test.
 #
 # Expected values are the demo seed of the pinned build, read off the wire on
-# the 0930 build: MOUSE,MICKEY M is DFN 3 (the stock demo patient, also cited
-# in mappings/stock_vista.rb from staging), DEMO,PATIENT ONE is DFN 4, and the
+# the 0930 build and moved off the FOIA test patients when openrpms#1221 deleted
+# them: DEMO,PATIENT ONE is DFN 4, DEMO,PATIENT TWO is DFN 99902, and the
 # synthetic seed patients are DFNs 9900xx. When the seed changes, a spec fails
 # and names what it expected; it never skips.
 #
@@ -21,7 +21,7 @@ require "rpms_rpc/api/ddr_fileman"
 # and for the operator alike. These specs read only; they file nothing.
 class PatientLiveTest < LiveSpec::Test
   runs_as :provider
-  MICKEY = { dfn: 3, name: "MOUSE,MICKEY M", sex: "M", dob: Date.new(1910, 2, 14), ssn: "000009999" }.freeze
+  DEMO_TWO = { dfn: 99_902, name: "DEMO,PATIENT TWO", sex: "M", dob: Date.new(1985, 5, 5), ssn: "666050505" }.freeze
   DEMO_ONE = { dfn: 4, name: "DEMO,PATIENT ONE", sex: "F", dob: Date.new(2001, 1, 1), mrn: "99901", sensitive: false }.freeze
   SEED_DFNS = (990_000..990_099)
   PATIENT_FILE = "2"
@@ -32,7 +32,7 @@ class PatientLiveTest < LiveSpec::Test
   def test_search_lists_the_demo_seed_with_each_patients_own_dfn
     rows = RpmsRpc::Patient.search("DEMO")
 
-    assert_includes rows.map { |r| r.slice(:dfn, :name) }, MICKEY.slice(:dfn, :name)
+    assert_includes rows.map { |r| r.slice(:dfn, :name) }, DEMO_TWO.slice(:dfn, :name)
     assert_includes rows.map { |r| r.slice(:dfn, :name) }, DEMO_ONE.slice(:dfn, :name)
     seed = rows.count { |r| SEED_DFNS.cover?(r[:dfn]) }
     assert_operator seed, :>=, 20, "expected the 9900xx seed patients from DEMO on; got #{seed}: is this the pinned build?"
@@ -41,13 +41,13 @@ class PatientLiveTest < LiveSpec::Test
   # ORWPT LIST ALL is a page of the B index from the text on, not a filter
   # (#352): every name collates at or after the text, in index order.
   def test_search_is_a_page_of_names_in_index_order_from_the_text_on
-    rows = RpmsRpc::Patient.search("MOUSE")
+    rows = RpmsRpc::Patient.search("DEMO,PATIENT T")
     names = rows.map { |r| r[:name] }
 
-    assert_equal MICKEY[:name], names.first
+    assert_equal DEMO_TWO[:name], names.first
     assert_equal names.sort, names, "rows are not in B-index order"
-    names.each { |n| assert_operator n, :>=, "MOUSE", "#{n} sorts before the text" }
-    assert(names.any? { |n| !n.start_with?("MOUSE") }, "a page from MOUSE on runs past the MOUSE names")
+    names.each { |n| assert_operator n, :>=, "DEMO,PATIENT T", "#{n} sorts before the text" }
+    assert(names.any? { |n| !n.start_with?("DEMO,PATIENT T") }, "a page from DEMO,PATIENT T on runs past the names that begin with it")
   end
 
   def test_search_past_the_last_name_is_empty
@@ -58,10 +58,10 @@ class PatientLiveTest < LiveSpec::Test
   # sent as-is was the one name the page left out (#352). search starts the
   # page just before the text, and the patient heads it.
   def test_search_by_the_exact_name_finds_that_patient
-    rows = RpmsRpc::Patient.search(MICKEY[:name])
+    rows = RpmsRpc::Patient.search(DEMO_TWO[:name])
 
-    refute_empty rows, "the page from #{MICKEY[:name]} on is empty"
-    assert_equal MICKEY.slice(:dfn, :name), rows.first
+    refute_empty rows, "the page from #{DEMO_TWO[:name]} on is empty"
+    assert_equal DEMO_TWO.slice(:dfn, :name), rows.first
   end
 
   # Every row on the wire is DFN^NAME^^^^NAME: the RPC sends no sex and no
@@ -83,11 +83,11 @@ class PatientLiveTest < LiveSpec::Test
   # -- find (ORWPT SELECT merged with ORWPT ID INFO) --------------------------
 
   def test_find_returns_the_patients_demographics
-    found = RpmsRpc::Patient.find(MICKEY[:dfn])
+    found = RpmsRpc::Patient.find(DEMO_TWO[:dfn])
 
-    refute_nil found, "ORWPT SELECT found no patient #{MICKEY[:dfn]}"
-    MICKEY.each { |k, v| assert_equal v, found[k], k.to_s }
-    assert_equal RpmsRpc::Patient.send(:age_from, MICKEY[:dob]), found[:age], "the age ORWPT SELECT computed"
+    refute_nil found, "ORWPT SELECT found no patient #{DEMO_TWO[:dfn]}"
+    DEMO_TWO.each { |k, v| assert_equal v, found[k], k.to_s }
+    assert_equal RpmsRpc::Patient.send(:age_from, DEMO_TWO[:dob]), found[:age], "the age ORWPT SELECT computed"
   end
 
   # The two RPCs find merges map the same patient independently: SELECT
@@ -116,14 +116,14 @@ class PatientLiveTest < LiveSpec::Test
   end
 
   # IDINFO^ORWPT (ORWPT.m:6-11) answers PID^DOB^SEX^VET^SC%^WARD^RM-BED^NAME
-  # (#191). MOUSE,MICKEY M's reply is "000009999^2100214^M^N^^^^MOUSE,MICKEY M":
+  # (#191). DEMO,PATIENT TWO's reply is "666050505^2850505^M^N^^^^DEMO,PATIENT TWO":
   # piece 4 is the VETERAN flag, not a race code, and pieces 5-7 are empty for
   # an outpatient, so nothing on this wire is a site IEN.
   def test_find_merges_the_veteran_flag_from_id_info
-    found = RpmsRpc::Patient.find(MICKEY[:dfn])
+    found = RpmsRpc::Patient.find(DEMO_TWO[:dfn])
 
     assert_equal "N", found[:veteran], "piece 4 of ORWPT ID INFO is the VETERAN flag"
-    %i[sc_percent ward_location room_bed].each { |k| assert_nil found[k], "#{k}: MOUSE,MICKEY M is an outpatient" }
+    %i[sc_percent ward_location room_bed].each { |k| assert_nil found[k], "#{k}: DEMO,PATIENT TWO is an outpatient" }
     refute found.key?(:race_code), "ORWPT ID INFO carries no race code"
     refute found.key?(:site_ien), "ORWPT ID INFO carries no site IEN"
   end
@@ -146,21 +146,21 @@ class PatientLiveTest < LiveSpec::Test
   # -- find_by_ssn (ORWPT FULLSSN) --------------------------------------------
 
   def test_find_by_ssn_finds_the_patient_with_that_ssn
-    found = RpmsRpc::Patient.find_by_ssn(MICKEY[:ssn])
+    found = RpmsRpc::Patient.find_by_ssn(DEMO_TWO[:ssn])
 
-    refute_nil found, "ORWPT FULLSSN found nobody for MOUSE,MICKEY M's SSN"
-    assert_equal MICKEY.slice(:dfn, :name, :dob, :ssn), found
+    refute_nil found, "ORWPT FULLSSN found nobody for DEMO,PATIENT TWO's SSN"
+    assert_equal DEMO_TWO.slice(:dfn, :name, :dob, :ssn), found
   end
 
-  # ORWPT FULLSSN finds nobody for "000-00-9999" sent as given (#352):
+  # ORWPT FULLSSN finds nobody for "666-05-0505" sent as given (#352):
   # find_by_ssn strips the punctuation, so the dashed form finds the patient.
   def test_find_by_ssn_finds_the_patient_for_a_dashed_ssn
-    dashed = MICKEY[:ssn].sub(/\A(\d{3})(\d{2})(\d{4})\z/, '\1-\2-\3')
-    assert_equal "000-00-9999", dashed
+    dashed = DEMO_TWO[:ssn].sub(/\A(\d{3})(\d{2})(\d{4})\z/, '\1-\2-\3')
+    assert_equal "666-05-0505", dashed
 
     sent_as_given = Array(client.call_rpc_lines("ORWPT FULLSSN", dashed)).reject(&:empty?)
     assert_empty sent_as_given, "this build matches a dashed SSN itself"
-    assert_equal MICKEY.slice(:dfn, :name, :dob, :ssn), RpmsRpc::Patient.find_by_ssn(dashed)
+    assert_equal DEMO_TWO.slice(:dfn, :name, :dob, :ssn), RpmsRpc::Patient.find_by_ssn(dashed)
   end
 
   # Every seed patient's SSN, read off ORWPT SELECT, finds that patient.
@@ -232,16 +232,18 @@ class PatientLiveTest < LiveSpec::Test
 
   # -- contact (DDR GETS ENTRY DATA, #2 .131/.132/.134, #9000001 1801/1802) ---
 
-  # MOUSE,MICKEY M carries an OTHER PHONE (#9000001 1801) in the FOIA
-  # IHS Patient globals (9000001+PATIENT.zwr); DEMO,PATIENT ONE has none.
+  # DEMO,PATIENT ONE has a home and a work phone; DEMO,PATIENT TWO has no
+  # telecom at all. No patient on the demo build carries a cellular phone, an
+  # OTHER PHONE (#9000001 1801) or an email since openrpms#1221 deleted
+  # MOUSE,MICKEY M, who carried the OTHER PHONE, so those pieces read empty here.
   def test_contact_reads_the_patients_telecom
     assert_equal(
       { dfn: 4, phone_home: "907-901-0101", phone_work: "907-910-1010", phone_cell: nil, phone_other: nil, email: nil },
       RpmsRpc::Patient.contact(DEMO_ONE[:dfn])
     )
     assert_equal(
-      { dfn: 3, phone_home: "555-555-5555", phone_work: "555-555-5566", phone_cell: nil, phone_other: "555-222-1234", email: nil },
-      RpmsRpc::Patient.contact(MICKEY[:dfn])
+      { dfn: 99_902, phone_home: nil, phone_work: nil, phone_cell: nil, phone_other: nil, email: nil },
+      RpmsRpc::Patient.contact(DEMO_TWO[:dfn])
     )
   end
 
@@ -251,9 +253,9 @@ class PatientLiveTest < LiveSpec::Test
 
   private
 
-  # The patients listed from DEMO on, MOUSE,MICKEY M and the 9900xx seed.
+  # The patients listed from DEMO on: DEMO,PATIENT TWO and the 9900xx seed.
   def demo_patients
-    rows = RpmsRpc::Patient.search("DEMO").select { |r| r[:dfn] == MICKEY[:dfn] || SEED_DFNS.cover?(r[:dfn]) }
+    rows = RpmsRpc::Patient.search("DEMO").select { |r| r[:dfn] == DEMO_TWO[:dfn] || SEED_DFNS.cover?(r[:dfn]) }
     assert_operator rows.size, :>=, 20, "too few seed patients from DEMO on: is this the pinned build?"
     rows
   end

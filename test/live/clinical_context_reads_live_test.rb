@@ -14,7 +14,7 @@ require "rpms_rpc/api/order"
 # parameter. Read only.
 class ClinicalContextReadsLiveTest < LiveSpec::Test
   runs_as :provider
-  ALLERGY_DFN = 2 # the demo patient whose PENICILLIN entry awaits verification on the pinned build
+  ALLERGY_DFN = 99_902 # DEMO,PATIENT TWO, the demo patient whose PENICILLIN entry awaits verification on the pinned build
 
   def test_the_sign_list_names_entries_of_the_patient_with_their_reactant
     listed = RpmsRpc::Allergy.awaiting_signature(ALLERGY_DFN)
@@ -43,7 +43,7 @@ class ClinicalContextReadsLiveTest < LiveSpec::Test
     assert(primaries.all? { |p| p[:primary] }, "primary_only keeps the primary provider: #{primaries.inspect}")
     assert_equal providers.select { |p| p[:primary] }, primaries
 
-    assert_empty RpmsRpc::Encounter.providers(dfn == 2 ? 4 : 2, visit), "a visit of another patient answers nothing"
+    assert_empty RpmsRpc::Encounter.providers(dfn == 4 ? 99_902 : 4, visit), "a visit of another patient answers nothing"
   end
 
   def test_display_group_ien_reads_the_b_index

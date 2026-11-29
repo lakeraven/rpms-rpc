@@ -6,7 +6,7 @@ require "rpms_rpc/api/allergy"
 
 # VueCentric's Cover Sheet components and the detail each opens, for a
 # patient with problems, a prescription, an allergy, a consult, a lab order,
-# reminders and vitals (DFN 2 on the demo build): allergies (BEHOARCV LIST,
+# reminders and vitals (DEMO,PATIENT TWO, DFN 99902, on the demo build): allergies (BEHOARCV LIST,
 # DETAIL; BEHOCACV DETAIL; BEHOART LOAD), medications (BEHORXCV LIST, DETAIL),
 # reminders (BEHORMCV LIST, DETAIL), consults (BEHOCNCV LIST, DETAIL), a lab
 # order's results (BEHOLRCV DETAIL), a problem (BEHOPLCV DETAIL), a visit
@@ -21,7 +21,7 @@ class CoverSheetComponentReadsLiveTest < LiveSpec::Test
   runs_as :provider
   proves "S-SGN-03.1"
 
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   NO_PATIENT = 999_999_999
 
   # LIST^BEHOARCV (BEHOARCV.m:5-): IEN^AGENT^^SIGNS^...^SEVERITY... per

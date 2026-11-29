@@ -12,7 +12,7 @@ class SchedulingCheckinVisitLiveTest < LiveSpec::Test
   runs_as :scheduler
   writes!
 
-  PATIENT = 3
+  PATIENT = 4 # DEMO,PATIENT ONE
   CLINIC_NAME = "DEMO IHS CLINIC"
   CHART_REVIEW_NAME = "CHART REVIEW"
   RESOURCE_NAME = "LIVE SPEC CHECKIN VISIT"

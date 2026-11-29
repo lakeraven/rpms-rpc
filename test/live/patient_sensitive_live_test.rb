@@ -9,12 +9,12 @@ require "rpms_rpc/api/patient"
 # host runs the stock flow (DgSensitive.check_access: DG SENSITIVE RECORD
 # ACCESS, its warning and its DG SECURITY LOG entry) before it shows one.
 # TANGO,MARLOWE is a sensitive record on the demo build since
-# bcer-9.0-20261124-60d39b6-ydb; MOUSE,MICKEY M is not. Reads only.
+# bcer-9.0-20261124-60d39b6-ydb; DEMO,PATIENT TWO is not. Reads only.
 class PatientSensitiveLiveTest < LiveSpec::Test
   runs_as :provider
 
   SENSITIVE = 990_020 # TANGO,MARLOWE
-  PLAIN = 3 # MOUSE,MICKEY M
+  PLAIN = 99_902 # DEMO,PATIENT TWO
 
   def test_a_sensitive_record_is_flagged_and_masked_only_where_the_rpc_masks_it
     found = RpmsRpc::Patient.find(SENSITIVE)

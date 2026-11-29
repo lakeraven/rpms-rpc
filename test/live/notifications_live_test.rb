@@ -31,7 +31,7 @@ class NotificationsLiveTest < LiveSpec::Test
   writes!
 
   SEND_RPC = "XQAL GUI ALERTS"
-  DFN = 3 # MOUSE,MICKEY M, a demo patient of the image
+  DFN = 99_902 # DEMO,PATIENT TWO, a demo patient of the image
   OTHER_DFN = 4
   def other_pair = pair_of(:scheduler)
   def third_pair = pair_of(:front_desk_clerk)
@@ -100,7 +100,7 @@ class NotificationsLiveTest < LiveSpec::Test
     assert_match(/\ABEHOXQ,LIVESPEC;#{client.duz};\d{7}\.\d+\z/, alert[:alert_id], "Kernel appends the sender and the time")
     assert_equal message, alert[:message]
     assert_equal DFN, alert[:patient_dfn]
-    assert_equal "MOUSE,MICKEY M", alert[:patient_name]
+    assert_equal "DEMO,PATIENT TWO", alert[:patient_name]
     assert_equal name_of(client), alert[:sender]
     assert_equal :high, alert[:priority]
     assert_equal false, alert[:info_only]

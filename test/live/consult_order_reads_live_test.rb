@@ -18,7 +18,7 @@ class ConsultOrderReadsLiveTest < LiveSpec::Test
 
   runs_as :provider
 
-  DFN = 2 # the demo patient with a seeded CARDIOLOGY consult
+  DFN = 99_902 # DEMO,PATIENT TWO, the demo patient with a seeded CARDIOLOGY consult
   TELEHEALTH = 3 # CARE COORDINATION HOME TELEHEALTH on #123.5, with a default reason
   NO_CONSULT = 999_999_999
 

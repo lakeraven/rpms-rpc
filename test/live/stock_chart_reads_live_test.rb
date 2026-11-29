@@ -5,7 +5,7 @@ require_relative "wire_reads"
 
 # Stock CPRS chart reads the VueCentric client's binaries name, registered in
 # CIAV VUECENTRIC, for a patient with an allergy, a prescription, a consult,
-# reminders and an appointment (DFN 2 on the demo build): an order's detail
+# reminders and an appointment (DEMO,PATIENT TWO, DFN 99902, on the demo build): an order's detail
 # (ORQOR DETAIL), allergies (ORQQAL DETAIL, ORQQAL LIST REPORT), postings
 # (ORQQPP LIST), consults (ORQQCN STATUS, URGENCIES, SVCLIST, GET SERVICE
 # IEN, GET ORDER NUMBER, FIND CONSULT), reminders (ORQQPXRM REMINDER
@@ -19,10 +19,10 @@ class StockChartReadsLiveTest < LiveSpec::Test
 
   runs_as :provider
 
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   NOTES_DFN = 4 # DEMO,PATIENT ONE, with a CLINICAL WARNING posting
-  ORDER = 4 # DFN 2's seeded prescription
-  CONSULT = 1 # DFN 2's seeded CARDIOLOGY consult
+  ORDER = 4 # DEMO,PATIENT TWO's seeded prescription
+  CONSULT = 1 # DEMO,PATIENT TWO's seeded CARDIOLOGY consult
   DEPRESSION_SCREEN = 123
 
   # DETAIL^ORWOR: the order's text, its activity and its current data.

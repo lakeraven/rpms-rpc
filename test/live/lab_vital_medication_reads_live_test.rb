@@ -14,14 +14,14 @@ require "bigdecimal"
 # V MEASUREMENT (#9000010.01), LAB DATA (#63), ORDER (#100), PRESCRIPTION
 # (#52) and PHARMACY PATIENT (#55). Read only.
 #
-# The pinned demo build has vitals for DFN 2 and no lab data, lab order or
+# The pinned demo build has vitals for DFN 99902 and no lab data, lab order or
 # medication for anyone, so the lab and medication reads prove the empty
 # answer against the empty file; a build that files them is checked entry
 # by entry (Lab.results against #63.04; on a container seeded as
 # tools/captured_replies/lab-results.rb seeds one, that branch runs).
 class LabVitalMedicationReadsLiveTest < LiveSpec::Test
   runs_as :provider
-  DFN = 2 # the demo patient with vitals on the pinned build
+  DFN = 99_902 # DEMO,PATIENT TWO, the demo patient with vitals on the pinned build
 
   def test_latest_vitals_read_back_against_v_measurement
     latest = RpmsRpc::Vital.latest_by_type(DFN)

@@ -28,14 +28,15 @@ class RoleRefusalLiveTest < LiveSpec::Test
   # and iCare's insurance read (BQI PATIENT INSURANCE, in BQIRPC only).
   # A release older than a row's grant fails here, naming the option.
   PROFILE_MD = 206 # the provider's account, a user every build seeds
+  DEMO_TWO = 99_902 # DEMO,PATIENT TWO, a demo patient with Medicaid coverage
 
   READS = {
     "AGGRPC" => -> { RpmsRpc::Agg.validate_field(params: { "AGGPTDOB" => "01/01/1950", "DFN" => "" }) },
     "BSDXRPC" => -> { RpmsRpc::Scheduling.hospital_locations },
-    "BMCRPC" => -> { RpmsRpc::Referral.for_patient(2) },
+    "BMCRPC" => -> { RpmsRpc::Referral.for_patient(DEMO_TWO) },
     "AMHGRPC" => -> { RpmsRpc::BehavioralHealth::Reference.clinics },
     "OR CPRS GUI CHART" => -> { RpmsRpc::Practitioner.roles(PROFILE_MD) },
-    "BQIRPC" => -> { RpmsRpc::Coverage.for_patient(2) }
+    "BQIRPC" => -> { RpmsRpc::Coverage.for_patient(DEMO_TWO) }
   }.freeze
 
   READS.each do |option, read|

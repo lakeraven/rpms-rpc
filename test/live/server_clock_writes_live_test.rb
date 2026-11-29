@@ -29,7 +29,7 @@ class ServerClockWritesLiveTest < LiveSpec::Test
   writes!
 
   REG_DFN = 990_021   # a synthetic seed patient no other live spec writes to
-  VITAL_DFN = 2
+  VITAL_DFN = 99_902 # DEMO,PATIENT TWO
   LOCATION_IEN = 6
   QUARTER_HOUR = 15 * 60
 

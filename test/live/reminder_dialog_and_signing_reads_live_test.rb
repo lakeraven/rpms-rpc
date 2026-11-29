@@ -19,13 +19,13 @@ class ReminderDialogAndSigningReadsLiveTest < LiveSpec::Test
 
   runs_as :provider
 
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   CLINIC = 3 # DEMO IHS CLINIC
   SCREENING_BUNDLE = 747 # IHS-SCREENING BUNDLE 2015, a reminder dialog (#801.41)
   DEPRESSION_SCREEN = 123 # the cover sheet's Depression Screen reminder (#811.9)
   BLOOD_PRESSURE_ELEMENT = 57 # MT BLOOD PRESSURE, a dialog element of the bundle
   ASPIRIN = 1521
-  ORDER = 4 # DFN 2's seeded prescription
+  ORDER = 4 # DEMO,PATIENT TWO's seeded prescription
 
   # DIALOG^PXRMRPCD (PXRMRPCD.m:54-): the dialog's elements, 1^IEN^SEQUENCE^
   # TYPE^... with their text rows 2^IEN^SEQUENCE^TEXT; each element is a

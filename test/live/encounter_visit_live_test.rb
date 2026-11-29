@@ -6,7 +6,7 @@ require "rpms_rpc/api/ddr_fileman"
 require "rpms_rpc/fileman_date_parser"
 require_relative "seed_clinic"
 
-# Visit open/create over BEHOENCX on seed patient DFN 2, visit IEN 1 (#563), at
+# Visit open/create over BEHOENCX on seed patient DFN 99902, visit IEN 1 (#563), at
 # the seed clinic, looked up by name (LiveSpec::SeedClinic). The create files
 # at that clinic too: a #44 IEN the build does not hold is filed as a visit with
 # no HOSPITAL LOCATION (BEHOENCX answers success and no location name), which is
@@ -17,7 +17,7 @@ class EncounterVisitLiveTest < LiveSpec::Test
   runs_as :provider
   writes!
 
-  DFN = 2
+  DFN = 99_902 # DEMO,PATIENT TWO
   VISIT_IEN = 1
   VISIT_FILE = "9000010"
 

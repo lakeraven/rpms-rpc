@@ -11,7 +11,7 @@ class SchedulingPatientAppointmentsLiveTest < LiveSpec::Test
   runs_as :scheduler
   writes!
 
-  PATIENT = 3 # MOUSE,MICKEY M, on every demo build
+  PATIENT = 4 # DEMO,PATIENT ONE
   CLINIC = "DEMO IHS CLINIC"
 
   def book_somewhere_open
