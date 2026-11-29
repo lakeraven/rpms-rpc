@@ -1963,7 +1963,9 @@
       "methods": {
         "RpmsRpc::Problem.integrated": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "BGOPROB SET": {
       "methods": {
@@ -1979,13 +1981,17 @@
       "methods": {
         "RpmsRpc::Problem.coded_active": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "BGOPROB1 GETONE": {
       "methods": {
         "RpmsRpc::Problem.integrated_entry": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "BGOPROB2 DUPCHK": {
       "methods": {
@@ -3604,19 +3610,25 @@
       "methods": {
         "RpmsRpc::Reminders.education_topics": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQPXRM REMINDER CATEGORIES": {
       "methods": {
         "RpmsRpc::Reminders.categories": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQPXRM REMINDER WEB": {
       "methods": {
         "RpmsRpc::Reminders.web_references": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQPXRM REMINDERS APPLICABLE": {
       "methods": {
@@ -3630,7 +3642,9 @@
       "methods": {
         "RpmsRpc::Reminders.unevaluated": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQVI VITALS": {
       "methods": {

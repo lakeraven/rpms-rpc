@@ -1,0 +1,77 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb problem-reminder-reads.rb.
+---
+rpc: BGOPROB GET
+entry_point: GET^BGOPROB
+release_tag: main-969143e3-ydb
+image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-29T22:27:42Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: problems/1
+  rpc: BGOPROB GET
+  inputs:
+  - '4'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: Problem.integrated(4)
+  raw_return: "5\0P^3^10509002^18268014^DIC-1^EPISODIC^^Acute bronchitis | ^J20.9^^U^^^^^1^0^0^0^^^3260902.213131^0^^^^\rP1^2^0^0\rP^4^44054006^197761014^DIC-2^CHRONIC^^Type
+    2 diabetes mellitus | ^E11.9^^U^^^^^0^0^0^0^^Chronic^3260902.213244^0^^^^\rP1^0^0^0\rP^5^431309003^2768145014^DIC-3^EPISODIC^^Acute
+    urinary tract infection | ^N39.0^^U^^^^^0^0^0^0^^^3260902.214632^0^^^^\rP1^0^0^0\rP^6^443502000^2842265012^DIC-4^EPISODIC^^Coronary
+    atherosclerosis | ^I25.10^^U^^^^^0^0^0^0^^^3260903.173526^0^^^^\rP1^0^0^0\r"
+  sha256: 5358a0d4b5591622a15db741c5c4ee33f5333f38cf94a157b61dfd25f03c6709
+- name: problems_coded_active/1
+  rpc: BGOPROB1 EDPROB
+  inputs:
+  - '4'
+  - '1'
+  context: Problem.coded_active(4)
+  raw_return: "5\04^Type 2 diabetes mellitus | ^44054006^E11.9^CHRONIC^0^^^^\r3^Acute
+    bronchitis | ^10509002^J20.9^EPISODIC^0^^^^\r5^Acute urinary tract infection |
+    ^431309003^N39.0^EPISODIC^0^^^^\r6^Coronary atherosclerosis | ^443502000^I25.10^EPISODIC^0^^^^\r"
+  sha256: 61efc30e16d12c39163bb49e624507e74bc90667534ce924b7badd79cc98929c
+- name: problem_entry/1
+  rpc: BGOPROB1 GETONE
+  inputs:
+  - '3'
+  - ''
+  context: Problem.integrated_entry(3)
+  raw_return: "5\0P^3^10509002^18268014^DIC-1^EPISODIC^^Acute bronchitis | ^J20.9^^U^^^^^1^0^0^0^^^3260902.213131^0^^^^\rP1^2^0^0\rE^Acute
+    bronchitis-EXERCISE^09/03/2026^^MANAGER,SYSTEM^2^10509002\r"
+  sha256: '095350266e2ae9aaa956baed5c4e926865bb84c71472c69374dfa039cb53f016'
+- name: reminders_unevaluated/1
+  rpc: ORQQPXRM REMINDERS UNEVALUATED
+  inputs:
+  - '99902'
+  - ''
+  context: Reminders.unevaluated(99902)
+  raw_return: "5\0212\r309\r123\r211\r274\r"
+  sha256: f4098f044fa4fba62c286886f94075d25af7ad0c6020e46b66548e328ab37844
+- name: reminder_categories/1
+  rpc: ORQQPXRM REMINDER CATEGORIES
+  inputs:
+  - '99902'
+  - ''
+  context: Reminders.categories(99902)
+  raw_return: "5\01^C^LKR DEMO PATIENT EDUCATION^0^\r2^R^Demo Tobacco Education^1^369^0\r"
+  sha256: 9c928ce4cfb0c30f0915439cce8bf206029d4c5bf43a168deff2a750edfb50c5
+- name: reminder_education/1
+  rpc: ORQQPXRM EDUCATION SUMMARY
+  inputs:
+  - '369'
+  context: Reminders.education_topics(369)
+  raw_return: "5\03803^TO-QUIT^\r"
+  sha256: cb48eae7fc32070ec9b7ebc599a404425cfb2217a3e86371996c73bef1b533fe
+- name: reminder_web/1
+  rpc: ORQQPXRM REMINDER WEB
+  inputs:
+  - '9'
+  context: Reminders.web_references(9)
+  raw_return: "5\01^1^http://www.cdc.gov/mmwr/preview/mmwrhtml/mm5351-Immunizationa1.htm^Immunizations\r1^2^http://www.ihs.gov/cio/crs/^Clinical
+    Reporting System\r"
+  sha256: a9d807aaa747b3350183a2af505461e2bf9f132c88aff3240b23c24c5ed06e7d
