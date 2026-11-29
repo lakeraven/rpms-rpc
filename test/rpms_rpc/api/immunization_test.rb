@@ -77,4 +77,47 @@ class ImmunizationTest < Minitest::Test
     [ nil, "", "0", "-1" ].each { |dfn| assert_nil RpmsRpc::Immunization.forecast(dfn) }
     assert_empty client.calls
   end
+
+  # Immunization.find reads the patient's own history (BGOVIMM GET) and
+  # picks the dose from it (test/fixtures/captured_replies/immunization-find.yml:
+  # the demo build files V IMMUNIZATIONs 1 and 2 for DFN 4). It once asked
+  # FileMan whose dose an IEN was and read that patient's history, so it
+  # answered any patient's dose (rpms-rpc#919).
+  FIND = "immunization-find"
+
+  def replay_find(flow)
+    client = CapturedReplies::ReplayCiaClient.new(CapturedReplies.flow_script(FIND, flow))
+    RpmsRpc.configure { |cfg| cfg.client = client }
+    client
+  end
+
+  def find_calls(client) = client.calls.reject { |c| c[:rpc] == :create_context }.map { |c| [ c[:rpc], c[:params] ] }
+
+  def test_find_picks_the_dose_from_the_patients_own_history
+    client = replay_find("find_own")
+
+    dose = RpmsRpc::Immunization.find(4, 1)
+
+    assert_equal "1", dose[:ien]
+    assert_equal "Influenza, adjuvanted, trivalent, injectable, preservative free", dose[:vaccine_display]
+    assert_equal [ [ "BGOVIMM GET", [ "4^I" ] ] ], find_calls(client)
+    assert_equal CapturedReplies.flow_calls(FIND, "find_own"), find_calls(client)
+  end
+
+  def test_find_does_not_answer_another_patients_dose
+    client = replay_find("find_another_patients")
+
+    assert_nil RpmsRpc::Immunization.find(99_902, 1)
+    assert_equal [ [ "BGOVIMM GET", [ "99902^I" ] ] ], find_calls(client), "only the asking patient's history is read"
+  end
+
+  def test_find_without_a_patient_and_an_ien_sends_nothing
+    client = CapturedReplies::ReplayCiaClient.new({})
+    RpmsRpc.configure { |cfg| cfg.client = client }
+
+    [ [ 4, nil ], [ 4, 0 ], [ nil, 1 ], [ "0", 1 ], [ "4^F", 1 ], [ 4, "1x" ] ].each do |dfn, ien|
+      assert_nil RpmsRpc::Immunization.find(dfn, ien), "find(#{dfn.inspect}, #{ien.inspect})"
+    end
+    assert_empty client.calls
+  end
 end

@@ -14,9 +14,11 @@ class ReferralDiagnosisLiveTest < LiveSpec::Test
   runs_as :provider
   writes!
 
+  DFN = "990001"
+
   def file_referral
     d = Date.today
-    values = { ".01" => format("%<y>03d%<m>02d%<d>02d", y: d.year - 1700, m: d.month, d: d.day), ".02" => "9#{Time.now.to_i}"[0, 13], ".03" => "990001",
+    values = { ".01" => format("%<y>03d%<m>02d%<d>02d", y: d.year - 1700, m: d.month, d: d.day), ".02" => "9#{Time.now.to_i}"[0, 13], ".03" => DFN,
                ".04" => "N", ".14" => "O", ".15" => "A" }
     filed = RpmsRpc::DdrFileman.filer(mode: "ADD", rows: values.map { |f, v| { file: "90001", field: f, iens: "+1,", value: v } })
     assert filed && filed[:success], "DDR FILER could not file a referral: #{filed.inspect}"
@@ -28,13 +30,13 @@ class ReferralDiagnosisLiveTest < LiveSpec::Test
     assert RpmsRpc::Referral.update(ien, diagnosis_code: "E11.9", diagnosis_narrative: "Type 2 diabetes mellitus")[:success]
 
     begin
-      record = RpmsRpc::Referral.find(ien)
+      record = RpmsRpc::Referral.find(DFN, ien)
     rescue RpmsRpc::Client::RpcMError => e
       return skip_tracked("openrpms#1271", "BMC GET REFERRAL dies reading the diagnosis: #{e.message[0, 80]}")
     end
     assert_equal [ [ "E11.9", "Type 2 diabetes mellitus" ] ], record[:diagnoses].map { |d| d.values_at(:icd_code, :narrative) }
 
     refute RpmsRpc::Referral.update(ien, diagnosis_code: "ZZZ.99", diagnosis_narrative: "No such code")[:success]
-    assert_equal [ "E11.9" ], RpmsRpc::Referral.find(ien)[:diagnoses].map { |d| d[:icd_code] }, "the diagnosis on file stays"
+    assert_equal [ "E11.9" ], RpmsRpc::Referral.find(DFN, ien)[:diagnoses].map { |d| d[:icd_code] }, "the diagnosis on file stays"
   end
 end

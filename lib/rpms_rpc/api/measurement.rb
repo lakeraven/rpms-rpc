@@ -19,6 +19,8 @@ module RpmsRpc
   #                                 .07) + visit date (date fallback)
   #   DDR GETS ENTRY DATA         — #9000010.01 field 2 (ENTERED IN ERROR)
   #                                 + 1201 event date / .07 entered time
+  #   DDR LISTER                  — the patient's V MEASUREMENTs, which
+  #                                 .find reads first
   #   BEHOVM2 VUNITS              — display units for the raw stored value
   module Measurement
     extend self
@@ -77,13 +79,21 @@ module RpmsRpc
     #        (VMEA^BPXRMPX: BPXRMPX.m:70). See resolve_date.
     CORE_FIELDS = ".01;.02;.03;.04;2;1201;.07"
 
-    # One V MEASUREMENT by IEN, fully decorated — the read behind
-    # id-addressed FHIR lookups (Observation/{ien}, Provenance target
-    # search) where only the measurement IEN is known. Returns the same
-    # hash shape as .for_visit rows plus :patient_dfn, or nil when the
-    # IEN is invalid/unknown or the DDR read fails.
-    def find(measurement_ien)
-      return nil if invalid_id?(measurement_ien)
+    # One of the patient's V MEASUREMENTs by IEN, fully decorated: the read
+    # behind id-addressed FHIR lookups (Observation/{ien}, Provenance target
+    # search). Returns the same hash shape as .for_visit rows plus
+    # :patient_dfn, or nil when the IEN is not one of the patient's or a
+    # read fails.
+    #
+    # The CORE_FIELDS read (DDR GETS ENTRY DATA) takes the IEN alone, so
+    # find binds it to the patient, as Medication.find does (rpms-rpc#837,
+    # rpms-rpc#919): it lists the patient's V MEASUREMENTs first (see
+    # patient_measurement_iens) and reads only an IEN on that list. nil for
+    # an IEN the list does not give, with only the list sent; nil, with
+    # nothing sent, for a DFN or an IEN that is not a positive integer.
+    def find(dfn, measurement_ien)
+      return nil unless positive_id?(dfn) && positive_id?(measurement_ien)
+      return nil unless patient_measurement_iens(dfn)&.include?(measurement_ien.to_s)
 
       fields = core_fields(measurement_ien)
       return nil if fields.nil?
@@ -110,7 +120,7 @@ module RpmsRpc
         entered_in_error: internal(fields, "2") == "1"
       }
     end
-    shape :find, resource: "measurements", verb: "GET", path: "/measurements/{measurement_ien}"
+    shape :find, resource: "measurements", verb: "GET", path: "/patients/{dfn}/measurements/{measurement_ien}"
 
     # The patient's NEWEST measurement per vital type (optionally within a
     # date range), decorated for Provenance. This deliberately replaces an
@@ -442,6 +452,25 @@ module RpmsRpc
 
     def failure
       { success: false, ien: nil, raw: nil }
+    end
+
+    # The patient's V MEASUREMENT IENs, every one on file: DDR LISTER on
+    # the file's patient index, AC on .02 PATIENT NAME
+    # (^AUPNVMSR("AC",DFN,IEN)), screened to piece 2 = the DFN, because a
+    # PART match is a prefix match. No registered RPC lists a patient's
+    # whole V MEASUREMENT history (see newest_by_type), and the FileMan
+    # index is the list RPMS keeps. nil when the read gives no reply, an
+    # error, no data section or only part of the list (MORE).
+    def patient_measurement_iens(dfn)
+      listed = DdrFileman.lister(file: V_MEASUREMENT_FILE, fields: "@", flags: "IP", xref: "AC",
+                                 part: dfn.to_s, screen: "I $P(^(0),U,2)=#{dfn}")
+      return nil if listed.nil? || listed[:error] || listed[:more] || !listed[:data]
+
+      listed[:entries].map { |entry| entry[:ien].to_s }
+    end
+
+    def positive_id?(value)
+      value.to_s.match?(/\A[1-9]\d*\z/)
     end
 
     def invalid_id?(value)

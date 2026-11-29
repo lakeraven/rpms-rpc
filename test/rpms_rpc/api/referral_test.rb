@@ -194,7 +194,7 @@ end
 def test_find_after_update_reads_the_filed_fields_back
   replay("find_updated")
 
-  record = RpmsRpc::Referral.find("1")
+  record = RpmsRpc::Referral.find(DFN, "1")
 
   assert_equal "FOLLOW-UP CARDIOLOGY", record[:purpose]
   assert_equal "2", record[:visit_number]
@@ -235,7 +235,7 @@ end
 def test_find_after_update_consultation_status_reads_the_review_back
   replay("find_reviewed")
 
-  record = RpmsRpc::Referral.find("1")
+  record = RpmsRpc::Referral.find(DFN, "1")
 
   assert_equal "REVIEWED", record[:consultation_status]
   assert_equal "NOV 19, 2026@10:30", record[:consultation_date]
@@ -345,7 +345,8 @@ end
 def test_users_providers_parses_the_single_tilde_node
   replay("users_providers")
 
-  assert_equal [ { ien: "4", name: "MANAGER,SYSTEM" }, { ien: "204", name: "PROFILE,MA" },
+  assert_equal [ { ien: "4", name: "MANAGER,SYSTEM" }, { ien: "211", name: "PROFILE,BH" },
+                 { ien: "213", name: "PROFILE,BHSUP" }, { ien: "204", name: "PROFILE,MA" },
                  { ien: "206", name: "PROFILE,MD" }, { ien: "205", name: "PROFILE,RN" },
                  { ien: "200", name: "PROVIDER,TEST" } ],
                RpmsRpc::Referral.users_providers
@@ -367,7 +368,7 @@ end
 BMC_CALLS = {
   for_patient: [ [ DFN ], "for_patient" ],
   pending: [ [ { from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 30) } ], "pending" ],
-  find: [ [ "1" ], "find" ],
+  find: [ [ DFN, "1" ], "find" ],
   cancel: [ [ "2" ], "cancel" ],
   add: [ CapturedReplies.flow_calls(SLUG, "add").first.last, "add" ],
   update: [ [ "1", UPDATE ], "update" ],
@@ -425,7 +426,10 @@ def test_every_bmc_call_runs_under_bmcrpc_and_restores_the_callers_context
         "are registered under BMCRPC only, so it is denied there"
     end
     assert_equal caller_context, client.current_context, "#{method} left the session on #{client.current_context.inspect}"
-    assert_equal [ "BMCRPC", caller_context ], client.binds, "#{method}: expected one bind and one restore"
+    # find binds BMCRPC for the patient's list (#919), reads the entry under
+    # the caller's option, then binds BMCRPC again for BMC GET REFERRAL.
+    expected = method == :find ? [ "BMCRPC", caller_context ] * 2 : [ "BMCRPC", caller_context ]
+    assert_equal expected, client.binds, "#{method}: expected each bind to be restored"
   end
 end
 

@@ -1,0 +1,33 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb immunization-find.rb.
+---
+rpc: BGOVIMM GET
+entry_point: GET^BGOVIMM
+release_tag: main-969143e3-ydb
+image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-29T22:52:21Z'
+note: Reads only. The demo build files two V IMMUNIZATIONs, 1 and 2, for DEMO,PATIENT
+  ONE (DFN 4); DEMO,PATIENT TWO (DFN 99902) has none.
+captures:
+- name: find_own/1
+  rpc: BGOVIMM GET
+  inputs:
+  - 4^I
+  context: 'find(4, 1): the patient''s own dose, on its history'
+  raw_return: "5\0I^FLU-IIV3ad^09/02/2026^1^Demo Ihs Clinic^FLU^272^^^^25 yrs^02-Sep-2026^4~MANAGER,SYSTEM^^^4^E^Influenza,
+    adjuvanted, trivalent, injectable, preservative free^7819~DEMO IHS CLINIC^1^3260902.0255^^^^^^RPMS^^^168\rI^COV,1vPfrA^09/02/2026^2^Demo
+    Ihs Clinic^COVID^345^^^^25 yrs^02-Sep-2026^4~MANAGER,SYSTEM^^^4^E^SARS-COV-2 (COVID-19)
+    vaccine, mRNA, spike protein, LNP, PF, tris-sucrose, 30 mcg/0.3 mL dose^7819~DEMO
+    IHS CLINIC^1^3260902.0255^^^^^^RPMS^^^309\r"
+  sha256: fd1ea21b644f7754c88264ad00662d6c2520311fbdb4da83f1b8f7bfeaa9b18e
+- name: find_another_patients/1
+  rpc: BGOVIMM GET
+  inputs:
+  - 99902^I
+  context: 'find(99902, 1): patient 99902 and patient 4''s dose, not on patient 99902''s
+    history'
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
