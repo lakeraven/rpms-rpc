@@ -69,5 +69,5 @@ seeded to match the guess, and the tests passed.
 
 - Remove the 12 names in `SecurityKeys::REGISTRY` that are not security keys,
   with a key-name list and a guard test.
-- Decide where `UserRoles` and `FhirClient` go (rule 6).
+- Decide where `UserRoles` and `FhirClient` go (rule 6). Done: both left the gem, `UserRoles` in https://github.com/lakeraven/rpms-rpc/pull/491 and `FhirClient` in https://github.com/lakeraven/rpms-rpc/issues/360.
 - Give option names the same list and guard.
