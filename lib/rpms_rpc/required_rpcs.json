@@ -3472,7 +3472,9 @@
       "methods": {
         "RpmsRpc::Order.delayed_events": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+      ]
     },
     "ORPRF HASFLG": {
       "methods": {
@@ -3497,7 +3499,9 @@
       "methods": {
         "RpmsRpc::Consult.resubmittable": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+      ]
     },
     "ORQQCN GET CONSULT": {
       "methods": {
@@ -3513,6 +3517,7 @@
         "RpmsRpc::Consult.for_patient": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml",
         "test/fixtures/captured_replies/orqqcn-get-consult.yml"
       ]
     },
@@ -3740,7 +3745,9 @@
       "methods": {
         "RpmsRpc::Order.clinical_indications": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+      ]
     },
     "ORWLRR INTERIMG": {
       "methods": {
@@ -3755,7 +3762,9 @@
       "methods": {
         "RpmsRpc::Lab.result_date_range": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+      ]
     },
     "ORWOR ACTION TEXT": {
       "methods": {
@@ -3822,7 +3831,9 @@
       "methods": {
         "RpmsRpc::Order.summaries": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+      ]
     },
     "ORWPCE GET EDUCATION TOPICS": {
       "methods": {

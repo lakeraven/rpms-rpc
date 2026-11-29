@@ -1,0 +1,80 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb order-consult-lab-reads.rb.
+---
+rpc: OREVNTX PAT
+entry_point: PAT^OREVNTX
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-29T23:52:57Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: delayed_events/1
+  rpc: OREVNTX PAT
+  inputs:
+  - '4'
+  context: Order.delayed_events(4)
+  raw_return: "5\01\r1^Delayed Demo Discharge\r"
+  sha256: f4913e4676895a9a660b52017c4ccc27f98958aa4d03f0526037dde0274811ac
+- name: order_summaries/1
+  rpc: ORWORR GET4LST
+  inputs:
+  - ''
+  - ''
+  - '1': '1'
+    '2': '2'
+  context: Order.summaries([1, 2])
+  raw_return: "5\0~1;1^13^3261129.2319^^^11^2^^^206^PROFILE,MD^^0^^^AP1234563^^^DEMO
+    IHS CLINIC:3^^0^0\rt>> Ambulate in hallway twice daily as tolerated. (rpms-ops
+    demo seed order, synthetic) *UNSIGNED*\rt\r~2;1^13^3261129.2319^^^10^2^^^206^PROFILE,MD^^0^^^AP1234563^^^^^0^1\rt>>
+    Up to chair three times daily after discharge. (rpms-ops demo seed delayed order,
+    synthetic) *UNSIGNED*\rt\r"
+  sha256: a1e8e78169cc1668cbe8d82bfcb1649274c5f4fd20d8bf4480da2c4724152fcf
+- name: order_not_on_file/1
+  rpc: ORWORR GET4LST
+  inputs:
+  - ''
+  - ''
+  - '1': '999999999'
+  context: Order.summaries([999999999])
+  raw_return: "5\0~999999999;1^^^^^^^^^^^^0^^^^^^^^0^0\rt \r"
+  sha256: 1a465cd93de8c6cbd3a487e13e931c7ac637549ce3f1866ff1374c5789628ffd
+- name: clinical_indications/1
+  rpc: ORWDXIHS CLININD
+  inputs:
+  - '4'
+  - ''
+  - ''
+  - ''
+  context: Order.clinical_indications(4)
+  raw_return: "5\0Type 2 diabetes mellitus | ^PL^E11.9^4^44054006\rAcute bronchitis
+    | ^PL^J20.9^3^10509002\rAcute urinary tract infection | ^PL^N39.0^5^431309003\rCoronary
+    atherosclerosis | ^PL^I25.10^6^443502000\r"
+  sha256: f9b0155040da985940913efd1c35c3a12e3f380828a413e3ba2e02939351f3db
+- name: consult_list/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: Consult.for_patient(99902)
+  raw_return: "5\01^3261129.231919^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: ce8e91172c98cca3e7d95270215118527c86fc966e384a1ca853f411c27d5270
+- name: consult_resubmittable/1
+  rpc: ORQQCN CANEDIT
+  inputs:
+  - '1'
+  context: Consult.resubmittable(1)
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: lab_result_range/1
+  rpc: ORWLRR NEWOLD
+  inputs:
+  - '990015'
+  context: Lab.result_date_range(990015)
+  raw_return: "5\03261110.0815^3261020.083"
+  sha256: f06f29341a7421063f84ebb571eaed720caf975ef6437df9153e4992626a89ef

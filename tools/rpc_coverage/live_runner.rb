@@ -218,6 +218,32 @@ notes = run.call("ProgressNote.list") { RpmsRpc::ProgressNote.list(ctx[:dfn]) }
 ctx[:note] = first_ien(notes, :ien, :note_ien, :id)
 orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
+# Order.summaries takes ORDER (#100) ids: the discovered patient's first order, or when it has none the first order on file.
+ctx[:any_order] = ctx[:order]
+unless ctx[:any_order]
+  on_file = run.call("DdrFileman.lister(ORDER)") { RpmsRpc::DdrFileman.lister(file: "100", fields: ".02", flags: "IP", max: "1") }
+  ctx[:any_order] = first_ien(on_file && on_file[:entries], :ien)
+end
+# Consult.find reads a request only when its patient's list gives it. The discovered demo patient has no consult, so then
+# the consult reads take the first REQUEST/CONSULTATION (#123) on file and its patient (.02).
+consults = run.call("Consult.for_patient") { RpmsRpc::Consult.for_patient(ctx[:dfn]) }
+ctx[:consult] = first_ien(consults, :ien)
+ctx[:consult_dfn] = ctx[:dfn] if ctx[:consult]
+unless ctx[:consult]
+  on_file = run.call("DdrFileman.lister(REQUEST/CONSULTATION)") { RpmsRpc::DdrFileman.lister(file: "123", fields: ".02", flags: "IP", max: "1") }
+  request = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
+  ctx[:consult], ctx[:consult_dfn] = request[:ien], request[:pieces].first if request
+end
+# The lab reads take the discovered patient when it has LAB DATA (#63). The demo patient it finds has none, so then they
+# take the patient of the first #63 entry on file whose parent file (.02) is PATIENT (#2).
+lab_range = run.call("Lab.result_date_range") { RpmsRpc::Lab.result_date_range(ctx[:dfn]) }
+ctx[:lab_dfn] = ctx[:dfn] if lab_range && lab_range[:newest]
+unless ctx[:lab_dfn]
+  on_file = run.call("DdrFileman.lister(LAB DATA)") do
+    RpmsRpc::DdrFileman.lister(file: "63", fields: ".02;.03", flags: "IP", max: "1", screen: "I $P($G(^LR(Y,0)),U,2)=2")
+  end
+  ctx[:lab_dfn] = Array(on_file && on_file[:entries]).map { |e| e[:pieces][1].to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+end
 probs = run.call("Problem.for_patient") { RpmsRpc::Problem.for_patient(ctx[:dfn]) }
 ctx[:problem] = first_ien(probs, :ien, :id)
 # The duplicate check takes a SNOMED CT concept the patient's integrated list (BGOPROB GET) holds. When it holds none
@@ -285,6 +311,9 @@ cases = {
   "Phr.counts" => -> { RpmsRpc::Phr.counts(d) },
   "Order.sheets_for_patient" => -> { RpmsRpc::Order.sheets_for_patient(d) },
   "Order.unsigned_for_patient" => -> { RpmsRpc::Order.unsigned_for_patient(d) },
+  # the Orders tab's VueCentric-only reads (ADR 0011)
+  "Order.delayed_events" => -> { RpmsRpc::Order.delayed_events(d) },
+  "Order.clinical_indications" => -> { RpmsRpc::Order.clinical_indications(d) },
   "Problem.provider_list" => -> { RpmsRpc::Problem.provider_list(d) },
   "Problem.coded_active" => -> { RpmsRpc::Problem.coded_active(d) },
   "Reminders.categories" => -> { RpmsRpc::Reminders.categories(d, ctx[:location]) },
@@ -318,6 +347,10 @@ cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:vi
 cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note]) } if ctx[:note]
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
+cases["Order.summaries"] = -> { RpmsRpc::Order.summaries([ ctx[:any_order] ]) } if ctx[:any_order]
+cases["Consult.find"] = -> { RpmsRpc::Consult.find(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
+cases["Consult.resubmittable"] = -> { RpmsRpc::Consult.resubmittable(ctx[:consult]) } if ctx[:consult]
+cases["Lab.specimen"] = -> { RpmsRpc::Lab.specimen(ctx[:lab_dfn]) } if ctx[:lab_dfn]
 cases["Problem.details"] = -> { RpmsRpc::Problem.details(d, ctx[:problem]) } if ctx[:problem]
 cases["Problem.audit_history"] = -> { RpmsRpc::Problem.audit_history(ctx[:problem]) } if ctx[:problem]
 cases["Problem.integrated_entry"] = -> { RpmsRpc::Problem.integrated_entry(ctx[:problem]) } if ctx[:problem]
