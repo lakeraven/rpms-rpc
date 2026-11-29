@@ -39,7 +39,7 @@ class ReferralDiagnosisTest < Minitest::Test
   def test_find_reads_the_diagnosis_back
     replay("find")
 
-    diagnoses = RpmsRpc::Referral.find("1")[:diagnoses]
+    diagnoses = RpmsRpc::Referral.find("990001", "1")[:diagnoses]
 
     assert_equal 1, diagnoses.size
     assert_equal [ "E11.9", "Type 2 diabetes mellitus", "PROVISIONAL", "PRIMARY" ],

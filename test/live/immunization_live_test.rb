@@ -7,8 +7,9 @@ require "rpms_rpc/api/ddr_fileman"
 # Immunization.for_patient reads the patient's V IMMUNIZATION history through
 # BGOVIMM GET (GET^BGOVIMM -> GET^BGOVIMM5, FOIA GUI Objects BGOVIMM5.m:206-275),
 # the read VueCentric's immunization component uses; Immunization.find filters
-# that read on the V IMMUNIZATION IEN. Both are in CIAV VUECENTRIC, the option
-# sign-on binds, for the provider and the operator alike.
+# the asking patient's read on the V IMMUNIZATION IEN, so it never answers
+# another patient's dose (rpms-rpc#919). Both are in CIAV VUECENTRIC, the
+# option sign-on binds, for the provider and the operator alike.
 #
 # The spec asserts that the call answers for each demo patient, then checks
 # one row against the V IMMUNIZATION entry it came from (file 9000010.11, read
@@ -57,11 +58,27 @@ class ImmunizationLiveTest < LiveSpec::Test
     flunk "no V IMMUNIZATION on any patient: the pinned build ships two on DFN 4, visit 4; is this a fresh container of the pinned image?" if v_imm_ien.nil?
 
     expected = RpmsRpc::Immunization.for_patient(dfn).find { |r| r[:ien] == v_imm_ien }
-    assert_equal expected, RpmsRpc::Immunization.find(v_imm_ien)
+    refute_nil expected, "V IMMUNIZATION #{v_imm_ien} is not on DFN #{dfn}'s history"
+    assert_equal expected, RpmsRpc::Immunization.find(dfn, v_imm_ien)
+  end
+
+  # BGOVIMM GET reads by patient, and find picks the dose from the asking
+  # patient's history: each of the patient's doses, asked for a demo patient
+  # whose history does not hold it, answers nil.
+  def test_find_does_not_answer_another_patients_dose
+    v_imm_ien, dfn = first_v_immunization
+    flunk "no V IMMUNIZATION on any patient: the pinned build ships two on DFN 4, visit 4; is this a fresh container of the pinned image?" if v_imm_ien.nil?
+
+    others = DEMO_DFNS.reject { |other| other == dfn || RpmsRpc::Immunization.for_patient(other).any? { |r| r[:ien] == v_imm_ien } }
+    refute_empty others, "every demo patient lists V IMMUNIZATION #{v_imm_ien}: nothing to prove the guard on"
+    others.each do |other|
+      assert_nil RpmsRpc::Immunization.find(other, v_imm_ien), "Immunization.find(#{other}, #{v_imm_ien}) answered DFN #{dfn}'s dose"
+    end
   end
 
   def test_find_answers_nil_for_an_ien_not_on_file
-    assert_nil RpmsRpc::Immunization.find("999999999")
+    _, dfn = first_v_immunization
+    assert_nil RpmsRpc::Immunization.find(dfn || DEMO_DFNS.first, "999999999")
   end
 
   private

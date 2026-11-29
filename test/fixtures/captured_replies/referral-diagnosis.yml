@@ -3,12 +3,12 @@
 ---
 rpc: BMC UPDATE REFERRAL
 entry_point: UPDREFRL^BMCRPC2
-release_tag: bcer-9.0-20261124-60d39b6-ydb
-image: ghcr.io/lakeraven/openrpms@sha256:b5608b5a40caff337eaabc1ce8d1bc8b8a9c0354488aa9557493e2ed3c2edf77
+release_tag: main-969143e3-ydb
+image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-24T04:41:55Z'
+captured_at: '2026-11-29T23:02:02Z'
 note: Run on a fresh throwaway container. Setup files referral 1 for DFN 990001.
 captures:
 - name: update/1
@@ -65,24 +65,37 @@ captures:
   raw_return: "6\0~`1"
   sha256: b5f85f07675485f41fd7ec1a4f8897ed0d52f22440acd85900dbdc85601bdba9
 - name: find/1
+  rpc: BMC SEARCH REFERRAL
+  inputs:
+  - '990001'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  context: Referral.find of referral 1 of 990001 after the update
+  raw_return: "5\0~`1^NOV 29, 2026^9000000000915^990001^ALPHA,CASEY^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/26/1952^^"
+  sha256: 9e315543ba88e608da42732e668b8245e03e5fd567bf5b2197e2f5448c47d41c
+- name: find/2
   rpc: DDR GETS ENTRY DATA
   inputs:
   - FILE: '90001'
     IENS: 1,
     FIELDS: ".01;.02"
     FLAGS: I
-  context: Referral.find of referral 1 after the update
-  raw_return: "5\0[Data]\r90001^1^.01^3261123^\r90001^1^.02^9000000000915^\r"
-  sha256: acc6c7c1898f25ae7ca43476fce6b4fb2687f56e8f023dec36bb4734af00d8d9
-- name: find/2
+  context: Referral.find of referral 1 of 990001 after the update
+  raw_return: "6\0[Data]\r90001^1^.01^3261129^\r90001^1^.02^9000000000915^\r"
+  sha256: 7f942389ee6fa93e903bbb38c97eb889433c847ff8179ce7a8044807a056abdf
+- name: find/3
   rpc: BMC GET REFERRAL
   inputs:
   - '1'
-  context: Referral.find of referral 1 after the update
-  raw_return: "6\0~`1^NOV 23, 2026^9000000000915^990001^ALPHA,CASEY^^^<UNKNOWN>^^^^^DIRECT
+  context: Referral.find of referral 1 of 990001 after the update
+  raw_return: "7\0~`1^NOV 29, 2026^9000000000915^990001^ALPHA,CASEY^^^<UNKNOWN>^^^^^DIRECT
     ONLY^^^N^O^^^^^^^^^^^^^^^^^^^^^^<UNKNOWN>^^^^^^ACTIVE^^^~`D'~DD'~D1^503126^990001^1^PROVISIONAL^PRIMARY^25^E11.9^Type
     2 diabetes mellitus~`M'~M~`B'~B~`C'~C"
-  sha256: 88235099a3dfbed01f030927afbad26239ac10141b38731c9d9cccd7bfb30f7e
+  sha256: 7cceb463954f368a19a5a2270f273d9b3736df11e89fb9d862ca7127c2bb2919
 - name: unknown_code/1
   rpc: DDR LISTER
   inputs:

@@ -17,6 +17,9 @@ require_relative "../captured_replies"
 # each Measurement read run as PROFILE,MD on a throwaway container, recorded as a
 # flow and replayed through CiaClient. Demo patient 4's vitals are measurements
 # 5-10 on visit 6; setup marked measurement 7 (respiration) entered in error.
+# Visit 6 is dated 09/11/2026, more days back than BEHOENCX VISIT LOCKED
+# allows on the day of the capture, so every row on it reads locked
+# (ISLOCKED^BEHOENCX, BEHOENCX.m:280-290).
 #
 # Not captured, so not tested here: a reported (T, E) visit with a measurement
 # (every such visit on the build is locked and holds none), a measurement whose
@@ -115,7 +118,7 @@ class MeasurementProvenanceTest < Minitest::Test
     assert_equal false, bp[:entered_in_error]
     # GET^BGOVMSR pieces 6 and 7 (BGOVMSR.m:76): who entered it, and whether it is locked.
     assert_equal "MANAGER,SYSTEM", bp[:provider_name]
-    assert_equal false, bp[:locked]
+    assert_equal true, bp[:locked]
     # BEHOVM2 VUNITS answers "^^^^^" for PA: no unit, not an empty string.
     assert_nil rows.find { |r| r[:type] == "PA" }[:units]
   end
@@ -136,7 +139,7 @@ class MeasurementProvenanceTest < Minitest::Test
     assert_equal %w[TMP BP PU RS PA], rows.map { |r| r[:type] }
     assert(rows.all? { |r| r[:capture_mode] == :office && r[:visit_ien] == VISIT_IEN })
     # LAST^BGOVMSR piece 6 (BGOVMSR.m:35) is ISLOCKED; it carries no provider.
-    assert(rows.all? { |r| r[:locked] == false && !r.key?(:provider_name) })
+    assert(rows.all? { |r| r[:locked] == true && !r.key?(:provider_name) })
     assert_equal true, rows.find { |r| r[:measurement_ien] == 7 }[:entered_in_error]
   end
 
@@ -194,11 +197,11 @@ class MeasurementProvenanceTest < Minitest::Test
     assert_empty client.calls
   end
 
-  def test_find_rejects_invalid_ien_without_rpc_call
+  def test_find_rejects_an_invalid_patient_or_ien_without_rpc_call
     client = replay({})
-    assert_nil Measurement.find(nil)
-    assert_nil Measurement.find(0)
-    assert_nil Measurement.find("garbage")
+    [ [ DFN, nil ], [ DFN, 0 ], [ DFN, "garbage" ], [ nil, 8 ], [ 0, 8 ], [ "4^1", 8 ] ].each do |dfn, ien|
+      assert_nil Measurement.find(dfn, ien), "find(#{dfn.inspect}, #{ien.inspect})"
+    end
     assert_empty client.calls
   end
 
@@ -268,22 +271,41 @@ class MeasurementProvenanceTest < Minitest::Test
 
   CORE_FIELDS = ".01;.02;.03;.04;2;1201;.07"
 
+  # find lists the patient's V MEASUREMENTs first (DDR LISTER on the AC
+  # patient index, screened to the patient) and reads only one on the list.
+  PATIENT_LIST = { "FILE" => "9000010.01", "FIELDS" => "@", "FLAGS" => "IP", "PART" => "4", "XREF" => "AC",
+                   "SCREEN" => "I $P(^(0),U,2)=4" }.freeze
+
   def test_find_returns_fully_decorated_measurement
     client = replay_flow("find_event")
 
-    row = Measurement.find(8)
+    row = Measurement.find(DFN, 8)
 
     assert_equal({ measurement_ien: 8, patient_dfn: DFN, type: "BP", value: "117/81", units: "mmHg",
                    date: TAKEN, date_source: :event, visit_ien: VISIT_IEN, service_category: "A",
                    capture_mode: :office, entered_in_error: false }, row)
-    assert_equal [ "DDR GETS ENTRY DATA", [ { "FILE" => "9000010.01", "IENS" => "8,", "FIELDS" => CORE_FIELDS, "FLAGS" => "IE" } ] ],
-                 sent(client).first
+    assert_equal [ [ "DDR LISTER", [ PATIENT_LIST ] ],
+                   [ "DDR GETS ENTRY DATA", [ { "FILE" => "9000010.01", "IENS" => "8,", "FIELDS" => CORE_FIELDS, "FLAGS" => "IE" } ] ] ],
+                 sent(client).first(2)
+    assert_equal CapturedReplies.flow_calls(SLUG, "find_event"), sent(client)
+  end
+
+  # The CORE_FIELDS read takes the IEN alone, so find of patient 4's
+  # measurement 8 for patient 99902 would answer it. Patient 99902's list
+  # does not give 8, so find answers nil and sends nothing after the list
+  # (rpms-rpc#919).
+  def test_find_does_not_answer_another_patients_measurement
+    client = replay_flow("find_another_patients")
+
+    assert_nil Measurement.find(99_902, 8)
+    assert_equal [ "DDR LISTER" ], sent(client).map(&:first)
+    assert_equal CapturedReplies.flow_calls(SLUG, "find_another_patients"), sent(client)
   end
 
   def test_find_flags_entered_in_error
     replay_flow("find_eie")
 
-    row = Measurement.find(7)
+    row = Measurement.find(DFN, 7)
 
     assert_equal "RS", row[:type]
     assert_equal true, row[:entered_in_error]
@@ -295,7 +317,7 @@ class MeasurementProvenanceTest < Minitest::Test
   def test_find_falls_back_to_the_visit_date_when_1201_is_empty
     replay_flow("find_visit_date")
 
-    row = Measurement.find(13)
+    row = Measurement.find(990_001, 13)
 
     assert_equal "HT", row[:type]
     assert_equal 990_001, row[:patient_dfn]
@@ -303,10 +325,12 @@ class MeasurementProvenanceTest < Minitest::Test
     assert_equal :visit, row[:date_source]
   end
 
-  # DDR answers an IEN no measurement holds with an error block: nil, not a row.
+  # An IEN no measurement holds is on no patient's list: nil, with only the
+  # list sent.
   def test_find_returns_nil_for_an_unknown_ien
-    replay_flow("find_unknown")
-    assert_nil Measurement.find(999_999_999)
+    client = replay_flow("find_unknown")
+    assert_nil Measurement.find(DFN, 999_999_999)
+    assert_equal [ "DDR LISTER" ], sent(client).map(&:first)
   end
 
   # ==========================================================================

@@ -50,7 +50,7 @@ CAPTURE = {
     "search_two" => { about: "for_patient 990002: referrals 2 and 3", run: -> { RpmsRpc::Referral.for_patient(990_002) } },
     "pending" => { about: "pending from 11/01/2026 to 11/30/2026: all three, open",
                    run: -> { RpmsRpc::Referral.pending(from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 30)) } },
-    "find_full" => { about: "find referral 1", run: -> { RpmsRpc::Referral.find("1") } },
+    "find_full" => { about: "find referral 1 of 990001", run: -> { RpmsRpc::Referral.find("990001", "1") } },
     "print_plain" => { about: "print referral 2: the referral letter", run: -> { RpmsRpc::Referral.print("2") } },
     "print_not_found" => { about: "print of an IEN no referral has", run: -> { RpmsRpc::Referral.print("999") } }
   }

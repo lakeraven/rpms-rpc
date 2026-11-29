@@ -32,7 +32,8 @@ CAPTURE = {
   flows: {
     "update" => { about: "Referral.update of referral 1 with diagnosis E11.9 and its narrative",
                   run: -> { RpmsRpc::Referral.update("1", diagnosis_code: "E11.9", diagnosis_narrative: "Type 2 diabetes mellitus") } },
-    "find" => { about: "Referral.find of referral 1 after the update", run: -> { RpmsRpc::Referral.find("1") } },
+    "find" => { about: "Referral.find of referral 1 of 990001 after the update",
+                run: -> { RpmsRpc::Referral.find("990001", "1") } },
     "unknown_code" => { about: "Referral.update of referral 1 with an ICD code not on file",
                         run: -> { RpmsRpc::Referral.update("1", diagnosis_code: "ZZZ.99", diagnosis_narrative: "No such code") } }
   }

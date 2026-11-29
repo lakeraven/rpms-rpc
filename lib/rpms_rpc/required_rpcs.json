@@ -302,8 +302,7 @@
       "BGOVIMM PROFILE",
       "BGOVIMM5 DTERUN",
       "BGOVIMM5 FOREON",
-      "BGOVIMM6 DUPALLOW",
-      "DDR GETS ENTRY DATA"
+      "BGOVIMM6 DUPALLOW"
     ],
     "RpmsRpc::ImmunizationLot": [
       "DDR GETS ENTRY DATA",
@@ -2072,7 +2071,8 @@
         "RpmsRpc::Immunization.forecast": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/bgovimm-forecast.yml"
+        "test/fixtures/captured_replies/bgovimm-forecast.yml",
+        "test/fixtures/captured_replies/immunization-find.yml"
       ]
     },
     "BGOVIMM GETCASE": {
@@ -2444,12 +2444,15 @@
     },
     "BMC SEARCH REFERRAL": {
       "methods": {
+        "RpmsRpc::Referral.find": "non_idempotent_write",
         "RpmsRpc::Referral.for_patient": "read",
         "RpmsRpc::Referral.pending": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/bmc-get-referral.yml",
         "test/fixtures/captured_replies/read-call-formals-bmcrpc.yml",
         "test/fixtures/captured_replies/referral-calls.yml",
+        "test/fixtures/captured_replies/referral-diagnosis.yml",
         "test/fixtures/captured_replies/referral-wire.yml"
       ]
     },
@@ -3115,7 +3118,6 @@
         "RpmsRpc::DdrFileman.gets_entry": "read",
         "RpmsRpc::EmergencyRoom.visit": "read",
         "RpmsRpc::Encounter.save": "non_idempotent_write",
-        "RpmsRpc::Immunization.find": "read",
         "RpmsRpc::ImmunizationLot.find": "read",
         "RpmsRpc::ImmunizationLot.list": "read",
         "RpmsRpc::Location.find": "read",
@@ -3238,6 +3240,7 @@
         "RpmsRpc::HealthSummary.summary_types": "read",
         "RpmsRpc::ImmunizationLot.list": "read",
         "RpmsRpc::Location.search": "read",
+        "RpmsRpc::Measurement.find": "read",
         "RpmsRpc::Measurement.types": "read",
         "RpmsRpc::Patient.register": "non_idempotent_write",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
@@ -3318,6 +3321,7 @@
         "test/fixtures/captured_replies/ddr-fileman.yml",
         "test/fixtures/captured_replies/health-summary.yml",
         "test/fixtures/captured_replies/immunization-lot.yml",
+        "test/fixtures/captured_replies/measurement-provenance.yml",
         "test/fixtures/captured_replies/patient-application.yml",
         "test/fixtures/captured_replies/reference-code-lists.yml",
         "test/fixtures/captured_replies/referral-diagnosis.yml",
@@ -3493,13 +3497,18 @@
       "methods": {
         "RpmsRpc::Consult.find": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/orqqcn-get-consult.yml"
+      ]
     },
     "ORQQCN LIST": {
       "methods": {
+        "RpmsRpc::Consult.find": "read",
         "RpmsRpc::Consult.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/orqqcn-get-consult.yml"
+      ]
     },
     "ORQQPL AUDIT HIST": {
       "methods": {

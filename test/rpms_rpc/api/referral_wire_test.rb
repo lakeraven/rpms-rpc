@@ -93,7 +93,7 @@ class ReferralWireTest < Minitest::Test
   def test_detail_reads_the_detail_one_layout
     replay_flow("find_full")
 
-    r = RpmsRpc::Referral.find("1")
+    r = RpmsRpc::Referral.find("990001", "1")
 
     assert_equal CapturedReplies.flow_calls(SLUG, "find_full"), sent
     assert_equal "1", r[:ien]
@@ -114,7 +114,7 @@ class ReferralWireTest < Minitest::Test
   def test_detail_reads_the_empty_diagnoses_and_notes_sections
     replay_flow("find_full")
 
-    r = RpmsRpc::Referral.find("1")
+    r = RpmsRpc::Referral.find("990001", "1")
 
     assert_equal [], r[:diagnoses]
     assert(r[:notes].values.all?(&:empty?), r[:notes].inspect)

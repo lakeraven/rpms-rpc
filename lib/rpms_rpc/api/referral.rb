@@ -27,8 +27,8 @@ module RpmsRpc
   # as-is. A programmer-key session bypasses the check either way, so only a
   # non-programmer run is evidence of this bind.
   #
-  # One call is not a BMC RPC: find first reads the entry with DDR GETS
-  # ENTRY DATA, which BMCRPC does not list, under the caller's option (#767).
+  # One call is not a BMC RPC: find reads the entry with DDR GETS ENTRY
+  # DATA, which BMCRPC does not list, under the caller's option (#767).
   #
   # The BMC methods call their RPC unconditionally. A broker that does not
   # serve it raises Client::RpcNotAvailableError; one that serves it but not
@@ -121,8 +121,17 @@ module RpmsRpc
     # RCIS REFERRAL, the file BMC GET REFERRAL reads.
     REFERRAL_FILE = "90001"
 
-    # One referral by RCIS REFERRAL (#90001) IEN, with its diagnoses and
-    # notes named from the sections GTRFBYID^BMCRPC1 appends (#210).
+    # One of the patient's referrals by RCIS REFERRAL (#90001) IEN, with its
+    # diagnoses and notes named from the sections GTRFBYID^BMCRPC1 appends
+    # (#210).
+    #
+    # BMC GET REFERRAL reads the referral by its IEN alone, so find binds
+    # the read to the patient, as Medication.find does (rpms-rpc#837,
+    # rpms-rpc#919): it lists the patient's referrals first (for_patient,
+    # BMC SEARCH REFERRAL with no filters) and reads only an IEN on that
+    # list. nil for an IEN the list does not give, with only the list sent;
+    # nil, with nothing sent, for a DFN or an IEN that is not a positive
+    # integer.
     #
     # Nil for a referral not on file, and for one with no REFERRAL # (.02).
     # The routine cannot answer either: for an IEN not on file it answers
@@ -131,12 +140,14 @@ module RpmsRpc
     # M error on; and it finds the record by .02 on the C index
     # (BMCRPC1.m:62-65), so a referral without a number dies with GVUNDEF
     # ^TMP($J,"PRNRC",1) (#767). RCIS always files a number, so the second is
-    # a data problem, not a referral a user made. find checks both with DDR
-    # GETS ENTRY DATA (.01, .02) under the caller's context first, and does
-    # not call BMC GET REFERRAL when the entry is missing or has no number.
-    # When that check gets no reply at all, find reads as it did before it.
-    def find(ien)
-      return nil if ien.nil?
+    # a data problem, not a referral a user made. A referral not on file is
+    # on no patient's list; for one on the list, find checks .01 and .02
+    # with DDR GETS ENTRY DATA under the caller's context, and does not call
+    # BMC GET REFERRAL when the entry has no number. When that check gets no
+    # reply at all, find reads as it did before it.
+    def find(dfn, ien)
+      return nil unless positive_id?(dfn) && positive_id?(ien)
+      return nil unless for_patient(dfn).any? { |row| row[:ien].to_s == ien.to_s }
       return nil if numbered?(ien) == false
 
       record = in_context { DataMapper.referral_detail.fetch_one(ien.to_s) }
@@ -969,6 +980,10 @@ module RpmsRpc
 
     def invalid_id?(value)
       value.nil? || value.to_s.strip.empty? || value.to_i <= 0
+    end
+
+    def positive_id?(value)
+      value.to_s.match?(/\A[1-9]\d*\z/)
     end
 
     # Bind BMCRPC for the duration of the block and restore the caller's

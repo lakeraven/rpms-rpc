@@ -1,0 +1,56 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb orqqcn-get-consult.rb.
+---
+rpc: ORQQCN GET CONSULT
+entry_point: GETCSLT^ORQQCN1
+release_tag: main-969143e3-ydb
+image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-29T22:52:20Z'
+note: Reads only. The demo build files one request, consult 1, for DEMO,PATIENT TWO
+  (DFN 99902); DEMO,PATIENT ONE (DFN 4) has none.
+captures:
+- name: find_own/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'find(99902, 1): the patient''s own request, on its list'
+  raw_return: "5\01^3261129.213006^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: ff85dd19fdd9e55a31f187891d922e44fdf75ad7bdb896982c5144f8879f7a25
+- name: find_own/2
+  rpc: ORQQCN GET CONSULT
+  inputs:
+  - '1'
+  - ''
+  context: 'find(99902, 1): the patient''s own request, on its list'
+  raw_return: "6\03261129.213^99902^3^3^4^3^3261129.213006^^^3591^^5^2^206;PROFILE,MD^^^C^O^^^7819\r"
+  sha256: ba2fb3982cb301e1e5163660d1d633cc5b1e4ec4317d59edb41167a512652218
+- name: find_another_patients/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '4'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'find(4, 1): patient 4 and patient 99902''s request, not on patient 4''s
+    list'
+  raw_return: "5\0< PATIENT DOES NOT HAVE ANY CONSULTS/REQUESTS  ON FILE. >\r"
+  sha256: 73ffd094f64409b12b9c3b841c6712efc459c4d0e81e3822270b0852cb057c39
+- name: find_not_listed/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'find(99902, 999999): an IEN the patient''s list does not give'
+  raw_return: "5\01^3261129.213006^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: ff85dd19fdd9e55a31f187891d922e44fdf75ad7bdb896982c5144f8879f7a25

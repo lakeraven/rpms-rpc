@@ -2,7 +2,6 @@
 
 require_relative "../shape"
 require_relative "../mappings"
-require_relative "ddr_fileman"
 
 module RpmsRpc
   # Symbolic API for patient immunization records.
@@ -11,7 +10,6 @@ module RpmsRpc
   #   - BGOVIMM GET (for_patient, find): the patient's V IMMUNIZATION
   #     history, the read VueCentric's immunization component uses
   #     (GET^BGOVIMM -> GET^BGOVIMM5)
-  #   - DDR GETS ENTRY DATA (find): the patient a V IMMUNIZATION belongs to
   #   - BGOVIMM PROFILE (text_summary): the Immunization Profile text
   #   - BGOVIMM GET with "F" (forecast): the vaccines the patient is due for
   #
@@ -42,18 +40,21 @@ module RpmsRpc
     end
     shape :for_patient, resource: "immunizations", verb: "GET", path: "/patients/{dfn}/immunizations"
 
-    # One immunization by V IMMUNIZATION IEN, as for_patient returns it, or
-    # nil when no such entry is on file. BGOVIMM GET reads by patient, so
-    # find asks FileMan whose dose it is and filters that patient's read.
-    def find(ien)
-      return nil if invalid_id?(ien)
-
-      dfn = patient_of(ien)
-      return nil if dfn.nil?
+    # One of the patient's immunizations by V IMMUNIZATION IEN, as
+    # for_patient returns it. BGOVIMM GET reads by patient, so find reads
+    # the patient's own history and picks the dose from it: an IEN that is
+    # not on that list answers nil, whoever's dose it is, and no other
+    # patient's history is read. find once asked FileMan (DDR GETS ENTRY
+    # DATA, V IMMUNIZATION .02) whose dose an IEN was and read that
+    # patient's history, so it answered any patient's dose and the row named
+    # no patient (rpms-rpc#919; Medication.find, rpms-rpc#837). nil, with
+    # nothing sent, for a DFN or an IEN that is not a positive integer.
+    def find(dfn, ien)
+      return nil unless positive_id?(dfn) && positive_id?(ien)
 
       for_patient(dfn).find { |row| row[:ien] == ien.to_s }
     end
-    shape :find, resource: "immunizations", verb: "GET", path: "/immunizations/{ien}"
+    shape :find, resource: "immunizations", verb: "GET", path: "/patients/{dfn}/immunizations/{ien}"
 
     # The patient's Immunization Profile as text, one line per profile line:
     # BGOVIMM PROFILE, the read VueCentric's immunization component shows
@@ -182,12 +183,8 @@ module RpmsRpc
       [ ien.to_s.empty? ? nil : ien, name.to_s.empty? ? nil : name ]
     end
 
-    def patient_of(ien)
-      entry = DdrFileman.gets_entry(file: V_IMMUNIZATION_FILE, iens: "#{ien.to_s.strip},", fields: ".02", flags: "I")
-      return nil if entry.nil? || entry[:error]
-
-      dfn = entry[:fields].dig(".02", :internal).to_s
-      dfn.empty? ? nil : dfn
+    def positive_id?(value)
+      value.to_s.match?(/\A[1-9]\d*\z/)
     end
 
     def invalid_id?(value)

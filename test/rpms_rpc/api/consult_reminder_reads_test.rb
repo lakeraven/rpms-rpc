@@ -2,15 +2,20 @@
 
 require "minitest/autorun"
 require "rpms_rpc"
+require_relative "../captured_replies"
 
 # What the consult and reminder reads send, how they read the rows the
 # pinned build sent (bcer-9.0-20261116-2a9b3fe-ydb: demo patient DFN 2's
 # cover-sheet reminders, reminder 9's web sites, the empty consult list),
-# and what they refuse before the wire. The build files no consult, so the
-# consult rows below are laid out from the routine (GMRCSLM1.m:76-90,
-# ORQQCN1.m:63-90), not captured. Proven live in
+# and what they refuse before the wire. That build filed no consult, so the
+# list row and the linked note below are laid out from the routine
+# (GMRCSLM1.m:76-90, ORQQCN1.m:63-90). Consult.find's binding to the patient
+# is proven on the replies a later demo build sent for the request it files
+# (orqqcn-get-consult.yml, rpms-rpc#919). Proven live in
 # test/live/consult_reminder_reads_live_test.rb.
 class ConsultReminderReadsTest < Minitest::Test
+  CONSULT_FIND = "orqqcn-get-consult"
+
   class RecordingClient
     attr_reader :calls
 
@@ -33,6 +38,14 @@ class ConsultReminderReadsTest < Minitest::Test
   def teardown
     RpmsRpc.reset!
   end
+
+  def replay_flow(name)
+    client = CapturedReplies::ReplayCiaClient.new(CapturedReplies.flow_script(CONSULT_FIND, name))
+    RpmsRpc.configure { |cfg| cfg.client = client }
+    client
+  end
+
+  def sent(client) = client.calls.map { |c| [ c[:rpc], c[:params] ] }
 
   def test_the_consult_list_sends_its_five_formals_and_reads_the_gui_row
     use("ORQQCN LIST" => [ "12^3261102.1430^p^CARDIOLOGY^Consult^*^Cardiology Cons^55^C" ])
@@ -61,16 +74,19 @@ class ConsultReminderReadsTest < Minitest::Test
     use
     assert_empty RpmsRpc::Consult.for_patient("2^1")
     assert_empty RpmsRpc::Consult.for_patient(2, status_iens: [ "5^" ])
-    assert_nil RpmsRpc::Consult.find(0)
+    assert_nil RpmsRpc::Consult.find(2, 0)
+    assert_nil RpmsRpc::Consult.find(0, 12)
+    assert_nil RpmsRpc::Consult.find("2^1", 12)
     assert_nil RpmsRpc::Consult.resubmittable("x")
     assert_empty @client.calls
   end
 
   def test_find_reads_the_zero_node_and_its_linked_notes
     zero = "3261102.1430^2^55^13^4^13^3261102^^9^10^^5^7^3;PROVIDER,TEST^^^C^O^Y"
-    use("ORQQCN GET CONSULT" => [ zero, "88^CONSULT NOTE^3261103^^^^^^^^^^^1" ])
-    found = RpmsRpc::Consult.find(12)
-    assert_equal [ "ORQQCN GET CONSULT", [ "12", "" ] ], @client.calls.last
+    use("ORQQCN LIST" => [ "12^3261102.1430^p^CARDIOLOGY^Consult^*^Cardiology Cons^55^C" ],
+        "ORQQCN GET CONSULT" => [ zero, "88^CONSULT NOTE^3261103^^^^^^^^^^^1" ])
+    found = RpmsRpc::Consult.find(2, 12)
+    assert_equal [ [ "ORQQCN LIST", [ "2", "", "", "", "" ] ], [ "ORQQCN GET CONSULT", [ "12", "" ] ] ], @client.calls
     assert_equal [ 12, 2, 55, 13, 4, 13, 9, 10, 5, 7, 3, "PROVIDER,TEST", "C", "O", "Y" ],
                  found.values_at(:ien, :patient_dfn, :order_ien, :patient_location_ien, :to_service_ien,
                                  :from_location_ien, :urgency_ien, :place_ien, :status_ien, :last_action_ien,
@@ -79,9 +95,42 @@ class ConsultReminderReadsTest < Minitest::Test
     assert_equal [ { kind: :note, ien: 88, title: "CONSULT NOTE" } ], found[:results]
   end
 
-  def test_find_of_a_consult_not_on_file_is_nil
-    use("ORQQCN GET CONSULT" => [ "-1^Invalid consult" ])
-    assert_nil RpmsRpc::Consult.find(1)
+  def test_find_of_a_listed_consult_the_routine_calls_invalid_is_nil
+    use("ORQQCN LIST" => [ "1^3261102.1430^p^CARDIOLOGY^Consult^^Cardiology Cons^55^C" ],
+        "ORQQCN GET CONSULT" => [ "-1^Invalid consult" ])
+    assert_nil RpmsRpc::Consult.find(2, 1)
+  end
+
+  # The demo build files consult 1 for DFN 99902. find lists the patient's
+  # requests (ORQQCN LIST with no dates, service or status), then reads the
+  # one asked for, which is on that list.
+  def test_find_lists_the_patients_requests_then_reads_its_own
+    client = replay_flow("find_own")
+
+    found = RpmsRpc::Consult.find(99_902, 1)
+
+    assert_equal [ [ "ORQQCN LIST", [ "99902", "", "", "", "" ] ], [ "ORQQCN GET CONSULT", [ "1", "" ] ] ], sent(client)
+    assert_equal CapturedReplies.flow_calls(CONSULT_FIND, "find_own"), sent(client)
+    assert_equal [ 1, 99_902, 5, 206, "PROFILE,MD", "C", "O" ],
+                 found.values_at(:ien, :patient_dfn, :status_ien, :sending_provider_duz, :sending_provider,
+                                 :request_type, :service_rendered)
+  end
+
+  # ORQQCN GET CONSULT reads a request by its IEN alone, so find of DFN
+  # 99902's consult 1 for DFN 4 would answer it. DFN 4's list does not give
+  # 1, so find answers nil and sends nothing after the list (rpms-rpc#919).
+  def test_find_does_not_answer_another_patients_request
+    client = replay_flow("find_another_patients")
+
+    assert_nil RpmsRpc::Consult.find(4, 1)
+    assert_equal [ [ "ORQQCN LIST", [ "4", "", "", "", "" ] ] ], sent(client)
+  end
+
+  def test_find_of_an_ien_not_on_the_patients_list_is_nil_and_sends_only_the_list
+    client = replay_flow("find_not_listed")
+
+    assert_nil RpmsRpc::Consult.find(99_902, 999_999)
+    assert_equal [ [ "ORQQCN LIST", [ "99902", "", "", "", "" ] ] ], sent(client)
   end
 
   def test_resubmittable_reads_the_flag_and_reason

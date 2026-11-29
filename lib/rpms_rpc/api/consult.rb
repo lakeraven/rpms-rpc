@@ -53,24 +53,33 @@ module RpmsRpc
     end
     shape :for_patient, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults"
 
-    # One request: its #123 zero node by field, and the results linked to
-    # it (TIU notes, and medicine results when the build carries them).
+    # One of the patient's requests: its #123 zero node by field, and the
+    # results linked to it (TIU notes, and medicine results when the build
+    # carries them).
     #
-    #   find(consult_ien) => { ien:, entered_at:, patient_dfn:, order_ien:, patient_location_ien:,
-    #                          to_service_ien:, from_location_ien:, requested_at:, procedure:,
-    #                          urgency_ien:, place_ien:, attention_duz:, status_ien:,
-    #                          last_action_ien:, sending_provider_duz:, sending_provider:,
-    #                          request_type:, service_rendered:, significant_findings:, results: [] }
+    #   find(dfn, consult_ien) => { ien:, entered_at:, patient_dfn:, order_ien:, patient_location_ien:,
+    #                               to_service_ien:, from_location_ien:, requested_at:, procedure:,
+    #                               urgency_ien:, place_ien:, attention_duz:, status_ien:,
+    #                               last_action_ien:, sending_provider_duz:, sending_provider:,
+    #                               request_type:, service_rendered:, significant_findings:, results: [] }
     #
     # GETCSLT^ORQQCN1 (ORQQCN1.m:63-90): line 0 is the zero node (DOCLIST^
     # GMRCGUIB, piece 20 cleared) with piece 14 rewritten "DUZ;NAME"; each
     # following line is a linked result, a TIU note as IEN^RESOLVE^TIUSRVLO
     # text with piece 14 "1", a medicine result as sent with piece 14 "2".
     # Values are internal: pointers stay IENs, procedure the variable
-    # pointer as filed. nil for a consult not on file (the routine answers
-    # "-1^Invalid consult", ORQQCN1.m:67).
-    def find(consult_ien)
-      return nil unless positive_id?(consult_ien)
+    # pointer as filed.
+    #
+    # ORQQCN GET CONSULT reads the request by its IEN alone, so find binds
+    # the read to the patient, as Medication.find does (rpms-rpc#837,
+    # rpms-rpc#919): it lists the patient's requests first (ORQQCN LIST with
+    # no dates, service or status, which is every one, GMRCSLM1.m:114-115)
+    # and sends ORQQCN GET CONSULT only for an IEN on that list. nil for an
+    # IEN the list does not give, with only the list sent; nil, with nothing
+    # sent, for a DFN or an IEN that is not a positive integer.
+    def find(dfn, consult_ien)
+      return nil unless positive_id?(dfn) && positive_id?(consult_ien)
+      return nil unless for_patient(dfn).any? { |row| row[:ien] == consult_ien.to_i }
 
       mapping = DataMapper.consult_record
       client = RpmsRpc.client
@@ -81,7 +90,7 @@ module RpmsRpc
 
       record(consult_ien.to_i, lines.first.split("^", -1), lines.drop(1))
     end
-    shape :find, resource: "consults", verb: "GET", path: "/consults/{consult_ien}"
+    shape :find, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/{consult_ien}"
 
     # Whether a cancelled request may be edited and resubmitted:
     # $$EDRESOK^GMRCEDT2 (CANEDIT^ORQQCN1, ORQQCN1.m:117). "1" answers

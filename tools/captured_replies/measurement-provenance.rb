@@ -7,7 +7,8 @@ require "rpms_rpc/api/measurement"
 # BEHOENCX GETVISIT, DDR GETS ENTRY DATA and BEHOVM2 VUNITS calls each row's
 # provenance takes. Demo patient 4's vitals (measurements 5-10) are on visit 6;
 # measurement 13 belongs to demo patient 990001 and has no EVENT DATE/TIME.
-# rpms-rpc#620.
+# find lists the patient's V MEASUREMENTs (DDR LISTER) before it reads one.
+# rpms-rpc#620, #919.
 Measurement = RpmsRpc::Measurement
 
 CAPTURE = {
@@ -33,11 +34,14 @@ CAPTURE = {
     "latest_types_visit" => { about: "latest(4, types: BP and WT, visit 6)",
                               run: -> { Measurement.latest(4, types: %w[BP WT], visit_ien: 6) } },
     "latest_none" => { about: "latest of a DFN no patient holds", run: -> { Measurement.latest(999_999) } },
-    "find_event" => { about: "find(8): demo patient 4's blood pressure, with an EVENT DATE/TIME",
-                      run: -> { Measurement.find(8) } },
-    "find_visit_date" => { about: "find(13): a height with no EVENT DATE/TIME", run: -> { Measurement.find(13) } },
-    "find_eie" => { about: "find(7): the respiration setup marked entered in error", run: -> { Measurement.find(7) } },
-    "find_unknown" => { about: "find of an IEN no measurement holds", run: -> { Measurement.find(999_999_999) } },
+    "find_event" => { about: "find(4, 8): demo patient 4's blood pressure, with an EVENT DATE/TIME",
+                      run: -> { Measurement.find(4, 8) } },
+    "find_visit_date" => { about: "find(990001, 13): a height with no EVENT DATE/TIME",
+                           run: -> { Measurement.find(990_001, 13) } },
+    "find_eie" => { about: "find(4, 7): the respiration setup marked entered in error", run: -> { Measurement.find(4, 7) } },
+    "find_unknown" => { about: "find(4, 999999999): an IEN no measurement holds", run: -> { Measurement.find(4, 999_999_999) } },
+    "find_another_patients" => { about: "find(99902, 8): patient 99902 and patient 4's blood pressure, not on patient 99902's list",
+                                 run: -> { Measurement.find(99_902, 8) } },
     "newest" => { about: "newest_by_type(4)", run: -> { Measurement.newest_by_type(4) } },
     "newest_range" => { about: "newest_by_type(4) bounded to September 2026",
                         run: lambda {

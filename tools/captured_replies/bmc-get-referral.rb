@@ -5,10 +5,11 @@ require "rpms_rpc/api/referral"
 require "rpms_rpc/api/ddr_fileman"
 
 # BMC GET REFERRAL, one RCIS REFERRAL (#90001) record, as Referral.find asks
-# for it (GTRFBYID^BMCRPC1). Run on a fresh throwaway container: a fresh
-# container has no referral, so setup files two minimal ones on demo patient
-# 990001 with DDR FILER, the way test/live/referral_cancel_live_test.rb does:
-# referral 1 with no REFERRAL # (.02), referral 2 with one. rpms-rpc#622, #767.
+# for it (GTRFBYID^BMCRPC1), after the patient's list (BMC SEARCH REFERRAL).
+# Run on a fresh throwaway container: a fresh container has no referral, so
+# setup files two minimal ones on demo patient 990001 with DDR FILER, the way
+# test/live/referral_cancel_live_test.rb does: referral 1 with no REFERRAL #
+# (.02), referral 2 with one. rpms-rpc#622, #767, #919.
 REFERRAL_FILE = "90001"
 NUMBERED = "9000000000002"
 
@@ -44,8 +45,13 @@ CAPTURE = {
     { name: "no_such_referral", inputs: [ "999999999" ], about: "an IEN no referral has: the routine's message, not a record" }
   ],
   flows: {
-    "find_not_on_file" => { about: "Referral.find of an IEN no referral has", run: -> { RpmsRpc::Referral.find("999999999") } },
-    "find_no_number" => { about: "Referral.find of referral 1, which has no referral number", run: -> { RpmsRpc::Referral.find("1") } },
-    "find_numbered" => { about: "Referral.find of referral 2, filed with a referral number", run: -> { RpmsRpc::Referral.find("2") } }
+    "find_not_on_file" => { about: "Referral.find(990001, 999999999): an IEN no referral has, so not on the patient's list",
+                            run: -> { RpmsRpc::Referral.find("990001", "999999999") } },
+    "find_no_number" => { about: "Referral.find(990001, 1): referral 1, on the patient's list, which has no referral number",
+                          run: -> { RpmsRpc::Referral.find("990001", "1") } },
+    "find_numbered" => { about: "Referral.find(990001, 2): referral 2, on the patient's list, filed with a referral number",
+                         run: -> { RpmsRpc::Referral.find("990001", "2") } },
+    "find_another_patients" => { about: "Referral.find(4, 2): patient 4 and patient 990001's referral 2, not on patient 4's list",
+                                 run: -> { RpmsRpc::Referral.find("4", "2") } }
   }
 }.freeze
