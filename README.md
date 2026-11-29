@@ -696,6 +696,27 @@ It adds an "RPC inventory" section to the release notes: both openrpms tags, the
 A column change is listed there, so a consumer that checks the header can see why it stopped matching.
 A tagged commit older than these tasks (before rpms-rpc#833) cannot write this inventory; its release goes without it, and its notes say so, rather than carry one written from a later commit that would describe that commit's coverage.
 
+## Opening a patient
+
+An app opens a patient with `RpmsRpc::Patient.open(dfn)` before it reads that patient's records.
+It opens the patient the way VueCentric does: it runs RPMS's sensitive-record check (`DG SENSITIVE RECORD ACCESS`, sent the DFN alone) and, once the user chooses to go on, logs the access (`DG SENSITIVE RECORD BULLETIN`, which files a DG SECURITY LOG entry, #38.1, and sends RPMS's bulletin).
+
+```ruby
+opening = RpmsRpc::Patient.open(dfn)
+case opening.status
+when :open        then show_chart(dfn, warning: opening.messages)  # messages is [] unless RPMS sent a warning to show
+when :acknowledge then ask_to_continue(opening.messages)            # RPMS's warning; the chart stays closed
+when :refused     then explain(opening.messages)                   # RPMS's reason; open nothing
+end
+
+# The user saw the warning and chose to go on:
+RpmsRpc::Patient.open(dfn, acknowledge: true)  # checks again, logs the access, answers :open
+```
+
+`acknowledge: true` sends the bulletin only when the check still asks for acknowledgment, so the log records a decision the user made, and an app that keeps nothing between the warning and the choice cannot log an access RPMS did not ask about.
+A check that answers no documented code, or a bulletin RPMS does not file, raises `Client::RpcError`, and nothing opens.
+Both calls run under `OR CPRS GUI CHART`; a user whose account lacks that option is refused (`Client::RpcRefusedError`).
+
 ## Order checks
 
 `RpmsRpc::Order.check` runs order checks through `ORWDXC ACCEPT` before an order is saved (#454). Each row is `ORID^checkIEN^CDL^text`. A high or unknown severity requires an override. An empty or unparseable reply is reported as order checks unavailable.

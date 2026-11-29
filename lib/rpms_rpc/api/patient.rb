@@ -4,6 +4,7 @@ require_relative "../shape"
 require_relative "../reply"
 require_relative "registration"
 require_relative "agg"
+require_relative "dg_sensitive"
 require_relative "ddr_fileman"
 require_relative "../context_scope"
 require_relative "../phi_sanitizer"
@@ -30,10 +31,10 @@ module RpmsRpc
     # "*SENSITIVE*" for the SSN and the DOB, and those values win, so ssn
     # reads "*SENSITIVE*" and dob nil. For other records ssn is the SSN as
     # stored. sensitive is SELECT's SENSITIVE piece (DG SECURITY LOG, #38.1):
-    # a host that shows a sensitive record runs the stock flow first,
-    # DgSensitive.check_access (DG SENSITIVE RECORD ACCESS: the warning, and
-    # the DG SECURITY LOG entry) before display. Whether a search result may
-    # show a full SSN is the host's display rule (openrpms-ux S-CHT-01.1).
+    # a host opens the patient with #open (RPMS's sensitive-record check, its
+    # warning and its DG SECURITY LOG entry) before it shows the record.
+    # Whether a search result may show a full SSN is the host's display rule
+    # (openrpms-ux S-CHT-01.1).
     def find(dfn)
       return nil if dfn.nil? || dfn.to_i <= 0
 
@@ -46,6 +47,90 @@ module RpmsRpc
       attrs
     end
     shape :find, resource: "patients", verb: "GET", path: "/patients/{dfn}"
+
+    # What opening a patient answered (#open). status is :open, :acknowledge
+    # or :refused; code is PTSEC^DGSEC4's; messages are RPMS's own lines, the
+    # warning or the reason, [] when it has none.
+    Opening = Data.define(:status, :code, :messages) do
+      def open? = status == :open
+      def needs_acknowledgment? = status == :acknowledge
+      def refused? = status == :refused
+    end
+
+    # PTSEC^DGSEC4's codes, as #open reads them.
+    OPENING_STATUS = { 0 => :open, 1 => :open, 2 => :acknowledge, 3 => :refused, 4 => :refused, 5 => :refused }.freeze
+
+    # Opens a patient the way VueCentric does before it shows any of the
+    # chart: RPMS's own sensitive-record check, then, once the user chooses
+    # to go on, its access log. An app opens the patient this way before it
+    # reads that patient's records.
+    #
+    #   opening = Patient.open(dfn)
+    #   opening.status  :open         go on; messages is a warning to show, or []
+    #                   :acknowledge  show messages (the warning) and ask the user
+    #                                 whether to go on
+    #                   :refused      show messages (RPMS's reason); open nothing
+    #
+    #   Patient.open(dfn, acknowledge: true)  # the user chose to go on
+    #
+    # The check is DG SENSITIVE RECORD ACCESS (PTSEC^DGSEC4), sent the DFN
+    # alone, as VueCentric sends it. Its code decides:
+    #
+    #   0  not sensitive: :open
+    #   1  sensitive, and the user holds DG SENSITIVITY: :open with the
+    #      warning; PTSEC logs the access in DG SECURITY LOG (#38.1) itself
+    #   2  sensitive, and the user does not hold that key: :acknowledge
+    #   3  the user's own record, 4 the user's NEW PERSON entry has no SSN,
+    #   5  the user is restricted from this patient: :refused
+    #
+    # acknowledge: true is the user's choice to go on, made after seeing the
+    # warning. The check runs again and, when its code is still 2, DG
+    # SENSITIVE RECORD BULLETIN (NOTICE^DGSEC4) is sent the DFN alone: RPMS
+    # logs the access in DG SECURITY LOG and sends its bulletin (ACTION 3,
+    # the routine's default), and the answer is :open. Any other code answers
+    # as it does without acknowledge:, and sends no bulletin. So the log
+    # records a decision the user made, and a host that keeps nothing between
+    # the warning and the choice still logs only what RPMS asks it to.
+    #
+    # Both RPCs run under OR CPRS GUI CHART (DgSensitive::CONTEXT), which the
+    # build lists them in; a user whose account lacks it is refused
+    # (Client::RpcRefusedError). A DFN that is not a positive integer raises
+    # ArgumentError and sends nothing. A check that answers no documented
+    # code (-1, no reply, another value), or a bulletin RPMS does not file,
+    # raises Client::RpcError: nothing was decided, so nothing opens.
+    def open(dfn, acknowledge: false)
+      id = Agg.canonical_dfn(dfn)
+      raise ArgumentError, "DFN must be a positive integer" unless id
+
+      client = RpmsRpc.client
+      ContextScope.scoped(client, DgSensitive::CONTEXT) do
+        opening = check_opening(client, id)
+        if acknowledge && opening.needs_acknowledgment?
+          record_access(id)
+          opening = opening.with(status: :open)
+        end
+        opening
+      end
+    end
+    shape :open, resource: "patients", verb: "POST", path: "/patients/{dfn}/open"
+
+    # DG SENSITIVE RECORD ACCESS, sent the DFN alone, read as an Opening.
+    def check_opening(client, id)
+      checked = DgSensitive.parse_access_reply(client.call_rpc(DgSensitive::ACCESS_RPC, id))
+      status = checked && OPENING_STATUS[checked[:result]]
+      raise Client::RpcError, "DG SENSITIVE RECORD ACCESS answered no documented code" unless status
+
+      Opening.new(status: status, code: checked[:result], messages: checked[:messages])
+    end
+    private :check_opening
+
+    # DG SENSITIVE RECORD BULLETIN, sent the DFN alone: the log entry and the
+    # bulletin. Raises unless RPMS answers that it filed them.
+    def record_access(id)
+      logged = DgSensitive.parse_bulletin_result(DataMapper.dg_sensitive_bulletin.fetch_scalar(id))
+      raise Client::RpcError, "DG SENSITIVE RECORD BULLETIN did not record the access" unless logged && logged[:success]
+    end
+    private :record_access
 
     # ORWPT LIST ALL (LISTALL^ORWPT): ONE PAGE of the PATIENT "B" (name)
     # index, in index order, starting AT the text. It is not a filter (#352):
@@ -236,7 +321,7 @@ module RpmsRpc
         ad_flag:          cwad.include?("D"),
         primary_provider: provider,
         # PTINFO piece 9, PTSEC^DGSEC4's code for this user (#946): any code but 0
-        # means the stock sensitive-record flow, DgSensitive.check_access, runs before display.
+        # means the host opens the patient with #open (the sensitive-record check) before display.
         sensitive:        ptinfo && ptinfo[:sensitive_code].to_i.positive?
       }
     end

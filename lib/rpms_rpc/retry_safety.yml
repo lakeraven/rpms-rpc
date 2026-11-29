@@ -326,6 +326,7 @@
 "RpmsRpc::Patient.flags": read
 "RpmsRpc::Patient.lookup": read
 "RpmsRpc::Patient.normalize_lookup_row": read
+"RpmsRpc::Patient.open": non_idempotent_write
 "RpmsRpc::Patient.postings": read
 "RpmsRpc::Patient.race": non_idempotent_write
 "RpmsRpc::Patient.register": non_idempotent_write
