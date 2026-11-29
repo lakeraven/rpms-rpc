@@ -92,12 +92,12 @@ module RpmsRpc
       # BMX) and CIAV VUECENTRIC (a CIA sign-on); primary menu XUSERTOOLS and
       # no keys (which of iCare's optional role keys a care manager holds is
       # the analyst's to decide). openrpms#1401 seeds it (SEEDPERS PROFILE,CM,
-      # openrpms 4f82f270); no release carries it yet, so the row is pending.
-      # When one does, drop pending and add the role to role_refusal_live_test.rb.
+      # openrpms 4f82f270); no published release carries it yet, so a run against
+      # bcer-9.0-20261124-60d39b6-ydb cannot sign the role on.
       Role.new(name: :care_manager, persona: "care_manager", account: "PROFILE,CM",
                access: "PCM123", verify: "PCM123!!", esig: nil,
                contexts: [ "CIAV VUECENTRIC", "BMXRPC", "BQIRPC" ].freeze,
-               keys: [].freeze, xuprogmode: false, pending: "openrpms#1401"),
+               keys: [].freeze, xuprogmode: false),
       # Roll-and-scroll only: no CIAV VUECENTRIC, so no broker signs it on.
       Role.new(name: :billing_technician, persona: "billing_technician", account: "PROFILE,BILL",
                access: "PBIL123", verify: "PBIL123!!", esig: nil,
