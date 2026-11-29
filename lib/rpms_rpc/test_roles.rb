@@ -80,9 +80,12 @@ module RpmsRpc
       # AMHMENU, its keys AMHZMENU and AMHZ DATA ENTRY, and the BH GUI's context
       # AMHGRPC; openrpms#1299 moved behavioral health off the provider, and
       # bcer-9.0-20261124-60d39b6-ydb is the first release that carries it.
+      # OR CPRS GUI CHART, the CPRS chart option, from openrpms#1343
+      # (openrpms 4b8a953d); no published release carries it yet, so a run
+      # against bcer-9.0-20261124-60d39b6-ydb fails the role refusal spec there.
       Role.new(name: :bh_provider, persona: "bh_provider", account: "PROFILE,BH",
                access: "PBH123", verify: "PBH123!!", esig: "123456",
-               contexts: [ "CIAV VUECENTRIC", "BMXRPC", "AMHGRPC" ].freeze,
+               contexts: [ "CIAV VUECENTRIC", "BMXRPC", "AMHGRPC", "OR CPRS GUI CHART" ].freeze,
                keys: [ "PROVIDER", "AMHZMENU", "AMHZ DATA ENTRY" ].freeze, xuprogmode: false),
       # The care manager, who works patient lists in iCare: BQIRPC, the one
       # option that registers iCare's BQI RPCs, BMXRPC (iCare signs on over
