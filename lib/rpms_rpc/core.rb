@@ -30,11 +30,10 @@ module RpmsRpc
     # exception messages. Off by default — production deploys should
     # leave it off. Turn on only for development / offline forensic
     # captures where preserving raw broker payloads matters.
-    attr_accessor :client, :fhir_client, :unsafe_raw_errors
+    attr_accessor :client, :unsafe_raw_errors
 
     def initialize
       @client = nil
-      @fhir_client = nil
       @unsafe_raw_errors = false
     end
   end
@@ -85,27 +84,8 @@ module RpmsRpc
     # The client a surrounding with_client scoped, or nil.
     def scoped_client = Fiber[SCOPED_CLIENT_KEY]
 
-    # DEPRECATED (#360): a FHIR client is host knowledge (ADR 0010, assertion 7).
-    # Every call warns; the method and FhirClient go in a later release.
-    def fhir_client
-      warn_fhir_client_deprecated("RpmsRpc.fhir_client", uplevel: 2)
-      configuration.fhir_client || raise(
-        NotConfiguredError,
-        "RpmsRpc.fhir_client is not configured. Call RpmsRpc.configure { |c| c.fhir_client = ... }."
-      )
-    end
-
     def reset!
       @configuration = Configuration.new
-    end
-
-    # One wording for both deprecated entry points, so a host reading its log
-    # sees the same notice from either. `uplevel` points the warning at the
-    # host's call site, not at the gem.
-    def warn_fhir_client_deprecated(name, uplevel:)
-      warn "[rpms_rpc] DEPRECATED: #{name} is leaving the gem (#360): a FHIR client is host " \
-           "knowledge (ADR 0010, assertion 7). Keep a copy in the host; it will be removed in a later release.",
-           uplevel: uplevel
     end
 
     # Run `block` with exclusive use of the shared broker client.
