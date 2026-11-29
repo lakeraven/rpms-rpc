@@ -1665,13 +1665,17 @@
       "methods": {
         "RpmsRpc::Allergy.awaiting_signature": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOCACV LIST": {
       "methods": {
         "RpmsRpc::Patient.postings": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOCCD GETREF": {
       "methods": {
@@ -1773,13 +1777,17 @@
       "methods": {
         "RpmsRpc::Lab.cover_sheet_orders": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOPGAP GETGOAL": {
       "methods": {
         "RpmsRpc::PatientGoal.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOPTCX PTINFO": {
       "methods": {
@@ -1830,7 +1838,9 @@
       "methods": {
         "RpmsRpc::Medication.profile": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOSICX SITEINFO": {
       "methods": {
@@ -1845,13 +1855,17 @@
       "methods": {
         "RpmsRpc::Vital.grid": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOVM LIST": {
       "methods": {
         "RpmsRpc::Vital.latest_by_type": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOVM SAVE": {
       "methods": {
