@@ -18,6 +18,7 @@ class OrderDialogReadsLiveTest < LiveSpec::Test
 
   ORDER = 4 # DEMO,PATIENT TWO's seeded outpatient prescription, ASPIRIN TAB,SA 800MG
   NO_ORDER = 999_999_999
+  INPATIENT_GROUPS = [ "UD RX", "I RX", "C RX" ].freeze # unit dose, inpatient and clinic medications (#100.98 SHORT NAME)
 
   # DGNM^ORWDX (ORWDX.m:202-204): the B index of DISPLAY GROUP (#100.98),
   # which holds both the NAME and the SHORT NAME; the client sends the short
@@ -41,39 +42,54 @@ class OrderDialogReadsLiveTest < LiveSpec::Test
     assert_empty rows("OREVNTX1 DLGIEN", "NO SUCH DIALOG").reject(&:empty?)
   end
 
-  # ISUDQO^ORWDXM3 (ORWDXM3.m:150-158), ISIVQO^ORIMO and QOGRP^ORWDPS2
-  # (ORWDPS2.m:230): a quick order (#101.41 TYPE Q) is unit dose when its
-  # display group is UD RX, IV when IV RX; QOGRP also takes the inpatient and
-  # clinic medication groups. Each is checked against the dialog's own TYPE
-  # and DISPLAY GROUP.
+  # ISUDQO^ORWDXM3 (ORWDXM3.m:243-253, as OR*3.0*1022 left it): a quick
+  # order (#101.41 TYPE Q) is unit dose when its display group is one of
+  # INPATIENT_GROUPS. ISIVQO^ORIMO (ORIMO.m:37-45): IV when it is IV RX.
+  # QOGRP^ORWDPS2 (ORWDPS2.m:230-248) reads the display group alone, so a
+  # dialog answers it too. Each answer is checked against the entry's own
+  # TYPE and DISPLAY GROUP: one quick order of every display group that has
+  # one, and the stock unit dose, IV and outpatient dialogs. The build holds
+  # no quick order in an inpatient group (openrpms#1389 removed the FOIA test
+  # entries that were), so every quick order answers ISUDQO 0.
   def test_quick_order_kind_follows_its_display_group
-    groups = listed("100.98", ".01;3").to_h { |g| [ g[:pieces][1], g[:ien].to_s ] }
+    groups = listed("100.98", ".01;3").to_h { |g| [ g[:ien].to_s, g[:pieces][1] ] }
     dialogs = listed("101.41", ".01;4;5")
-    unit_dose = dialogs.find { |d| d[:pieces][1] == "Q" && d[:pieces][2] == groups.fetch("UD RX") } || flunk("no unit dose quick order on #101.41")
-    outpatient = dialogs.find { |d| d[:pieces][1] == "Q" && d[:pieces][2] == groups.fetch("O RX") } || flunk("no outpatient quick order on #101.41")
-    dialog = dialogs.find { |d| d[:pieces][0] == "PSJ OR PAT OE" } || flunk("no PSJ OR PAT OE dialog")
+    quick_orders = dialogs.select { |d| d[:pieces][1] == "Q" }.uniq { |d| d[:pieces][2] }
+    assert_includes quick_orders.map { |q| groups[q[:pieces][2]] }, "IV RX", "an IV RX quick order on #101.41"
+    quick_orders.each do |quick|
+      group = groups[quick[:pieces][2]]
+      inpatient = INPATIENT_GROUPS.include?(group) ? "1" : "0"
+      said = "#{quick[:pieces][0]}, display group #{group}"
+      assert_equal inpatient, value("ORWDXM3 ISUDQO", quick[:ien].to_s), said
+      assert_equal inpatient, value("ORWDPS2 QOGRP", quick[:ien].to_s), said
+      assert_equal group == "IV RX" ? "1" : "0", value("ORIMO ISIVQO", quick[:ien].to_s), said
+    end
 
-    assert_equal "1", value("ORWDXM3 ISUDQO", unit_dose[:ien].to_s), "#{unit_dose[:pieces][0]} is a UD RX quick order"
-    assert_equal "0", value("ORWDXM3 ISUDQO", outpatient[:ien].to_s), "#{outpatient[:pieces][0]} is an O RX one"
-    assert_equal "0", value("ORWDXM3 ISUDQO", dialog[:ien].to_s), "a dialog (TYPE D) is no quick order"
-    assert_equal "1", value("ORWDPS2 QOGRP", unit_dose[:ien].to_s)
-    assert_equal "0", value("ORWDPS2 QOGRP", outpatient[:ien].to_s)
-    iv = groups["IV RX"]
-    iv_order = iv && dialogs.find { |d| d[:pieces][1] == "Q" && d[:pieces][2] == iv }
-    assert_equal "0", value("ORIMO ISIVQO", unit_dose[:ien].to_s)
-    assert_equal "1", value("ORIMO ISIVQO", iv_order[:ien].to_s) if iv_order
+    unit_dose, iv, outpatient = { "PSJ OR PAT OE" => "UD RX", "PSJI OR PAT FLUID OE" => "IV RX", "PSO OERR" => "O RX" }.map do |name, group|
+      dialog = dialogs.find { |d| d[:pieces][0] == name } || flunk("no #{name} dialog")
+      assert_equal [ "D", group ], [ dialog[:pieces][1], groups[dialog[:pieces][2]] ], "#{name} is the #{group} dialog"
+      dialog[:ien].to_s
+    end
+    assert_equal "0", value("ORWDXM3 ISUDQO", unit_dose), "a dialog (TYPE D) is no quick order"
+    assert_equal "0", value("ORIMO ISIVQO", iv), "a dialog (TYPE D) is no quick order"
+    assert_equal "1", value("ORWDPS2 QOGRP", unit_dose), "QOGRP reads the display group alone"
+    assert_equal "0", value("ORWDPS2 QOGRP", outpatient)
   end
 
-  # FORMID^ORWDXM (ORWDXM.m:68-74): a dialog's form; a quick order with no
-  # form of its own takes its display group's default dialog's.
+  # FORMID^ORWDXM (ORWDXM.m:69-77): a dialog's WINDOW FORM ID (#101.41 field
+  # 55); a quick order with none of its own takes its display group's DEFAULT
+  # DIALOG's (#100.98 field 4). The build's one medication quick order is an
+  # IV RX one.
   def test_a_quick_order_shares_its_groups_dialog_form
-    unit_dose_dialog = value("OREVNTX1 DLGIEN", "PSJ OR PAT OE")
-    form = value("ORWDXM FORMID", unit_dose_dialog)
-    assert_operator form.to_i, :>, 0
-    refute_equal form, value("ORWDXM FORMID", value("OREVNTX1 DLGIEN", "PSO OERR")), "inpatient and outpatient medications are different forms"
-    groups = listed("100.98", ".01;3").to_h { |g| [ g[:pieces][1], g[:ien].to_s ] }
-    quick = listed("101.41", ".01;4;5").find { |d| d[:pieces][1] == "Q" && d[:pieces][2] == groups.fetch("UD RX") } || flunk("no unit dose quick order")
-    assert_equal form, value("ORWDXM FORMID", quick[:ien].to_s), "#{quick[:pieces][0]} opens the unit dose form"
+    unit_dose_form = value("ORWDXM FORMID", value("OREVNTX1 DLGIEN", "PSJ OR PAT OE"))
+    assert_operator unit_dose_form.to_i, :>, 0
+    refute_equal unit_dose_form, value("ORWDXM FORMID", value("OREVNTX1 DLGIEN", "PSO OERR")), "inpatient and outpatient medications are different forms"
+    iv = listed("100.98", ".01;3;4").find { |g| g[:pieces][1] == "IV RX" } || flunk("no IV RX display group")
+    quick = listed("101.41", ".01;4;5;55").find { |d| d[:pieces][1] == "Q" && d[:pieces][2] == iv[:ien].to_s } || flunk("no IV RX quick order on #101.41")
+    assert_empty quick[:pieces][3], "#{quick[:pieces][0]} has no form of its own"
+    iv_form = value("ORWDXM FORMID", iv[:pieces][2])
+    assert_operator iv_form.to_i, :>, 0, "IV RX's default dialog has a form"
+    assert_equal iv_form, value("ORWDXM FORMID", quick[:ien].to_s), "#{quick[:pieces][0]} opens the IV form"
   end
 
   # GETBYIFN^ORWORR (ORWORR.m:129): ~IFN;ACTION^GROUP^ENTERED^START^STOP^
