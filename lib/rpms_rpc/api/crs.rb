@@ -58,9 +58,10 @@ module RpmsRpc
   # 0^COULD NOT CREATE REPORT ENTRY. BGPG 25 SAVE SITE PARAMETERS files .04
   # unvalidated, so a site entry saved with another value refuses every report.
   #
-  # On a YottaDB build JOBPAR^%ZOSV does not recognise a yottadb process, so
-  # CHECK REPORT STATUS can read a report that is still running as ERRORED
-  # (openrpms#1305), and wait_for_report then raises ReportFailedError.
+  # On a YottaDB build without the openrpms#1305 fix, JOBPAR^%ZOSV does not
+  # recognise a yottadb process, so CHECK REPORT STATUS can read a report that
+  # is still running as ERRORED, and wait_for_report then raises
+  # ReportFailedError. Builds with the fix report it RUNNING until it completes.
   #
   # ## The RPC names
   #
@@ -254,8 +255,9 @@ module RpmsRpc
 
     # BGPG 25 CHECK REPORT STATUS (CHK^BGPXGU): the signed-on user's CRS
     # reports. A write: CHK^BGPXGU deletes a report with no end time whose
-    # start is more than seven days old while it lists. On a YottaDB build a
-    # running report can be listed ERRORED (openrpms#1305; see the module doc).
+    # start is more than seven days old while it lists. On a YottaDB build
+    # without the openrpms#1305 fix a running report can be listed ERRORED
+    # (see the module doc).
     #
     # @return [Array<Hash>] one { ien:, name:, user:, type:, status: ("QUEUED",
     #   "RUNNING", "COMPLETED" or "ERRORED"), output_type:, export_files:,
@@ -297,9 +299,9 @@ module RpmsRpc
     # @param interval [Numeric] seconds between polls
     # @return [Hash] the report's report_status row
     # @raise [ReportFailedError] the report ERRORED or is no longer listed.
-    #   On a YottaDB build CHECK REPORT STATUS can read a running report as
-    #   ERRORED (openrpms#1305), so this can be raised for a report that later
-    #   completes.
+    #   On a YottaDB build without the openrpms#1305 fix CHECK REPORT STATUS
+    #   can read a running report as ERRORED, so this can be raised for a
+    #   report that later completes.
     # @raise [TimeoutError] naming the report and its last status
     def wait_for_report(report_ien, timeout:, interval: 5)
       ien = positive_ien!(report_ien.is_a?(Hash) ? report_ien[:report_ien] : report_ien, "report").to_i
