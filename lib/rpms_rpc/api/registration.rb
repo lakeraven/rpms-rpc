@@ -16,7 +16,7 @@ module RpmsRpc
   # provenance notes).
   #
   # The AG capsule owns demographics filing into PATIENT (#2) and IHS PATIENT
-  # (#9000001), the 41-multiple HRN, HL7/MPI staging into ^XTMP("AGHL7"), the
+  # (#9000001), the 41-multiple HRN, HL7 staging into ^XTMP("AGHL7"), the
   # ^AGPATCH register stamp, and the edit-check battery, so delegation
   # INHERITS that logic instead of drifting from it. (Verdict "delegate":
   # rpms-rpc#214, capture-verified.) The create goes through AG's "New
@@ -24,6 +24,50 @@ module RpmsRpc
   # community as its own parameters (RpmsRpc::Agg::NEW_PATIENT_WINDOW;
   # rpms-rpc#297), so AG files them with everything else. Nothing is filed
   # around AG.
+  #
+  # ## The registration events AG's RPCs do not run (rpms-rpc#419)
+  #
+  # IHS registration runs events after an add or an edit. BPRM 6.0 calls
+  # them itself (BMW.BSF.SP.AgPatientRegisterEvent and AgPatientUpdateEvent,
+  # openrpms docs/bmw-bsf-sp-inventory.tsv). AGG ADD NEW PATIENT and AGG
+  # UPDATE PATIENT run most of them through ^AGGEXPRT. A successful register
+  # or update names the others in events_not_sent:, so a host can say they
+  # were not sent rather than appear to have sent them:
+  #
+  #   :mpi_message             register. The MPI (patient index) message,
+  #                            CREATMSG^AGMPIHLO and NOTIF^AGMPIHLO, is never
+  #                            sent: no AGG routine calls ^AGMPIHLO, and
+  #                            roll-and-scroll AG has the same calls commented
+  #                            out (AG0.m:137-145).
+  #   :registered_hl7_event    register, when nothing after the create runs
+  #                            AG^AGHL7 (hrn_source :given, or clerk mode).
+  #                            ADD^AGGEXPRT only stages
+  #                            ^XTMP("AGHL7AG",site,DFN,"REGISTER")
+  #                            (AGGEXPRT.m:9-14). Protocol AG REGISTER A
+  #                            PATIENT fires the next time AG^AGHL7 runs: the
+  #                            next AGG UPDATE PATIENT for any patient
+  #                            (EDIT^AGGEXPRT, AGGEXPRT.m:28) or
+  #                            roll-and-scroll AG's exit action (AGHL7.m:35).
+  #                            A derived or temporary HRN is filed with AGG
+  #                            UPDATE PATIENT in the same register call, which
+  #                            fires it then: with REGISTER and UPDATE both
+  #                            staged, AG^AGHL7 fires REGISTER (AGHL7.m:29-33,
+  #                            :41).
+  #   :registration_log_stamp  update. UPD^AGGPTUPD stamps #9000001 .03/.12
+  #                            (AGGPTUPD.m:130-133) and writes no ^AGPATCH
+  #                            entry: AG's log of patients registered or
+  #                            edited, which UPDATE1^AGED writes (AGED.m:56)
+  #                            and AG's registration reports walk
+  #                            (AGGRPRT1.m:19-23).
+  #
+  # The rest runs: immunization auto-add (AUTOADD^BIPATE, AGGEXPRT.m:7), the
+  # ^AGPATCH stamp on register (AGGPTADD.m:130) and the update HL7 event
+  # (AGGEXPRT.m:28). Read from the FOIA source (Patient Registration GUI 1.0
+  # patch 1, IHS Patient Registration 7.1). Still open, and a question of
+  # data rather than source: which subscribers the two protocols (#101) have
+  # on a build, and so whether a protocol firing reaches an MPI subscriber
+  # without ^AGMPIHLO. The gem sends none of these events itself: it ships
+  # no M.
   #
   # ## No composition path (rpms-rpc#409)
   #
@@ -276,6 +320,10 @@ module RpmsRpc
     #                                                     success while filing
     #                                                     nothing (rpms-rpc#562).
     #
+    #   Success also carries events_not_sent: [:mpi_message], with
+    #   :registered_hl7_event after it when no HRN update follows the create
+    #   (hrn_source :given, or clerk mode). See the module doc (rpms-rpc#419).
+    #
     #   A derived HRN (no hrn:) is filed after the create with .02///, past the
     #   input transform, so it is first put to HRN^AGGWVAL with the new DFN, as a
     #   given hrn: is before the create. One another patient holds at this
@@ -385,7 +433,8 @@ module RpmsRpc
         return failed if failed
       end
 
-      with_unfiled({ success: true, dfn: dfn, created: true, hrn: hrn }, agg_unsent(attrs))
+      result = { success: true, dfn: dfn, created: true, hrn: hrn, events_not_sent: register_events_not_sent(source) }
+      with_unfiled(result, agg_unsent(attrs))
     rescue Client::FrameTooLongError => e
       # AG's field check or the duplicate lookup could not be framed (#472);
       # the add answers its own refusal (Agg). Both come before the add.
@@ -528,7 +577,8 @@ module RpmsRpc
     # unknown attribute or a malformed value, all before sending anything.
     #
     # Returns:
-    #   { success: true, dfn: }
+    #   { success: true, dfn:, events_not_sent: [:registration_log_stamp] }
+    #     UPD writes no ^AGPATCH stamp; see the module doc (rpms-rpc#419)
     #   { success: false, error: :invalid_dfn / :no_fields, message: }
     #     (:invalid_dfn also when AG finds no #2 or #9000001 entry to lock)
     #   { success: false, error: :lock_failed, message: }  AG's lock is held
@@ -1271,7 +1321,7 @@ module RpmsRpc
 
         filed << window
       end
-      { success: true, dfn: dfn }
+      { success: true, dfn: dfn, events_not_sent: [ :registration_log_stamp ] }
     end
 
     # { window => { PARAMETER => value } } for the attributes given, after
@@ -1532,6 +1582,17 @@ module RpmsRpc
       unsent << :community if present?(attrs[:community])
       unsent << :extra_fields unless Array(attrs[:extra_fields]).empty?
       unsent
+    end
+
+    # The module doc's events a successful register did not send (#419). A
+    # derived or temporary HRN is filed with AGG UPDATE PATIENT, whose
+    # EDIT^AGGEXPRT runs AG^AGHL7 and fires the REGISTER event the create
+    # staged. A given HRN rides the create, and no HRN sends no update, so
+    # that event stays staged.
+    def register_events_not_sent(source)
+      return [ :mpi_message ] if %i[derive temporary].include?(source)
+
+      [ :mpi_message, :registered_hl7_event ]
     end
 
     # A successful result names what was not filed; failures pass through.

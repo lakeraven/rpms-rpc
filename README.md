@@ -13,6 +13,11 @@ the audit trail.
 Patient registration checks AG's name/DOB candidates before adding. See
 [registration safety and duplicate overrides](docs/REGISTRATION_SAFETY.md).
 
+A successful registration or edit names, in `events_not_sent:`, the registration events AG's RPCs did not run.
+After a registration that is the MPI (patient index) message, which they never send, and the "registered" HL7 event when nothing later in the call fires it; after an edit, the registration-log stamp (`^AGPATCH`).
+A host can show these rather than appear to have sent them.
+The `RpmsRpc::Registration` module doc gives each one's FOIA routine and line ([#419](https://github.com/lakeraven/rpms-rpc/issues/419)).
+
 ## Why a separate gem?
 
 Historically the VistA RPC client lived inside a Rails app

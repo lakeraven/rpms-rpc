@@ -11,10 +11,11 @@ module RpmsRpc
   # Symbolic API for the IHS **AG** package's GUI registration RPCs (the AGG*
   # namespace, context option AGGRPC). These encapsulate the AG registration
   # business logic — demographics filing into PATIENT (#2) and IHS PATIENT
-  # (#9000001), the HEALTH RECORD 41-multiple, HL7/MPI staging into
+  # (#9000001), the HEALTH RECORD 41-multiple, HL7 staging into
   # ^XTMP("AGHL7"), the ^AGPATCH register stamp, and the completeness
   # edit-check battery — so a client that DELEGATES to them inherits the
-  # capsule instead of reimplementing it (see RpmsRpc::Registration).
+  # capsule instead of reimplementing it (see RpmsRpc::Registration, which
+  # also names the registration events they do not run, rpms-rpc#419).
   #
   # AG is an RPMS-only package, on every RPMS baseline (rpms-rpc#407).
   # RpmsRpc::Registration registers through it alone: the VOA + DDR

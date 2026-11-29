@@ -72,7 +72,7 @@ class RegistrationSafetyTest < Minitest::Test
   end
 
   def test_second_registration_refuses_and_only_one_patient_is_added
-    assert_equal({ success: true, dfn: 990_057, created: true, hrn: "990057" },
+    assert_equal({ success: true, dfn: 990_057, created: true, hrn: "990057", events_not_sent: [ :mpi_message ] },
                  register(ATTRS, cia: "register_first", bmx: "lookup_first"))
     assert_equal CapturedReplies.flow_calls(SLUG, "register_first"), sent
     assert_equal [ QUERY, "", "1", "1" ], the_lookup[:params]
@@ -92,7 +92,7 @@ class RegistrationSafetyTest < Minitest::Test
   def test_explicit_boolean_override_allows_add_but_still_looks_up
     result = register(ATTRS.merge(allow_duplicate: true), cia: "register_override", bmx: "lookup_second")
 
-    assert_equal({ success: true, dfn: 990_058, created: true, hrn: "990058" }, result)
+    assert_equal({ success: true, dfn: 990_058, created: true, hrn: "990058", events_not_sent: [ :mpi_message ] }, result)
     refute_empty lookups
     assert_equal CapturedReplies.flow_calls(SLUG, "register_override"), sent
   end
@@ -101,7 +101,7 @@ class RegistrationSafetyTest < Minitest::Test
   def test_reviewed_dfns_covering_every_candidate_files
     result = register(ATTRS.merge(reviewed_dfns: [ 990_057 ]), cia: "register_override", bmx: "lookup_second")
 
-    assert_equal({ success: true, dfn: 990_058, created: true, hrn: "990058" }, result)
+    assert_equal({ success: true, dfn: 990_058, created: true, hrn: "990058", events_not_sent: [ :mpi_message ] }, result)
     assert_equal CapturedReplies.flow_calls(SLUG, "register_override"), sent
   end
 

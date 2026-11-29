@@ -40,7 +40,7 @@ class RegistrationEligibilityUpdateLiveTest < LiveSpec::Test
     result = RpmsRpc::Registration.update(DFN, enrollment_number: wanted[".07"], tribe: wanted["1108"],
                                                tribe_quantum: wanted["1109"], blood_quantum: wanted["1110"],
                                                classification: wanted["1111"], eligibility_status: wanted["1112"])
-    assert_equal({ success: true, dfn: DFN }, result)
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ] }, result)
 
     assert_equal wanted, filed_values, "IHS PATIENT holds what AG's Eligibility window filed"
     standing = RpmsRpc::Tribal.enrollment(DFN)

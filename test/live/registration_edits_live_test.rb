@@ -40,7 +40,7 @@ class RegistrationEditsLiveTest < LiveSpec::Test
 
     result = Reg.change_address(ADDRESS_DFN, moved_on: moved, address_line1: "12 LIVE TEST RD", city: "ELSEWHERE")
 
-    assert_equal({ success: true, dfn: ADDRESS_DFN, history: true }, result)
+    assert_equal({ success: true, dfn: ADDRESS_DFN, events_not_sent: [ :registration_log_stamp ], history: true }, result)
     assert_equal({ ".111" => "12 LIVE TEST RD", ".114" => "ELSEWHERE" }, fileman("2", "#{ADDRESS_DFN},", ".111;.114"))
     history = Reg.address_history(ADDRESS_DFN)
     assert_equal before.size + 1, history.size

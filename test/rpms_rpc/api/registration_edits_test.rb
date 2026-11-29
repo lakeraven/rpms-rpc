@@ -80,7 +80,7 @@ class RegistrationEditsTest < Minitest::Test
 
     result = Reg.change_address(DFN, moved_on: CAPTURE_DAY - 3, address_line1: "3 NEWER RD")
 
-    assert_equal({ success: true, dfn: DFN, history: true }, result)
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ], history: true }, result)
     assert_equal [ "ORWU DT", "AGG LOCK PATIENT", "DDR GETS ENTRY DATA", "DDR GETS ENTRY DATA", "AGG UPDATE PATIENT",
                    "DDR GETS ENTRY DATA", "DDR GETS ENTRY DATA", "DDR FILER", "AGG UNLOCK PATIENT" ], rpcs_sent
     node = "+1,#{DFN},"
@@ -98,7 +98,7 @@ class RegistrationEditsTest < Minitest::Test
 
     result = Reg.change_address(DFN, moved_on: CAPTURE_DAY - 400, address_line1: "2 NEW RD")
 
-    assert_equal({ success: true, dfn: DFN, history: true }, result)
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ], history: true }, result)
     refute(filer_calls.first.last[1].values.any? { |row| row.start_with?("9000001.83^.11^") })
     assert_sends_the_recorded_flow
   end
@@ -108,7 +108,7 @@ class RegistrationEditsTest < Minitest::Test
 
     result = Reg.change_address(DFN, phone_work: "406-555-0199")
 
-    assert_equal({ success: true, dfn: DFN, history: false }, result)
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ], history: false }, result)
     assert_empty filer_calls
     assert_sends_the_recorded_flow
   end

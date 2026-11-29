@@ -291,7 +291,7 @@ class RegistrationCreateTest < Minitest::Test
   def test_s_reg_05_1_a_temporary_hrn_is_filed_after_the_create
     result = register(PATIENTS["temporary"], "temporary")
 
-    assert_equal({ success: true, dfn: 990_063, created: true, hrn: "T00001" }, result)
+    assert_equal({ success: true, dfn: 990_063, created: true, hrn: "T00001", events_not_sent: [ :mpi_message ] }, result)
     assert_equal CapturedReplies.flow_calls(SLUG, "temporary"), sent
     refute add_pairs.any? { |p| p.start_with?("AGGPTHRN=") }, "the create sends no HRN"
     assert_equal [ "990063" ], agg_calls("AGG GET TEMP PAT HRN").first[:params]
@@ -306,6 +306,20 @@ class RegistrationCreateTest < Minitest::Test
     assert_includes add_pairs, "AGGPTHRN=12345"
     checked = agg_calls("AGG WINDOW DATA VALIDATION").map { |c| c[:params][1] }
     assert_includes checked, "AGGPTHRN=12345\x1cDFN="
+    assert_empty agg_calls("AGG UPDATE PATIENT")
+  end
+
+  # rpms-rpc#419: AG never sends the MPI message. The REGISTER HL7 event the
+  # create stages fires when an AGG UPDATE PATIENT runs AG^AGHL7: a derived or
+  # temporary HRN is filed that way in the same call, a given one is not.
+  def test_a_registration_names_the_events_ag_did_not_send
+    assert_equal [ :mpi_message ], register(ATTRS, "greenfield")[:events_not_sent]
+    refute_empty agg_calls("AGG UPDATE PATIENT")
+
+    assert_equal [ :mpi_message ], register(PATIENTS["temporary"], "temporary")[:events_not_sent]
+    refute_empty agg_calls("AGG UPDATE PATIENT")
+
+    assert_equal [ :mpi_message, :registered_hl7_event ], register(PATIENTS["given"], "given")[:events_not_sent]
     assert_empty agg_calls("AGG UPDATE PATIENT")
   end
 

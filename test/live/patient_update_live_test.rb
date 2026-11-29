@@ -16,7 +16,8 @@ require "rpms_rpc/api/ddr_fileman"
 # email changes (EML^AGGUL1, AGGUL1.m:318-331). EDIT^AGGEXPRT (AGGPTUPD.m:133)
 # stages the HL7 export in ^XTMP("AGHL7"), which no FileMan read reaches, so
 # it is not asserted. UPD writes no ^AGPATCH stamp (only roll-and-scroll AG
-# does, AGMAN.m:28), so none is asserted (rpms-rpc#381).
+# does, AGMAN.m:28), so none is asserted (rpms-rpc#381), and the result
+# names it in events_not_sent: (rpms-rpc#419).
 class PatientUpdateLiveTest < LiveSpec::Test
   runs_as :front_desk_clerk
   writes!
@@ -30,7 +31,7 @@ class PatientUpdateLiveTest < LiveSpec::Test
 
     result = RpmsRpc::Patient.update(DFN, phone_work: "406-555-0199")
 
-    assert_equal({ success: true, dfn: DFN }, result)
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ] }, result)
     assert_equal before.merge(phone_work: "406-555-0199"), RpmsRpc::Patient.contact(DFN)
   end
 
@@ -42,7 +43,7 @@ class PatientUpdateLiveTest < LiveSpec::Test
 
     result = RpmsRpc::Patient.update(DFN, email: "ember.avery@example.test")
 
-    assert_equal({ success: true, dfn: DFN }, result)
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ] }, result)
     assert_equal before.merge(email: "ember.avery@example.test"), RpmsRpc::Patient.contact(DFN)
   end
 

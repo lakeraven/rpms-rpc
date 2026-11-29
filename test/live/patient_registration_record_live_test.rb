@@ -82,7 +82,7 @@ class PatientRegistrationRecordLiveTest < LiveSpec::Test
                                           birth_city: "SPRINGFIELD", birth_state: "27", employer: "1",
                                           employment_status: "FULL-TIME")
 
-    assert_equal({ success: true, dfn: dfn }, result)
+    assert_equal({ success: true, dfn: dfn, events_not_sent: [ :registration_log_stamp ] }, result)
     assert_equal({ ".02" => "M", ".03" => "2510203", ".05" => "2", ".08" => "1", ".092" => "SPRINGFIELD", ".093" => "27" },
                  fileman("2", dfn, ".02;.03;.05;.08;.092;.093"))
     assert_equal({ ".19" => "1", ".21" => "1" }, fileman(IHS_PATIENT_FILE, dfn, ".19;.21"))
@@ -104,7 +104,7 @@ class PatientRegistrationRecordLiveTest < LiveSpec::Test
     before = name_changes(dfn)
 
     corrected = "#{attrs[:name_last]},DEMI"
-    assert_equal({ success: true, dfn: dfn }, RpmsRpc::Patient.update(dfn, name: corrected))
+    assert_equal({ success: true, dfn: dfn, events_not_sent: [ :registration_log_stamp ] }, RpmsRpc::Patient.update(dfn, name: corrected))
 
     assert_equal corrected, fileman("2", dfn, ".01")[".01"]
     assert_equal before, name_changes(dfn)
@@ -125,7 +125,7 @@ class PatientRegistrationRecordLiveTest < LiveSpec::Test
     result = RpmsRpc::Patient.update(dfn, address_line1: "12 EXAMPLE RD", city: "ANYWHERE", state: "27", zip: "59001",
                                           phone_home: "406-555-0142")
 
-    assert_equal({ success: true, dfn: dfn }, result)
+    assert_equal({ success: true, dfn: dfn, events_not_sent: [ :registration_log_stamp ] }, result)
     assert_equal({ ".111" => "12 EXAMPLE RD", ".114" => "ANYWHERE", ".115" => "27", ".116" => "59001", ".131" => "406-555-0142" },
                  fileman("2", dfn, ".111;.114;.115;.116;.131"))
   end

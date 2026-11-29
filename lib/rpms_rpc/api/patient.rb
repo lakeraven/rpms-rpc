@@ -123,7 +123,7 @@ module RpmsRpc
     #
     # See RpmsRpc::Registration.register for the attrs contract and the HRN
     # policy (Registration.hrn_mode). Returns
-    #   { success: true, dfn:, created: }           on success,
+    #   { success: true, dfn:, created:, events_not_sent: } on success,
     #   { success: false, error: Symbol, message: } on rejection
     #     (:duplicate_identity with candidate_dfns; :identity_unverifiable;
     #      :agg_rejected / :hrn_file_failed / :hrn_already_assigned;
