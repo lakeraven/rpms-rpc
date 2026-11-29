@@ -134,7 +134,8 @@ class RegistrationTest < Minitest::Test
     result = Reg.update(DFN, dob: Date.new(1997, 3, 15), phone_home: "406-555-0101", email: "una@example.test",
                              tribe: "204", eligibility_status: "direct only")
 
-    assert_equal({ success: true, dfn: DFN }, result)
+    # UPD writes no ^AGPATCH stamp, and the result says so (rpms-rpc#419).
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ] }, result)
     assert_sent_flow("three_windows")
     assert_equal [
       [ "Personal Detail", { "AGGPTDOB" => "03/15/1997" } ],
@@ -259,7 +260,7 @@ class RegistrationTest < Minitest::Test
 
     result = Reg.update(DFN, religion: "1", employer: "1", employment_status: "full-time", marital_status: "2")
 
-    assert_equal({ success: true, dfn: DFN }, result)
+    assert_equal({ success: true, dfn: DFN, events_not_sent: [ :registration_log_stamp ] }, result)
     assert_equal [ [ "Personal Detail", { "AGGPTRLG" => "1", "AGGPTEPL" => "1", "AGGEMSTS" => "FULL-TIME", "AGGPTMAR" => "2" } ] ],
                  sent_windows
     assert_sent_flow("personal_detail")
