@@ -218,7 +218,7 @@ notes = run.call("ProgressNote.list") { RpmsRpc::ProgressNote.list(ctx[:dfn]) }
 ctx[:note] = first_ien(notes, :ien, :note_ien, :id)
 orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
-# Order.summaries reads orders by id alone, so when the discovered patient has none it takes the first ORDER (#100) on file.
+# Order.summaries takes ORDER (#100) ids: the discovered patient's first order, or when it has none the first order on file.
 ctx[:any_order] = ctx[:order]
 unless ctx[:any_order]
   on_file = run.call("DdrFileman.lister(ORDER)") { RpmsRpc::DdrFileman.lister(file: "100", fields: ".02", flags: "IP", max: "1") }
