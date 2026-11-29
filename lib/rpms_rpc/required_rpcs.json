@@ -45,6 +45,9 @@
       "ORQQAL LIST",
       "ORWDAL32 SAVE ALLERGY"
     ],
+    "RpmsRpc::Audit": [
+      "LKR FIELD AUDIT"
+    ],
     "RpmsRpc::Authentication": [
       "BGOUTL CHKSEC",
       "DDR LISTER",
@@ -3421,6 +3424,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/vital-stock.yml"
+      ]
+    },
+    "LKR FIELD AUDIT": {
+      "methods": {
+        "RpmsRpc::Audit.field_audit": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/lkr-field-audit.yml"
       ]
     },
     "OREVNTX PAT": {

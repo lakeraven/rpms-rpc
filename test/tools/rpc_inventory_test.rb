@@ -38,9 +38,12 @@ class RpcInventoryTest < Minitest::Test
   def test_one_row_per_registered_rpc_in_byte_order
     csv_lines = files["rpc-inventory.csv"].lines
     assert_equal I::COLUMNS.join(","), csv_lines.first.chomp
-    assert_equal 5592, rows.size
+    registered, sent_only = rows.partition { |r| [ r["registered_iris"], r["registered_ydb"] ].include?("yes") }
+    assert_equal 5592, registered.size
+    # An RPC the gem sends that these releases do not register still has its row: LKR FIELD AUDIT came after them (#754).
+    assert_equal [ "LKR FIELD AUDIT" ], sent_only.map { |r| r["rpc"] }
     assert_equal rows.map { |r| r["rpc"] }.sort_by(&:b), rows.map { |r| r["rpc"] }
-    assert_equal 5593, csv_lines.size
+    assert_equal 5594, csv_lines.size
   end
 
   # A known row on IRIS: ORWU USERINFO is registered and callable, served by CIAV VUECENTRIC, sent by read wrappers
