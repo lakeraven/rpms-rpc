@@ -390,6 +390,8 @@
       "BEHOPTPC GETBDP",
       "DDR GETS ENTRY DATA",
       "DDR LISTER",
+      "DG SENSITIVE RECORD ACCESS",
+      "DG SENSITIVE RECORD BULLETIN",
       "ORPRF HASFLG",
       "ORWPT CWAD",
       "ORWPT FULLSSN",
@@ -3376,18 +3378,22 @@
     },
     "DG SENSITIVE RECORD ACCESS": {
       "methods": {
-        "RpmsRpc::DgSensitive.check_access": "non_idempotent_write"
+        "RpmsRpc::DgSensitive.check_access": "non_idempotent_write",
+        "RpmsRpc::Patient.open": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/dg-sensitive.yml"
+        "test/fixtures/captured_replies/dg-sensitive.yml",
+        "test/fixtures/captured_replies/patient-open.yml"
       ]
     },
     "DG SENSITIVE RECORD BULLETIN": {
       "methods": {
-        "RpmsRpc::DgSensitive.record_bulletin": "non_idempotent_write"
+        "RpmsRpc::DgSensitive.record_bulletin": "non_idempotent_write",
+        "RpmsRpc::Patient.open": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/dg-sensitive.yml"
+        "test/fixtures/captured_replies/dg-sensitive.yml",
+        "test/fixtures/captured_replies/patient-open.yml"
       ]
     },
     "DGWPT CLINRNG": {

@@ -29,8 +29,8 @@ module RpmsRpc
   # sensitive-record check (ISSENS) logs nothing. A row shows what PTINFO shows
   # this user, and no more: its SSN piece is always XXX-XX-XXXX, and it is not
   # kept. sensitive is PTINFO piece 9, PTSEC^DGSEC4's code for this user, as
-  # Patient.brief_header reads it (#946): true means the host runs the stock
-  # sensitive-record flow (DgSensitive.check_access) before it opens the chart
+  # Patient.brief_header reads it (#946): true means the host opens the patient
+  # with Patient.open (RPMS's sensitive-record check) before it shows the chart
   # (S-CHT-01.4). A patient PTINFO no longer finds keeps its row with nil
   # identifiers.
   module PatientSelection

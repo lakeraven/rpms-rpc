@@ -6,8 +6,8 @@ require "rpms_rpc/api/patient"
 # A sensitive record through the patient reads, as the provider
 # (rpms-rpc#946). The gem reveals no more than each RPC answers and adds no
 # masking of its own; each read says whether the record is sensitive, so the
-# host runs the stock flow (DgSensitive.check_access: DG SENSITIVE RECORD
-# ACCESS, its warning and its DG SECURITY LOG entry) before it shows one.
+# host opens the patient with Patient.open (DG SENSITIVE RECORD ACCESS, its
+# warning and its DG SECURITY LOG entry) before it shows one.
 # TANGO,MARLOWE is a sensitive record on the demo build since
 # bcer-9.0-20261124-60d39b6-ydb; DEMO,PATIENT TWO is not. Reads only.
 class PatientSensitiveLiveTest < LiveSpec::Test
