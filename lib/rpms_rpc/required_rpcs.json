@@ -305,8 +305,7 @@
       "BGOVIMM PROFILE",
       "BGOVIMM5 DTERUN",
       "BGOVIMM5 FOREON",
-      "BGOVIMM6 DUPALLOW",
-      "DDR GETS ENTRY DATA"
+      "BGOVIMM6 DUPALLOW"
     ],
     "RpmsRpc::ImmunizationLot": [
       "DDR GETS ENTRY DATA",
@@ -394,6 +393,8 @@
       "BEHOPTPC GETBDP",
       "DDR GETS ENTRY DATA",
       "DDR LISTER",
+      "DG SENSITIVE RECORD ACCESS",
+      "DG SENSITIVE RECORD BULLETIN",
       "ORPRF HASFLG",
       "ORWPT CWAD",
       "ORWPT FULLSSN",
@@ -1668,13 +1669,17 @@
       "methods": {
         "RpmsRpc::Allergy.awaiting_signature": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOCACV LIST": {
       "methods": {
         "RpmsRpc::Patient.postings": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOCCD GETREF": {
       "methods": {
@@ -1776,13 +1781,17 @@
       "methods": {
         "RpmsRpc::Lab.cover_sheet_orders": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOPGAP GETGOAL": {
       "methods": {
         "RpmsRpc::PatientGoal.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOPTCX PTINFO": {
       "methods": {
@@ -1833,7 +1842,9 @@
       "methods": {
         "RpmsRpc::Medication.profile": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOSICX SITEINFO": {
       "methods": {
@@ -1848,13 +1859,17 @@
       "methods": {
         "RpmsRpc::Vital.grid": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOVM LIST": {
       "methods": {
         "RpmsRpc::Vital.latest_by_type": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/cover-sheet-reads.yml"
+      ]
     },
     "BEHOVM SAVE": {
       "methods": {
@@ -1929,7 +1944,9 @@
       "methods": {
         "RpmsRpc::ChiefComplaint.for_visit": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOCC SET": {
       "methods": {
@@ -1950,7 +1967,9 @@
       "methods": {
         "RpmsRpc::Problem.integrated": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "BGOPROB SET": {
       "methods": {
@@ -1966,13 +1985,17 @@
       "methods": {
         "RpmsRpc::Problem.coded_active": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "BGOPROB1 GETONE": {
       "methods": {
         "RpmsRpc::Problem.integrated_entry": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "BGOPROB2 DUPCHK": {
       "methods": {
@@ -2011,6 +2034,7 @@
       "replies": [
         "test/fixtures/captured_replies/bgovcpt.yml",
         "test/fixtures/captured_replies/encounter-save.yml",
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml",
         "test/fixtures/captured_replies/procedure-add.yml",
         "test/fixtures/captured_replies/retry-safety-reads.yml"
       ]
@@ -2019,7 +2043,9 @@
       "methods": {
         "RpmsRpc::ExamComponent.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVEXAM SET": {
       "methods": {
@@ -2033,7 +2059,8 @@
         "RpmsRpc::HealthFactor.for_patient": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/encounter-save.yml"
+        "test/fixtures/captured_replies/encounter-save.yml",
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
       ]
     },
     "BGOVHF SET": {
@@ -2049,7 +2076,8 @@
         "RpmsRpc::Immunization.forecast": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/bgovimm-forecast.yml"
+        "test/fixtures/captured_replies/bgovimm-forecast.yml",
+        "test/fixtures/captured_replies/immunization-find.yml"
       ]
     },
     "BGOVIMM GETCASE": {
@@ -2139,13 +2167,17 @@
       "methods": {
         "RpmsRpc::PatientEducation.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVPED2 GETPVED": {
       "methods": {
         "RpmsRpc::PatientEducation.problem_linked": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVPOV DEL": {
       "methods": {
@@ -2161,14 +2193,17 @@
         "RpmsRpc::Pov.for_visit": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/encounter-save.yml"
+        "test/fixtures/captured_replies/encounter-save.yml",
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
       ]
     },
     "BGOVPOV RECENT": {
       "methods": {
         "RpmsRpc::Pov.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVPOV SET": {
       "methods": {
@@ -2180,7 +2215,9 @@
       "methods": {
         "RpmsRpc::Encounter.activity_time": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
     },
     "BGOVUPD GET": {
       "methods": {
@@ -2412,12 +2449,15 @@
     },
     "BMC SEARCH REFERRAL": {
       "methods": {
+        "RpmsRpc::Referral.find": "non_idempotent_write",
         "RpmsRpc::Referral.for_patient": "read",
         "RpmsRpc::Referral.pending": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/bmc-get-referral.yml",
         "test/fixtures/captured_replies/read-call-formals-bmcrpc.yml",
         "test/fixtures/captured_replies/referral-calls.yml",
+        "test/fixtures/captured_replies/referral-diagnosis.yml",
         "test/fixtures/captured_replies/referral-wire.yml"
       ]
     },
@@ -3083,7 +3123,6 @@
         "RpmsRpc::DdrFileman.gets_entry": "read",
         "RpmsRpc::EmergencyRoom.visit": "read",
         "RpmsRpc::Encounter.save": "non_idempotent_write",
-        "RpmsRpc::Immunization.find": "read",
         "RpmsRpc::ImmunizationLot.find": "read",
         "RpmsRpc::ImmunizationLot.list": "read",
         "RpmsRpc::Location.find": "read",
@@ -3206,6 +3245,7 @@
         "RpmsRpc::HealthSummary.summary_types": "read",
         "RpmsRpc::ImmunizationLot.list": "read",
         "RpmsRpc::Location.search": "read",
+        "RpmsRpc::Measurement.find": "read",
         "RpmsRpc::Measurement.types": "read",
         "RpmsRpc::Patient.register": "non_idempotent_write",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
@@ -3286,6 +3326,7 @@
         "test/fixtures/captured_replies/ddr-fileman.yml",
         "test/fixtures/captured_replies/health-summary.yml",
         "test/fixtures/captured_replies/immunization-lot.yml",
+        "test/fixtures/captured_replies/measurement-provenance.yml",
         "test/fixtures/captured_replies/patient-application.yml",
         "test/fixtures/captured_replies/reference-code-lists.yml",
         "test/fixtures/captured_replies/referral-diagnosis.yml",
@@ -3340,18 +3381,22 @@
     },
     "DG SENSITIVE RECORD ACCESS": {
       "methods": {
-        "RpmsRpc::DgSensitive.check_access": "non_idempotent_write"
+        "RpmsRpc::DgSensitive.check_access": "non_idempotent_write",
+        "RpmsRpc::Patient.open": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/dg-sensitive.yml"
+        "test/fixtures/captured_replies/dg-sensitive.yml",
+        "test/fixtures/captured_replies/patient-open.yml"
       ]
     },
     "DG SENSITIVE RECORD BULLETIN": {
       "methods": {
-        "RpmsRpc::DgSensitive.record_bulletin": "non_idempotent_write"
+        "RpmsRpc::DgSensitive.record_bulletin": "non_idempotent_write",
+        "RpmsRpc::Patient.open": "non_idempotent_write"
       },
       "replies": [
-        "test/fixtures/captured_replies/dg-sensitive.yml"
+        "test/fixtures/captured_replies/dg-sensitive.yml",
+        "test/fixtures/captured_replies/patient-open.yml"
       ]
     },
     "DGWPT CLINRNG": {
@@ -3469,13 +3514,18 @@
       "methods": {
         "RpmsRpc::Consult.find": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/orqqcn-get-consult.yml"
+      ]
     },
     "ORQQCN LIST": {
       "methods": {
+        "RpmsRpc::Consult.find": "read",
         "RpmsRpc::Consult.for_patient": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/orqqcn-get-consult.yml"
+      ]
     },
     "ORQQPL AUDIT HIST": {
       "methods": {
@@ -3586,19 +3636,25 @@
       "methods": {
         "RpmsRpc::Reminders.education_topics": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQPXRM REMINDER CATEGORIES": {
       "methods": {
         "RpmsRpc::Reminders.categories": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQPXRM REMINDER WEB": {
       "methods": {
         "RpmsRpc::Reminders.web_references": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQPXRM REMINDERS APPLICABLE": {
       "methods": {
@@ -3612,7 +3668,9 @@
       "methods": {
         "RpmsRpc::Reminders.unevaluated": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
     },
     "ORQQVI VITALS": {
       "methods": {

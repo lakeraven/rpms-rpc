@@ -8,6 +8,7 @@ require "rpms_rpc/api/behavioral_health/reference"
 require "rpms_rpc/api/practitioner"
 require "rpms_rpc/api/coverage"
 require "rpms_rpc/api/audit"
+require "rpms_rpc/api/patient"
 
 # Least privilege, proven by refusal (#452). Every other live spec runs as the
 # test role whose work it proves; this one runs as every role a broker signs
@@ -54,6 +55,21 @@ class RoleRefusalLiveTest < LiveSpec::Test
         end
         assert_match(/Access denied for remote procedure/, error.message)
       end
+    end
+  end
+
+  # Opening a patient (Patient.open) runs RPMS's sensitive-record check under
+  # OR CPRS GUI CHART, so it opens for the roles whose row holds that option
+  # and is refused for the rest. DEMO,PATIENT TWO is not a sensitive record,
+  # so the check files nothing.
+  def test_opening_a_patient_answers_holders_of_or_cprs_gui_chart_and_refuses_everyone_else
+    if role_row.holds?(RpmsRpc::DgSensitive::CONTEXT)
+      assert_predicate RpmsRpc::Patient.open(DEMO_TWO), :open?, "#{role}'s row holds OR CPRS GUI CHART"
+    else
+      error = assert_raises(RpmsRpc::Client::RpcRefusedError, "#{role}'s row does not hold OR CPRS GUI CHART, and the open was answered") do
+        RpmsRpc::Patient.open(DEMO_TWO)
+      end
+      assert_match(/Access denied for remote procedure/, error.message)
     end
   end
 

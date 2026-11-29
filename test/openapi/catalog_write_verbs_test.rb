@@ -110,7 +110,7 @@ class OpenApiCatalogWriteVerbsTest < Minitest::Test
     entry = catalog[[ "RpmsRpc::Referral", "find" ]]
     refute_nil entry, "expected Referral.find in OpenAPI catalog"
     assert_equal "GET", entry[:addr][:verb].upcase
-    assert_equal "/referrals/{ien}", entry[:addr][:path]
+    assert_equal "/patients/{dfn}/referrals/{ien}", entry[:addr][:path]
 
     baseline = File.readlines(WRITE_CLASS_GET_BASELINE, chomp: true).reject(&:empty?)
     assert_includes baseline, "RpmsRpc::Referral.find"

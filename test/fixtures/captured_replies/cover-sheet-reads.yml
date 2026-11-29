@@ -1,0 +1,103 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb cover-sheet-reads.rb.
+---
+rpc: BEHOVM LIST
+entry_point: LIST^BEHOVM
+release_tag: main-969143e3-ydb
+image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-29T21:59:55Z'
+note: Synthetic demo data; every flow is a read. Setup files one goal for DFN 990044
+  with BEHOPGAP NEXTGN, ADDGOAL and ADDREV, as test/live/patient_goal_live_test.rb
+  does.
+captures:
+- name: vitals_latest/1
+  rpc: BEHOVM LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  context: Vital.latest_by_type(99902)
+  raw_return: "5\04^PULSE^PU^3260825.09^82 /min^^\r1^BLOOD PRESSURE^BP^3260825.09^142/88
+    mmHg^^\r3^HEIGHT^HT^3260825.09^70 in^177.8 cm^\r2^WEIGHT^WT^3260825.09^214 lb^97.069
+    kg^\r"
+  sha256: 2217ac22ff5d1d77d1a20ff6019073063dde281b303f4fe005ce5f5165b90eaa
+- name: vitals_grid/1
+  rpc: BEHOVM GRID
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  - "-1"
+  - ''
+  - ''
+  - ''
+  context: Vital.grid(99902)
+  raw_return: "5\022^1^4\r3^3^TEMPERATURE^TMP^F^^^^1^2\r5^5^PULSE^PU^/min^60^100^^1^2\r15^15^RESPIRATIONS^RS^/min^^^^1^2\r4^4^BLOOD
+    PRESSURE^BP^mmHg^90^150^^1^2\r22^22^02 SATURATION^O2^%^^^^1^2\r21^21^PAIN^PA^^^^^0^2\r1^1^HEIGHT^HT^in^^^BEHOVM
+    PCTILE^1^2\r2^2^WEIGHT^WT^lb^^^BEHOVM PCTILE^1^3\r24^62^BODY MASS INDEX^BMI^^^^BEHOVM
+    PCTILE^0^2\r25^63^B.M.I. PERCENTILE^BMIP^%^5^85^^0^2\r9^9^VISION CORRECTED^VC^^^^^0^2\r8^8^VISION
+    UNCORRECTED^VU^^^^^0^2\r10^10^AUDIOMETRY^AUD^^^^^0^2\r6^6^HEAD CIRCUMFERENCE^HC^in^^^BEHOVM
+    PCTILE^1^2\r47^60^ESTIMATED GESTATIONAL AGE^EGA^^^^^0^2\r13^13^FUNDAL HEIGHT^FH^cm^^^^0^2\r14^14^FETAL
+    HEART TONES^FT^^^^^1^2\r16^16^EDEMA^ED^^^^^0^2\r46^59^MINI MENTAL STATUS EXAM^MMSE^^^^^0^2\r27^41^PHQ2^PHQ2^^^^^0^2\r28^42^PHQ9^PHQ9^^^^^0^2\r31^25^ANKLE
+    BLOOD PRESSURE^AKBP^mmHg^90^150^^1^2\r1^3260825.09\r1^2^82^^4^\r1^4^142/88^^1^\r1^7^70^^3^\r1^8^214^^2^\r"
+  sha256: 8f13a9dab3ec9347a9eb3f704e9ece90f64e8169bdd0b195bbf4d11d01d76b13
+- name: medication_profile/1
+  rpc: BEHORXFN GETRXS
+  inputs:
+  - '99902'
+  - '365'
+  context: Medication.profile(99902)
+  raw_return: "5\0~OP^2P;O^ASPIRIN^^^^^^5^PENDING^^^30^0^^^^^9^2^^0^^^^I^;^0^0\r ASPIRIN
+    \ Qty: 30\r\\ Sig: TAKE 1 TABLET BY MOUTH EVERY DAY\r~OP^1R;O^ASPIRIN^^3271129^3^^^4^ACTIVE^^30^30^0^3261129^X100250^206~PROFILE,MD^^9^2^^0^^68788-4097-08^^Q^;^0^1\r
+    ASPIRIN  Qty: 30 for 30 days\r\\ Sig: TAKE 1 TABLET BY MOUTH EVERY DAY  (RPMS-OPS
+    DEMO SEED PRESCRIPTION 1, \r SYNTHETIC)\r"
+  sha256: 0cf693d6a3f07f926602b61213cff9cae437700fd0196475e5ecf7e973a4c294
+- name: lab_orders/1
+  rpc: BEHOLRCV LIST
+  inputs:
+  - '99902'
+  context: Lab.cover_sheet_orders(99902)
+  raw_return: "5\06;1^POC GLUCOSE BLOOD WC LB #1^3261129.213007^COMPLETE\r"
+  sha256: a8a137c26ca06a6f8a6322274dee97352846428f1dd112839a29b1125c518d36
+- name: postings_warning/1
+  rpc: BEHOCACV LIST
+  inputs:
+  - '4'
+  context: Patient.postings(4)
+  raw_return: "5\0^A^ALLERGIES^Known allergies^\r1^W^CLINICAL WARNING^^3260828.0126^\r"
+  sha256: 58f2e530fe1720eedd34d5fd3d22026a69aa973ada78a1907e18f9a2cff918cd
+- name: postings_flag/1
+  rpc: BEHOCACV LIST
+  inputs:
+  - '990003'
+  context: Patient.postings(990003)
+  raw_return: "5\01^F^BEHAVIORAL^BEHAVIORAL^3261129.213013^1\r"
+  sha256: 7d2a61c426f8262c905bb56d0392b223fe34daab38f1ff6c85dfb1e2bca2c8a9
+- name: allergies_to_sign/1
+  rpc: BEHOART SIGNLIST
+  inputs:
+  - '99902'
+  - ''
+  context: Allergy.awaiting_signature(99902)
+  raw_return: "5\01^Verify Adverse Reaction to PENICILLIN\r"
+  sha256: 8d7a9dcdcb393bd597b21fc3e7057d90eb0ba4cf3887bda125a38d981433e26a
+- name: goals/1
+  rpc: BEHOPGAP GETGOAL
+  inputs:
+  - '990044'
+  context: PatientGoal.for_patient(990044)
+  raw_return: "5\01^GOAL SET^3261129^PROFILE,MD^3261129.215953^DEMO IHS CLINIC^PROFILE,MD^3261116^3261216^A;ACTIVE^1\rPHYSICAL
+    ACTIVITY^NUTRITION\rWalk 30 minutes a day\rBlood sugar control\rREVIEW^3261120^Walked
+    three days this week\r"
+  sha256: e5fe7aeda9f36d20ea14aefc0c71c6a5969e1058cba3b05f851677dc25f16204

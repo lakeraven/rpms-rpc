@@ -125,7 +125,7 @@ RpmsRpc::ClinicalEvent.skin_test_types	GET /clinical-events/skin-test-types
 RpmsRpc::ClinicalEvent.visit_for_note	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/visit
 RpmsRpc::ClinicalEvent.visit_status	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/visit-status
 RpmsRpc::ClinicalReview.for_visit	GET /patients/{dfn}/clinical-reviews/visits/{visit_ien}
-RpmsRpc::Consult.find	GET /consults/{consult_ien}
+RpmsRpc::Consult.find	GET /patients/{dfn}/consults/{consult_ien}
 RpmsRpc::Consult.for_patient	GET /patients/{dfn}/consults
 RpmsRpc::Consult.resubmittable	GET /consults/{consult_ien}/resubmittable
 RpmsRpc::Coverage.for_patient	GET /patients/{dfn}/coverages
@@ -163,7 +163,7 @@ RpmsRpc::HealthSummary.summary_types	GET /health-summaries/summary-types
 RpmsRpc::Image.exams_for_patient	GET /patients/{dfn}/images/exams
 RpmsRpc::Immunization.contraindications	GET /immunizations/contraindications
 RpmsRpc::Immunization.duplicates_allowed?	GET /immunizations/vaccines/{vaccine_ien}/duplicates-allowed
-RpmsRpc::Immunization.find	GET /immunizations/{ien}
+RpmsRpc::Immunization.find	GET /patients/{dfn}/immunizations/{ien}
 RpmsRpc::Immunization.for_patient	GET /patients/{dfn}/immunizations
 RpmsRpc::Immunization.forecast	GET /patients/{dfn}/immunizations/forecast
 RpmsRpc::Immunization.registry_case	GET /patients/{dfn}/immunizations/registry-case
@@ -179,7 +179,7 @@ RpmsRpc::Lab.results	GET /patients/{dfn}/labs/results
 RpmsRpc::Lab.specimen	GET /patients/{dfn}/labs/specimen
 RpmsRpc::Location.find	GET /locations/{ien}
 RpmsRpc::Location.search	GET /locations
-RpmsRpc::Measurement.find	GET /measurements/{measurement_ien}
+RpmsRpc::Measurement.find	GET /patients/{dfn}/measurements/{measurement_ien}
 RpmsRpc::Measurement.for_visit	GET /visits/{visit_ien}/measurements
 RpmsRpc::Measurement.latest	GET /patients/{dfn}/measurements/latest
 RpmsRpc::Measurement.newest_by_type	GET /patients/{dfn}/measurements/newest-by-type

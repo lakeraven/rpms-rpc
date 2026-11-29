@@ -1,0 +1,54 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb patient-open.rb.
+---
+rpc: DG SENSITIVE RECORD ACCESS
+entry_point: PTSEC^DGSEC4
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-29T23:28:55Z'
+note: 'Run on a throwaway container: the acknowledged flow files a DG SECURITY LOG
+  (#38.1) access entry and a sensitive-record bulletin for DFN 990020.'
+captures:
+- name: not_sensitive/1
+  rpc: DG SENSITIVE RECORD ACCESS
+  inputs:
+  - '99902'
+  context: Patient.open(99902), a record that is not sensitive
+  raw_return: "5\00\r"
+  sha256: ec00f62b1fdeedd39a9f96b76974d1fb2fbb5bb4f7b4507ab24164ac96761e84
+- name: sensitive/1
+  rpc: DG SENSITIVE RECORD ACCESS
+  inputs:
+  - '990020'
+  context: 'Patient.open(990020), a sensitive record: the warning'
+  raw_return: "5\02\r***WARNING***\r***RESTRICTED RECORD***\r* * * * * * * * * * *
+    * * * * * * * * * * * * * * * * * * * * * * * * * * \r* This record is protected
+    by the Privacy Act of 1974 & Health Insurance*\r* Portability & Accountability
+    Act of 1996. If you elect to proceed, you*\r* must prove you have a need to know.
+    \ Access to this patient is tracked*\r* and your Security Officer will contact
+    you for your justification.    *\r* * * * * * * * * * * * * * * * * * * * * *
+    * * * * * * * * * * * * * * * \r"
+  sha256: 87be42f2a5747ffa0b5b28433af20f08de0c26b112f191d70be972f4746ee504
+- name: acknowledged/1
+  rpc: DG SENSITIVE RECORD ACCESS
+  inputs:
+  - '990020'
+  context: 'Patient.open(990020, acknowledge: true): the check again, then the bulletin'
+  raw_return: "5\02\r***WARNING***\r***RESTRICTED RECORD***\r* * * * * * * * * * *
+    * * * * * * * * * * * * * * * * * * * * * * * * * * \r* This record is protected
+    by the Privacy Act of 1974 & Health Insurance*\r* Portability & Accountability
+    Act of 1996. If you elect to proceed, you*\r* must prove you have a need to know.
+    \ Access to this patient is tracked*\r* and your Security Officer will contact
+    you for your justification.    *\r* * * * * * * * * * * * * * * * * * * * * *
+    * * * * * * * * * * * * * * * \r"
+  sha256: 87be42f2a5747ffa0b5b28433af20f08de0c26b112f191d70be972f4746ee504
+- name: acknowledged/2
+  rpc: DG SENSITIVE RECORD BULLETIN
+  inputs:
+  - '990020'
+  context: 'Patient.open(990020, acknowledge: true): the check again, then the bulletin'
+  raw_return: "6\01"
+  sha256: 6eff1937e808320fe4b7c06e5d01df487ff1857993cce09081dd27095cfc672a

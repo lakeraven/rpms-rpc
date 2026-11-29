@@ -208,16 +208,35 @@ puts "using DFN=#{ctx[:dfn]}"
 
 visits = run.call("Encounter.for_patient") { RpmsRpc::Encounter.for_patient(ctx[:dfn]) }
 ctx[:visit] = first_ien(visits, :visit_ien, :ien, :id)
+# Encounter.for_patient lists no visit for the demo patients, so the visit-scoped reads take the first VISIT (#9000010)
+# on file, which may be another patient's.
+unless ctx[:visit]
+  on_file = run.call("DdrFileman.lister(VISIT)") { RpmsRpc::DdrFileman.lister(file: "9000010", fields: ".05", flags: "IP", max: "1") }
+  ctx[:visit] = first_ien(on_file && on_file[:entries], :ien)
+end
 notes = run.call("ProgressNote.list") { RpmsRpc::ProgressNote.list(ctx[:dfn]) }
 ctx[:note] = first_ien(notes, :ien, :note_ien, :id)
 orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
 probs = run.call("Problem.for_patient") { RpmsRpc::Problem.for_patient(ctx[:dfn]) }
 ctx[:problem] = first_ien(probs, :ien, :id)
+# The duplicate check takes a SNOMED CT concept the patient's integrated list (BGOPROB GET) holds. When it holds none
+# (the discovered demo patient's problems carry no concept), it takes the first PROBLEM (#9000011) on file that carries one.
+integrated = run.call("Problem.integrated") { RpmsRpc::Problem.integrated(ctx[:dfn]) }
+ctx[:snomed] = Array(integrated).map { |p| p[:snomed_concept].to_s }.find { |c| c.match?(/\A[1-9]\d{5,17}\z/) }
+unless ctx[:snomed]
+  coded = run.call("DdrFileman.lister(PROBLEM)") do
+    RpmsRpc::DdrFileman.lister(file: "9000011", fields: "80001", flags: "IP", max: "1", screen: "I $P($G(^AUPNPROB(Y,800)),U)]\"\"")
+  end
+  ctx[:snomed] = Array(coded && coded[:entries]).map { |e| e[:pieces].first.to_s }.find { |c| c.match?(/\A[1-9]\d{5,17}\z/) }
+end
 roots = run.call("NoteTemplate.roots") { RpmsRpc::NoteTemplate.roots(duz) }
 ctx[:template] = first_ien(roots, :ien, :id)
 hlocs = run.call("Scheduling.hospital_locations") { RpmsRpc::Scheduling.hospital_locations }
 ctx[:location] = first_ien(hlocs, :ien, :id, :location_ien)
+# The cover-sheet reminders, unevaluated, give the reminder-scoped reads their reminder.
+reminders = run.call("Reminders.unevaluated") { RpmsRpc::Reminders.unevaluated(ctx[:dfn], ctx[:location]) }
+ctx[:reminder] = Array(reminders).first&.to_s
 puts "resolved: #{ctx.reject { |k, _| k == :duz }.map { |k, v| "#{k}=#{v || '-'}" }.join(' ')}"
 
 d = ctx[:dfn]
@@ -240,6 +259,21 @@ cases = {
   "Allergy.assessment" => -> { RpmsRpc::Allergy.assessment(d) },
   "Vital.for_patient" => -> { RpmsRpc::Vital.for_patient(d) },
   "Medication.for_patient" => -> { RpmsRpc::Medication.for_patient(d) },
+  # the Cover Sheet's VueCentric-only reads (ADR 0011)
+  "Vital.latest_by_type" => -> { RpmsRpc::Vital.latest_by_type(d) },
+  "Vital.grid" => -> { RpmsRpc::Vital.grid(d) },
+  "Vital.validate" => -> { RpmsRpc::Vital.validate(d, [ { abbreviation: "TMP", value: 98.6 } ]) },
+  "Medication.profile" => -> { RpmsRpc::Medication.profile(d) },
+  "Lab.cover_sheet_orders" => -> { RpmsRpc::Lab.cover_sheet_orders(d) },
+  "Patient.postings" => -> { RpmsRpc::Patient.postings(d) },
+  "Allergy.awaiting_signature" => -> { RpmsRpc::Allergy.awaiting_signature(d) },
+  "PatientGoal.for_patient" => -> { RpmsRpc::PatientGoal.for_patient(d) },
+  # the encounter components' PCC V-file reads (ADR 0011)
+  "Pov.for_patient" => -> { RpmsRpc::Pov.for_patient(d) },
+  "ExamComponent.for_patient" => -> { RpmsRpc::ExamComponent.for_patient(d) },
+  "PatientEducation.for_patient" => -> { RpmsRpc::PatientEducation.for_patient(d) },
+  "HealthFactor.for_patient" => -> { RpmsRpc::HealthFactor.for_patient(d) },
+  "Procedure.for_patient" => -> { RpmsRpc::Procedure.for_patient(d) },
   "Immunization.text_summary" => -> { RpmsRpc::Immunization.text_summary(d) },
   "Image.exams_for_patient" => -> { RpmsRpc::Image.exams_for_patient(d) },
   "Referral.for_patient" => -> { RpmsRpc::Referral.for_patient(d) },
@@ -252,6 +286,8 @@ cases = {
   "Order.sheets_for_patient" => -> { RpmsRpc::Order.sheets_for_patient(d) },
   "Order.unsigned_for_patient" => -> { RpmsRpc::Order.unsigned_for_patient(d) },
   "Problem.provider_list" => -> { RpmsRpc::Problem.provider_list(d) },
+  "Problem.coded_active" => -> { RpmsRpc::Problem.coded_active(d) },
+  "Reminders.categories" => -> { RpmsRpc::Reminders.categories(d, ctx[:location]) },
   "HealthSummary.for_patient" => -> { RpmsRpc::HealthSummary.for_patient(d) },
   "HealthSummary.clinical_reminders" => -> { RpmsRpc::HealthSummary.clinical_reminders(d) },
   "BehavioralHealth.visits" => -> { RpmsRpc::BehavioralHealth.visits(d, from: year_ago, to: today) },
@@ -275,11 +311,19 @@ cases = {
 cases["Vital.template"] = -> { RpmsRpc::Vital.template(d, RpmsRpc::Encounter.visit_string(ctx[:location], today, "A")) } if ctx[:location]
 cases["Reminders.applicable"] = -> { RpmsRpc::Reminders.applicable(d, ctx[:location]) } # location optional: sent empty when unknown (#238)
 cases["BehavioralHealth.visit_information"] = -> { RpmsRpc::BehavioralHealth.visit_information(ctx[:visit]) } if ctx[:visit]
+cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit]) } if ctx[:visit]
+cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit]) } if ctx[:visit]
+cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit]) } if ctx[:visit]
+cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit], duz) } if ctx[:visit]
 cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note]) } if ctx[:note]
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
 cases["Problem.details"] = -> { RpmsRpc::Problem.details(d, ctx[:problem]) } if ctx[:problem]
 cases["Problem.audit_history"] = -> { RpmsRpc::Problem.audit_history(ctx[:problem]) } if ctx[:problem]
+cases["Problem.integrated_entry"] = -> { RpmsRpc::Problem.integrated_entry(ctx[:problem]) } if ctx[:problem]
+cases["Problem.duplicate_check"] = -> { RpmsRpc::Problem.duplicate_check(d, ctx[:snomed]) } if ctx[:snomed]
+cases["Reminders.education_topics"] = -> { RpmsRpc::Reminders.education_topics(ctx[:reminder]) } if ctx[:reminder]
+cases["Reminders.web_references"] = -> { RpmsRpc::Reminders.web_references(ctx[:reminder]) } if ctx[:reminder]
 cases["NoteTemplate.items"] = -> { RpmsRpc::NoteTemplate.items(ctx[:template]) } if ctx[:template]
 cases["NoteTemplate.boilerplate"] = -> { RpmsRpc::NoteTemplate.boilerplate(ctx[:template]) } if ctx[:template]
 cases["NoteTemplate.text"] = -> { RpmsRpc::NoteTemplate.text([ "|PATIENT NAME|" ], dfn: ctx[:dfn]) }

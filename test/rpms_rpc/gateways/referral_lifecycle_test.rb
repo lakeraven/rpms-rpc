@@ -7,11 +7,13 @@ require_relative "../captured_replies"
 
 # Referral.find (BMC GET REFERRAL, GTRFBYID^BMCRPC1) on the replies a fresh
 # rpms-ydb container sent (test/fixtures/captured_replies/bmc-get-referral.yml),
-# replayed through CiaClient, per ADR 0009. find checks the entry with DDR
-# GETS ENTRY DATA first, because the routine raises an M error both for an IEN
-# not on file and for a referral with no REFERRAL # (.02) (#767); the find_*
-# flows are what find sent for each case, and m_error / no_such_referral are
-# what the routine answers when it is called for them anyway.
+# replayed through CiaClient, per ADR 0009. find lists the patient's referrals
+# first (BMC SEARCH REFERRAL) and reads only one on that list, because BMC GET
+# REFERRAL reads by IEN alone (#919). It then checks the entry with DDR GETS
+# ENTRY DATA, because the routine raises an M error for a referral with no
+# REFERRAL # (.02) (#767). The find_* flows are what find sent for each case,
+# and m_error / no_such_referral are what the routine answers when it is
+# called for a referral with no number and an IEN not on file.
 #
 # It replaced hand-seeded referral rows, which proved nothing RPMS sent
 # (rpms-rpc#622).
@@ -29,12 +31,12 @@ class ReferralLifecycleTest < Minitest::Test
     client
   end
 
-  def sent_rpcs(client) = client.calls.map { |c| c[:rpc] }
+  def sent(client) = client.calls.reject { |c| c[:rpc] == :create_context }.map { |c| [ c[:rpc], c[:params] ] }
 
   # Called for a referral with no number, GTRFBYID dies at +31; called for an
   # IEN not on file, the broker answers an M error in OUT^CIANBACT. These are
-  # the replies find no longer asks for.
-  def test_the_routine_raises_for_both_cases_find_now_checks_first
+  # the replies find does not ask for.
+  def test_the_routine_raises_for_both_cases_find_checks_first
     { "m_error" => "GTRFBYID+31^BMCRPC1", "no_such_referral" => "OUT+5^CIANBACT" }.each do |name, where|
       client = CapturedReplies::ReplayCiaClient.new(RPC => [ CapturedReplies.raw(SLUG, name) ])
       error = assert_raises(RpmsRpc::Client::RpcMError) { client.call_rpc(RPC, "1") }
@@ -42,27 +44,37 @@ class ReferralLifecycleTest < Minitest::Test
     end
   end
 
-  def test_a_referral_not_on_file_is_nil_and_bmc_get_referral_is_not_sent
+  def test_a_referral_not_on_file_is_nil_and_only_the_list_is_sent
     client = replay_flow("find_not_on_file")
 
-    assert_nil RpmsRpc::Referral.find("999999999")
-    assert_equal CapturedReplies.flow_calls(SLUG, "find_not_on_file").map(&:first), sent_rpcs(client) - [ :create_context ]
-    refute_includes sent_rpcs(client), RPC
+    assert_nil RpmsRpc::Referral.find("990001", "999999999")
+    assert_equal [ [ "BMC SEARCH REFERRAL", [ "990001", "", "", "", "", "" ] ] ], sent(client)
+  end
+
+  # BMC GET REFERRAL reads a referral by its IEN alone, so find of patient
+  # 990001's referral 2 for patient 4 would answer it. Patient 4's list does
+  # not give 2, so find answers nil and sends nothing after the list (#919).
+  def test_another_patients_referral_is_nil_and_only_the_list_is_sent
+    client = replay_flow("find_another_patients")
+
+    assert_nil RpmsRpc::Referral.find("4", "2")
+    assert_equal [ [ "BMC SEARCH REFERRAL", [ "4", "", "", "", "", "" ] ] ], sent(client)
   end
 
   def test_a_referral_with_no_number_is_nil_and_bmc_get_referral_is_not_sent
     client = replay_flow("find_no_number")
 
-    assert_nil RpmsRpc::Referral.find("1")
-    refute_includes sent_rpcs(client), RPC
+    assert_nil RpmsRpc::Referral.find("990001", "1")
+    assert_equal [ "BMC SEARCH REFERRAL", "DDR GETS ENTRY DATA" ], sent(client).map(&:first)
   end
 
-  def test_a_numbered_referral_reads_as_its_record
+  def test_a_numbered_referral_on_the_patients_list_reads_as_its_record
     client = replay_flow("find_numbered")
 
-    record = RpmsRpc::Referral.find("2")
+    record = RpmsRpc::Referral.find("990001", "2")
 
-    assert_equal CapturedReplies.flow_calls(SLUG, "find_numbered"), client.calls.reject { |c| c[:rpc] == :create_context }.map { |c| [ c[:rpc], c[:params] ] }
+    assert_equal CapturedReplies.flow_calls(SLUG, "find_numbered"), sent(client)
+    assert_equal [ "BMC SEARCH REFERRAL", "DDR GETS ENTRY DATA", RPC ], sent(client).map(&:first)
     assert_equal "2", record[:ien]
     assert_equal "9000000000002", record[:referral_number]
     assert_equal 990_001, record[:patient_dfn]
@@ -71,10 +83,12 @@ class ReferralLifecycleTest < Minitest::Test
     assert_empty record[:diagnoses]
   end
 
-  def test_a_nil_ien_reaches_no_wire
+  def test_a_patient_or_ien_that_is_not_a_positive_integer_reaches_no_wire
     client = replay_flow("find_numbered")
 
-    assert_nil RpmsRpc::Referral.find(nil)
+    [ [ "990001", nil ], [ nil, "2" ], [ "0", "2" ], [ "990001", "2^1" ] ].each do |dfn, ien|
+      assert_nil RpmsRpc::Referral.find(dfn, ien), "find(#{dfn.inspect}, #{ien.inspect})"
+    end
     assert_empty client.calls
   end
 end
