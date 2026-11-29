@@ -736,7 +736,10 @@ module RpmsRpc
         when :integer
           raw.to_i
         when :float
-          Float(raw)
+          # nil for a piece that is not a number, as the date types answer
+          # for one that is not a date. Float(raw) alone raised ArgumentError
+          # and failed the whole read over one value.
+          Float(raw, exception: false)
         when :fileman_date
           FilemanDateParser.parse_date(raw)
         when :fileman_datetime

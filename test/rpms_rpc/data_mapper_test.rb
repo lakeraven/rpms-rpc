@@ -104,6 +104,20 @@ class RpmsRpc::DataMapperTest < Minitest::Test
     assert_kind_of Float, mapping.parse_one("0.3")[:amount]
   end
 
+  # A float piece that is not a number reads as nil, as a date piece that is
+  # not a date does, and every other row and field is still read. Float()
+  # raised ArgumentError and failed the whole read over one value. Found by
+  # the property test that fed DataMapper generated pieces.
+  def test_a_float_piece_that_is_not_a_number_reads_as_nil
+    mapping = RpmsRpc::DataMapper.define(:test) do
+      rpc "TEST"
+      field 0, :name
+      field 1, :amount, :float
+    end
+
+    assert_equal [ { name: "FLU", amount: nil }, { name: "TD", amount: 0.5 } ], mapping.parse_many([ "FLU^EX", "TD^0.5" ])
+  end
+
   def test_parse_one_coerces_boolean_fields
     mapping = RpmsRpc::DataMapper.define(:test) do
       rpc "TEST"
