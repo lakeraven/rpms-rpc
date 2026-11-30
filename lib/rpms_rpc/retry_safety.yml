@@ -309,6 +309,7 @@
 "RpmsRpc::Medication.active_for_patient": read
 "RpmsRpc::Medication.dea_check_fails?": read
 "RpmsRpc::Medication.default_days_supply": read
+"RpmsRpc::Medication.drug_message": read
 "RpmsRpc::Medication.find": read
 "RpmsRpc::Medication.for_patient": read
 "RpmsRpc::Medication.max_refills": read
@@ -328,6 +329,7 @@
 "RpmsRpc::Notifications.message": read
 "RpmsRpc::Notifications.remove": non_idempotent_write
 "RpmsRpc::Order.action_text": read
+"RpmsRpc::Order.action_validity": read
 "RpmsRpc::Order.all_sheets": read
 "RpmsRpc::Order.check": non_idempotent_write
 "RpmsRpc::Order.checking_enabled?": read
@@ -346,11 +348,13 @@
 "RpmsRpc::Order.orderable_inactive_message": read
 "RpmsRpc::Order.patient_event_ien": read
 "RpmsRpc::Order.pfss_active?": read
+"RpmsRpc::Order.requesting_physician_cancelled_reason_ien": read
 "RpmsRpc::Order.result": read
 "RpmsRpc::Order.result_history": read
 "RpmsRpc::Order.save": non_idempotent_write
 "RpmsRpc::Order.sheets_for_patient": read
 "RpmsRpc::Order.sign_and_release": non_idempotent_write
+"RpmsRpc::Order.signature_required?": read
 "RpmsRpc::Order.summaries": read
 "RpmsRpc::Order.unsigned_for_patient": read
 "RpmsRpc::Organization.find": read

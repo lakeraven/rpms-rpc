@@ -205,6 +205,7 @@ RpmsRpc::Measurement.types	GET /measurements/types
 RpmsRpc::Medication.active_for_patient	GET /patients/{dfn}/medications/active
 RpmsRpc::Medication.dea_check_fails?	GET /medications/orderables/{orderable_ien}/dea-check-fails
 RpmsRpc::Medication.default_days_supply	GET /patients/{dfn}/medications/drugs/{drug_ien}/orderables/{orderable_ien}/default-days-supply
+RpmsRpc::Medication.drug_message	GET /medications/drugs/{drug_ien}/message
 RpmsRpc::Medication.find	GET /patients/{dfn}/medications/{medication_id}
 RpmsRpc::Medication.for_patient	GET /patients/{dfn}/medications
 RpmsRpc::Medication.max_refills	GET /patients/{dfn}/medications/drugs/{drug_ien}/orderables/{orderable_ien}/max-refills
@@ -221,6 +222,7 @@ RpmsRpc::NoteTemplate.roots	GET /users/{user_duz}/note-templates/roots
 RpmsRpc::NoteTemplate.text	GET /patients/{dfn}/note-templates/text
 RpmsRpc::Notifications.message	GET /notifications/{alert_id}/message
 RpmsRpc::Order.action_text	GET /patients/{dfn}/orders/{order_ien}/action-text
+RpmsRpc::Order.action_validity	GET /patients/{dfn}/orders/{order_ien}/action-validity
 RpmsRpc::Order.all_sheets	GET /orders/all-sheets
 RpmsRpc::Order.checking_enabled?	GET /orders/checking-enabled
 RpmsRpc::Order.clinical_indications	GET /patients/{dfn}/orders/clinical-indications
@@ -238,9 +240,11 @@ RpmsRpc::Order.list	GET /patients/{dfn}/orders
 RpmsRpc::Order.orderable_inactive_message	GET /orders/orderables/{orderable_ien}/inactive-message
 RpmsRpc::Order.patient_event_ien	GET /patients/{dfn}/orders/{order_ien}/event-ien
 RpmsRpc::Order.pfss_active?	GET /orders/pfss-active
+RpmsRpc::Order.requesting_physician_cancelled_reason_ien	GET /orders/requesting-physician-cancelled-reason-ien
 RpmsRpc::Order.result	GET /patients/{dfn}/orders/{order_ien}/result
 RpmsRpc::Order.result_history	GET /patients/{dfn}/orders/{order_ien}/result-history
 RpmsRpc::Order.sheets_for_patient	GET /patients/{dfn}/orders/sheets
+RpmsRpc::Order.signature_required?	GET /patients/{dfn}/orders/{order_ien}/signature-required
 RpmsRpc::Order.summaries	GET /patients/{dfn}/orders/summaries
 RpmsRpc::Order.unsigned_for_patient	GET /patients/{dfn}/orders/unsigned
 RpmsRpc::Organization.find	GET /organizations/{ien}

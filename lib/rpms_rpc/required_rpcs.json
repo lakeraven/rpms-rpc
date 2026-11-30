@@ -369,6 +369,7 @@
       "ORWDPS2 DAY2QTY",
       "ORWDPS2 MAXREF",
       "ORWDPS32 AUTH",
+      "ORWDPS32 DRUGMSG",
       "ORWDPS32 VALQTY",
       "ORWDPS32 VALSCH",
       "ORWPS ACTIVE"
@@ -395,9 +396,12 @@
       "OREVNTX1 GTEVT",
       "OREVNTX1 ODPTEVID",
       "ORIMO ISIVQO",
+      "ORWD1 SIG4ONE",
       "ORWDX SAVE",
       "ORWDX SEND",
+      "ORWDXA DCREQIEN",
       "ORWDXA ISACTOI",
+      "ORWDXA VALID",
       "ORWDXC ACCEPT",
       "ORWDXC ON",
       "ORWDXIHS CLININD",
@@ -4060,6 +4064,14 @@
         "test/fixtures/captured_replies/session-site-reads.yml"
       ]
     },
+    "ORWD1 SIG4ONE": {
+      "methods": {
+        "RpmsRpc::Order.signature_required?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-action-reads.yml"
+      ]
+    },
     "ORWDAL32 ALLERGY MATCH": {
       "methods": {
         "RpmsRpc::Allergen.search": "read"
@@ -4142,6 +4154,14 @@
         "test/fixtures/captured_replies/medication-dialog-checks.yml"
       ]
     },
+    "ORWDPS32 DRUGMSG": {
+      "methods": {
+        "RpmsRpc::Medication.drug_message": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-action-reads.yml"
+      ]
+    },
     "ORWDPS32 VALQTY": {
       "methods": {
         "RpmsRpc::Medication.valid_quantity?": "read"
@@ -4174,12 +4194,28 @@
         "test/fixtures/captured_replies/order-write.yml"
       ]
     },
+    "ORWDXA DCREQIEN": {
+      "methods": {
+        "RpmsRpc::Order.requesting_physician_cancelled_reason_ien": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-action-reads.yml"
+      ]
+    },
     "ORWDXA ISACTOI": {
       "methods": {
         "RpmsRpc::Order.orderable_inactive_message": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/medication-dialog-checks.yml"
+      ]
+    },
+    "ORWDXA VALID": {
+      "methods": {
+        "RpmsRpc::Order.action_validity": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-action-reads.yml"
       ]
     },
     "ORWDXC ACCEPT": {
@@ -4295,15 +4331,18 @@
     "ORWORR AGET": {
       "methods": {
         "RpmsRpc::Order.action_text": "read",
+        "RpmsRpc::Order.action_validity": "read",
         "RpmsRpc::Order.controlled_substance?": "read",
         "RpmsRpc::Order.find": "read",
         "RpmsRpc::Order.list": "read",
         "RpmsRpc::Order.patient_event_ien": "read",
         "RpmsRpc::Order.result": "read",
         "RpmsRpc::Order.result_history": "read",
+        "RpmsRpc::Order.signature_required?": "read",
         "RpmsRpc::Order.summaries": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/order-action-reads.yml",
         "test/fixtures/captured_replies/order-consult-lab-reads.yml",
         "test/fixtures/captured_replies/order-reads.yml",
         "test/fixtures/captured_replies/order-signing-event-reads.yml",

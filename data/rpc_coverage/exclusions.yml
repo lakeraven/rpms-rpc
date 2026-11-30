@@ -3,6 +3,8 @@
 #
 #   gui_plumbing             drives a thick-client GUI (layout, window state); no headless use (ADR-0004 tiers)
 #   write_needs_fixture      a write or side effect that needs a disposable fixture before it can run live
+#   stock_defect             the stock routine answers wrong on every engine (a row of openrpms
+#                            docs/FOIA-RELEASE-DEFECTS.md), and another RPC the gem wraps serves the need
 #
 # The third reviewed reason, legacy_tier (ADR 0004), is not kept here: data/rpc_tiers/legacy.txt is that list,
 # and the tools read each RPC in it that no wrapper sends as excluded (RpcCoverage.legacy_tier_exclusions). An
@@ -13,6 +15,9 @@
 # rpc:coverage computes them from the release under test's reach classes each run
 # (RpcCoverage.exclusions_for; `rake rpc:exclusions` prints them). A reach-derived reason in this
 # file fails the task, and so does an excluded RPC that answered live.
+# AMHBH ENCOUNTER FORM answers only its count line on IRIS and YottaDB (openrpms FOIA-RELEASE-DEFECTS.md row D31,
+# openrpms#1507); AMHG PRINT ENCOUNTER FORM answers the form (BehavioralHealth::Encounters.encounter_form).
+"AMHBH ENCOUNTER FORM": stock_defect
 "BEHOPTCX LAST": gui_plumbing
 "BEHOPTPL CLINRNG": gui_plumbing
 "BEHOPTPL GETDFLT": gui_plumbing

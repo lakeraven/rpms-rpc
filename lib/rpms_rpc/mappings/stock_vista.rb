@@ -1124,6 +1124,15 @@ module RpmsRpc
       m.scalar :answer
     end
 
+    # DRUGMSG^ORWDPS33 -> $$ENDCM^PSJORUTL: a DRUG (#50) entry's MESSAGE
+    # (101) and node 5 piece 1, SPECIAL HANDLING (205) in the release's DD,
+    # as MESSAGE^SPECIAL HANDLING ("^" for neither).
+    DataMapper.define(:medication_drug_message) do |m|
+      m.rpc "ORWDPS32 DRUGMSG"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :message
+    end
+
     # FAILDEA^ORWDPS1: 1 when the DEA check fails for the provider and the
     # orderable item, else 0 (0 at once for an item that is not a pharmacy
     # one, or a site without PKI).
@@ -1258,6 +1267,32 @@ module RpmsRpc
       m.rpc "OREVNTX1 GTEVT"
       m.context "OR CPRS GUI CHART"
       m.scalar :row
+    end
+
+    # The order action reads, in OR CPRS GUI CHART.
+    # VALID^ORWDXA -> $$VALID^ORCACT0: nothing when the action may be taken
+    # on the order ("IFN" or "IFN;ACT"), else the routine's reason. ORNP, the
+    # provider, is read only for a renewal of an IV order (AUTH^ORWDPS32).
+    DataMapper.define(:order_action_valid) do |m|
+      m.rpc "ORWDXA VALID"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :error
+    end
+
+    # SIG4ONE^ORWD1: 1 when the order requires a signature (#100 node 0
+    # piece 16), else 0.
+    DataMapper.define(:order_signature_required) do |m|
+      m.rpc "ORWD1 SIG4ONE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :required
+    end
+
+    # DCREQIEN^ORWDXA: the ORDER REASON (#100.03) whose synonym is REQ,
+    # Requesting Physician Cancelled; nothing when none is on file.
+    DataMapper.define(:order_requesting_physician_cancelled_reason) do |m|
+      m.rpc "ORWDXA DCREQIEN"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :ien
     end
 
     # PERSLIST^TIUSRVD: the user's PERSONAL DOCUMENT TYPE LIST (#8925.98) for

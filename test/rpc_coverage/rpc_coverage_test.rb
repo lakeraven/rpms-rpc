@@ -187,7 +187,7 @@ class RpcCoverageTest < Minitest::Test
     assert_empty RpcCoverage.reviewed_problems({ "A ONE" => "gui_plumbing", "A TWO" => "write_needs_fixture" })
     problems = RpcCoverage.reviewed_problems({ "A THREE" => "no_context" })
     assert_match(/"A THREE" has reason "no_context": exclusions.yml holds only reviewed reasons/, problems.join)
-    assert_equal %w[gui_plumbing write_needs_fixture legacy_tier], RpcCoverage::REVIEWED_REASONS
+    assert_equal %w[gui_plumbing write_needs_fixture legacy_tier stock_defect], RpcCoverage::REVIEWED_REASONS
     # The legacy tier lives in data/rpc_tiers/legacy.txt alone (ADR 0004), never copied into exclusions.yml.
     assert_equal [ %(exclusion "A FOUR" has reason legacy_tier: the legacy tier is data/rpc_tiers/legacy.txt, not exclusions.yml) ],
                  RpcCoverage.reviewed_problems({ "A FOUR" => "legacy_tier" })

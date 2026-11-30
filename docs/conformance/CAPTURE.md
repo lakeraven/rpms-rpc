@@ -92,7 +92,7 @@ release fetched. Without that flag, a release that cannot be fetched fails the t
   loud warning; a stale entry fails.
 - `rake rpc:coverage` counts against the release's registry, minus the RPCs its reach classes call
   uncallable (computed per release) and the reviewed exclusions: those committed in
-  `data/rpc_coverage/exclusions.yml` (`gui_plumbing`, `write_needs_fixture`), and ADR 0004's legacy tier
+  `data/rpc_coverage/exclusions.yml` (`gui_plumbing`, `write_needs_fixture`, `stock_defect`), and ADR 0004's legacy tier
   (`legacy_tier`, the RPCs in `data/rpc_tiers/legacy.txt` that no wrapper sends).
 
 "Callable" is stronger than "available": the entry point must exist on the image,
