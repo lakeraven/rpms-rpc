@@ -19,6 +19,7 @@ require_relative "data_mapper"
 # mapping set regardless of the bucketing.
 require_relative "mappings/stock_vista"
 require_relative "mappings/ihs"
+require_relative "mappings/openrpms"
 
 # IHS Behavioral Health (AMHG), split per cluster so the surface stays
 # navigable — 60 RPCs across visits, treatment plans, suicide risk, groups,

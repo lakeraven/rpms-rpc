@@ -57,7 +57,7 @@ module RpmsRpc
     ROLES = [
       Role.new(name: :provider, persona: "provider", account: "PROFILE,MD",
                access: "PMD123", verify: "PMD123!!", esig: "123456",
-               contexts: (CLINICAL_CONTEXTS + [ "BMCRPC", "OR CPRS GUI CHART", "XQAL GUI ALERTS" ]).freeze,
+               contexts: (CLINICAL_CONTEXTS + [ "BMCRPC", "OR CPRS GUI CHART", "XQAL GUI ALERTS", "LKR FIELD AUDIT" ]).freeze,
                keys: %w[PROVIDER ORES BMCZMENU].freeze, xuprogmode: false),
       Role.new(name: :nurse, persona: "nurse", account: "PROFILE,RN",
                access: "PRN123", verify: "PRN123!!", esig: "123456",

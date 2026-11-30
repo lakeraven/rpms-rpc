@@ -7,6 +7,7 @@ require "rpms_rpc/api/referral"
 require "rpms_rpc/api/behavioral_health/reference"
 require "rpms_rpc/api/practitioner"
 require "rpms_rpc/api/coverage"
+require "rpms_rpc/api/audit"
 require "rpms_rpc/api/patient"
 
 # Least privilege, proven by refusal (#452). Every other live spec runs as the
@@ -20,7 +21,8 @@ require "rpms_rpc/api/patient"
 # bcer-9.0-20261124-60d39b6-ydb, and the bh_provider and care_manager rows
 # as openrpms main seeds them (OR CPRS GUI CHART for bh_provider,
 # openrpms#1343; the care_manager account, openrpms#1401), which no published
-# release carries yet. The operator holds XUPROGMODE, so the broker
+# release carries yet, and the provider's LKR FIELD AUDIT as openrpms main
+# seeds it (openrpms#1264). The operator holds XUPROGMODE, so the broker
 # lets it run any RPC (CANRUN^CIANBACT, CIANBACT.m:141). When a release
 # changes a role's menus this spec fails, and the row moves with the build.
 class RoleRefusalLiveTest < LiveSpec::Test
@@ -29,10 +31,12 @@ class RoleRefusalLiveTest < LiveSpec::Test
   # One read per option: registration's own field check, scheduling's clinic
   # list, a patient's referrals, Behavioral Health's clinic list, and a user's
   # divisions and classes (TIU DIV AND CLASS INFO, in OR CPRS GUI CHART only),
-  # and iCare's insurance read (BQI PATIENT INSURANCE, in BQIRPC only).
+  # iCare's insurance read (BQI PATIENT INSURANCE, in BQIRPC only), and an
+  # ER visit's FileMan audit trail (LKR FIELD AUDIT, in its own option only).
   # A release older than a row's grant fails here, naming the option.
   PROFILE_MD = 206 # the provider's account, a user every build seeds
   DEMO_TWO = 99_902 # DEMO,PATIENT TWO, a demo patient with Medicaid coverage
+  ER_VISIT = 9_009_080
 
   READS = {
     "AGGRPC" => -> { RpmsRpc::Agg.validate_field(params: { "AGGPTDOB" => "01/01/1950", "DFN" => "" }) },
@@ -40,7 +44,8 @@ class RoleRefusalLiveTest < LiveSpec::Test
     "BMCRPC" => -> { RpmsRpc::Referral.for_patient(DEMO_TWO) },
     "AMHGRPC" => -> { RpmsRpc::BehavioralHealth::Reference.clinics },
     "OR CPRS GUI CHART" => -> { RpmsRpc::Practitioner.roles(PROFILE_MD) },
-    "BQIRPC" => -> { RpmsRpc::Coverage.for_patient(DEMO_TWO) }
+    "BQIRPC" => -> { RpmsRpc::Coverage.for_patient(DEMO_TWO) },
+    "LKR FIELD AUDIT" => -> { RpmsRpc::Audit.field_audit(file: ER_VISIT, ien: 1) }
   }.freeze
 
   READS.each do |option, read|

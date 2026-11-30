@@ -18,6 +18,7 @@ RpmsRpc::Allergen.search	GET /allergens
 RpmsRpc::Allergy.assessment	GET /patients/{dfn}/allergies/assessment
 RpmsRpc::Allergy.awaiting_signature	GET /patients/{dfn}/allergies/awaiting-signature
 RpmsRpc::Allergy.for_patient	GET /patients/{dfn}/allergies
+RpmsRpc::Audit.field_audit	GET /audits/files/{file}/{ien}/field
 RpmsRpc::Authentication.component_security	GET /users/component-security
 RpmsRpc::Authentication.has_security_key?	GET /users/{duz}/has-security-key
 RpmsRpc::Authentication.held_keys	GET /users/held-keys

@@ -929,7 +929,7 @@ The accounts are the openrpms build's published demo users (SEEDPERS) on synthet
 
 | Role | RPMS account | Access code | Broker options its RPCs run under | Keys | XUPROGMODE | Runs |
 |---|---|---|---|---|---|---|
-| `provider` | PROFILE,MD | `PMD123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC, BMCRPC, OR CPRS GUI CHART, XQAL GUI ALERTS | PROVIDER, ORES, BMCZMENU | no | chart and clinical reads, notes, orders, visits, problems, vitals, immunizations, referrals, sign-on and broker behaviour |
+| `provider` | PROFILE,MD | `PMD123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC, BMCRPC, OR CPRS GUI CHART, XQAL GUI ALERTS, LKR FIELD AUDIT | PROVIDER, ORES, BMCZMENU | no | chart and clinical reads, notes, orders, visits, problems, vitals, immunizations, referrals, FileMan audit trails, sign-on and broker behaviour |
 | `nurse` | PROFILE,RN | `PRN123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC | PROVIDER, ORELSE | no | the role refusal and key specs |
 | `medical_assistant` | PROFILE,MA | `PMA123` | CIAV VUECENTRIC, BMXRPC, BSDXRPC, BSTSRPC | PROVIDER, OREMAS | no | the role refusal and key specs; the BMX context refusal |
 | `front_desk_clerk` | PROFILE,REG | `PREG123` | CIAV VUECENTRIC, AGGRPC, BMXRPC, BSDXRPC | AGZMENU | no | patient registration and edits, coverage, tribal enrollment |
