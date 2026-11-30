@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../fileman_date_parser"
+require_relative "../server_clock"
 require "date"
 
 module RpmsRpc
@@ -56,8 +57,17 @@ module RpmsRpc
     # MAGSIXG1 is not in the FOIA release, so a build without it answers an M
     # error, which raises Client::RpcMError (#698). The row layout below is
     # GETIMGS's, which no build here has answered; see the mapping.
-    def for_patient(dfn, start_date: Date.today - 365, end_date: Date.today)
+    # end_date defaults to the server's today and start_date to 365 days
+    # before it, read with one ORWU DT call when either is omitted
+    # (ServerClock, rpms-rpc#741).
+    def for_patient(dfn, start_date: nil, end_date: nil)
       return [] if invalid_id?(dfn)
+
+      if start_date.nil? || end_date.nil?
+        today = ServerClock.today
+        end_date ||= today
+        start_date ||= today - 365
+      end
 
       rows = DataMapper.ccd_document.fetch_many(dfn.to_s, FilemanDateParser.to_fileman(start_date.to_date),
                                                 FilemanDateParser.to_fileman(end_date.to_date))

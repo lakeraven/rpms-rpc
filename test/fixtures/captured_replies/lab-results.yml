@@ -3,12 +3,12 @@
 ---
 rpc: ORWLRR INTERIMG
 entry_point: INTERIMG^ORWLRR
-release_tag: bcer-9.0-20261119-f67498c-ydb-demo
-image: ghcr.io/lakeraven/openrpms@sha256:8b68b6bc89065ecc17d60d1fdc508aceaf7ae4723cf42312fddb8a30248b8f3a
+release_tag: main-ba23a823-ydb
+image: openrpms@sha256:8a0b167193266bfdbc92513e85c7817464b3d653cacfcb5c805c167104739cbb
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROVIDER,TEST (PROV123, a published demo pair; DUZ 200)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-20T00:32:30Z'
+captured_at: '2026-11-30T06:50:29Z'
 note: 'Run on a throwaway container. Setup files five synthetic chemistry specimens
   for DFN 990031 through DDR FILER (#63, #2 field 63, #63.04): 3261110.0915 POC GLUCOSE
   96 and COVID-19 Negative (completed 3261110.12), 3261107.1 POC GLUCOSE 101 (completed
@@ -82,26 +82,104 @@ captures:
   context: 'results(4, ...): a patient with no LAB DATA'
   raw_return: "5\0"
   sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
-- name: specimen_default/1
+- name: results_default_to/1
+  rpc: ORWU DT
+  inputs:
+  - NOW
+  - TS
+  context: 'results(990031, from: 2026-10-01) with no to: (rpms-rpc#741): ORWU DT
+    reads the server''s today, and the walk starts the day after it'
+  raw_return: "5\03261130.065028"
+  sha256: b4c737f3e55d28e19563f4130a20c6b07e331e53bd6eff7c6333c45fab71642e
+- name: results_default_to/2
   rpc: ORWLRR INTERIMG
   inputs:
   - '990031'
-  - '3261120'
+  - '3261201'
+  - '1'
+  - '1'
+  context: 'results(990031, from: 2026-10-01) with no to: (rpms-rpc#741): ORWU DT
+    reads the server''s today, and the walk starts the day after it'
+  raw_return: "6\02^CH^3261110.0915^70^BLOOD^CH 1110 2^PROVIDER,TEST^^^3261110.0915\r2096008^_COVID-19(Abbott
+    ID NOW)^COVID-19 Negative^^^\r2096016^POC GLUCOSE^      96^^mg/dL^70 - 110^^^^^^^^^2340-8\r
+    \rReport Released Date/Time: 11/10/2026 12:00 PM\r"
+  sha256: 0160afbbb474173453bfed472607126d63e353ded561cda8cce9730d8763dc88
+- name: results_default_to/3
+  rpc: ORWLRR INTERIMG
+  inputs:
+  - '990031'
+  - '3261110.0915'
+  - '1'
+  - '1'
+  context: 'results(990031, from: 2026-10-01) with no to: (rpms-rpc#741): ORWU DT
+    reads the server''s today, and the walk starts the day after it'
+  raw_return: "7\01^CH^3261107.1^70^BLOOD^CH 1107 2^PROVIDER,TEST^^^3261107.1\r2096016^POC
+    GLUCOSE^     101^^mg/dL^70 - 110^^^^^^^^^2340-8\r \rReport Released Date/Time:
+    11/07/2026\r"
+  sha256: 4818d01397e5338bbc1878c205f8c3ab61560d4566a810bbdd6f801b4a36da68
+- name: results_default_to/4
+  rpc: ORWLRR INTERIMG
+  inputs:
+  - '990031'
+  - '3261107.1'
+  - '1'
+  - '1'
+  context: 'results(990031, from: 2026-10-01) with no to: (rpms-rpc#741): ORWU DT
+    reads the server''s today, and the walk starts the day after it'
+  raw_return: "8\01^CH^3261103.083^70^BLOOD^CH 1103 1^PROVIDER,TEST^^^3261103.083\r2096016^POC
+    GLUCOSE^     142^^mg/dL^70 - 110^^^^^^^^^2340-8\r \rReport Released Date/Time:
+    11/03/2026 9:12 AM\r"
+  sha256: 4749fca78bda9cdba28f3fe43cc87c37c37a6fb2dc798d818ff9b6e10b126525
+- name: results_default_to/5
+  rpc: ORWLRR INTERIMG
+  inputs:
+  - '990031'
+  - '3261103.083'
+  - '1'
+  - '1'
+  context: 'results(990031, from: 2026-10-01) with no to: (rpms-rpc#741): ORWU DT
+    reads the server''s today, and the walk starts the day after it'
+  raw_return: "9\01^CH^3260901.1^70^BLOOD^CH 0901 3^PROVIDER,TEST^^^3260901.1\r2096016^POC
+    GLUCOSE^     210^^mg/dL^70 - 110^^^^^^^^^2340-8\r \rReport Released Date/Time:
+    09/01/2026 12:00 PM\r"
+  sha256: 21b24c0e251971d0f9b115509e9e5b734066ea40ef24ae02c04705da8179ef50
+- name: specimen_default/1
+  rpc: ORWU DT
+  inputs:
+  - NOW
+  - TS
+  context: 'specimen(990031) with no from: (rpms-rpc#840): the newest released specimen,
+    asked from the day after the server''s today, read with ORWU DT (rpms-rpc#741)'
+  raw_return: "5\03261130.065029"
+  sha256: aa4e74b695a4fc7fb64a8ece0b2f4fd784f81a4af310efc979ad4101794d1de6
+- name: specimen_default/2
+  rpc: ORWLRR INTERIMG
+  inputs:
+  - '990031'
+  - '3261201'
   - '1'
   - '1'
   context: 'specimen(990031) with no from: (rpms-rpc#840): the newest released specimen,
-    asked from tomorrow'
-  raw_return: "5\02^CH^3261110.0915^70^BLOOD^CH 1110 2^PROVIDER,TEST^^^3261110.0915\r2096008^_COVID-19(Abbott
+    asked from the day after the server''s today, read with ORWU DT (rpms-rpc#741)'
+  raw_return: "6\02^CH^3261110.0915^70^BLOOD^CH 1110 2^PROVIDER,TEST^^^3261110.0915\r2096008^_COVID-19(Abbott
     ID NOW)^COVID-19 Negative^^^\r2096016^POC GLUCOSE^      96^^mg/dL^70 - 110^^^^^^^^^2340-8\r
     \rReport Released Date/Time: 11/10/2026 12:00 PM\r"
-  sha256: fd41061c5c1e3abfb8f83abb905311024f7e2c5a99c24e5d1b75df69923b8dbc
+  sha256: 0160afbbb474173453bfed472607126d63e353ded561cda8cce9730d8763dc88
 - name: specimen_no_lab_data/1
+  rpc: ORWU DT
+  inputs:
+  - NOW
+  - TS
+  context: 'specimen(4) with no from:: a patient with no LAB DATA'
+  raw_return: "5\03261130.065029"
+  sha256: aa4e74b695a4fc7fb64a8ece0b2f4fd784f81a4af310efc979ad4101794d1de6
+- name: specimen_no_lab_data/2
   rpc: ORWLRR INTERIMG
   inputs:
   - '4'
-  - '3261120'
+  - '3261201'
   - '1'
   - '1'
   context: 'specimen(4) with no from:: a patient with no LAB DATA'
-  raw_return: "5\0"
-  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+  raw_return: "6\0"
+  sha256: aa4fb8a61cab7db73f42671f2bb987a7291a436929b3d5f17ffe05f96be13371

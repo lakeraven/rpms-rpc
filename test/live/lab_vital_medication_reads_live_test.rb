@@ -119,10 +119,15 @@ class LabVitalMedicationReadsLiveTest < LiveSpec::Test
   # Lab.results over the patient's whole range: each listed specimen is a
   # #63.04 entry whose DATE REPORT COMPLETED is set, its accession and
   # specimen read back, released at that time, newest first; every
-  # completed entry is listed.
+  # completed entry is listed. With no to: (results) or from: (specimen),
+  # the read runs through the server's today (ORWU DT), not this process's,
+  # so a specimen collected on the server's today is read when this
+  # process's date is behind the server's (rpms-rpc#741).
   def results_match_lab_data(dfn, lrdfn, range)
     oldest = range[:oldest] || range[:newest]
-    results = RpmsRpc::Lab.results(dfn, from: Date.new(oldest.year, oldest.month, oldest.day), to: Date.new(range[:newest].year, range[:newest].month, range[:newest].day))
+    from = Date.new(oldest.year, oldest.month, oldest.day)
+    results = RpmsRpc::Lab.results(dfn, from: from, to: Date.new(range[:newest].year, range[:newest].month, range[:newest].day))
+    assert_equal results, RpmsRpc::Lab.results(dfn, from: from), "Lab.results with no to: reads through the server's today"
     newest = RpmsRpc::Lab.specimen(dfn)
     refute_nil newest, "Lab.specimen with no from: reads the newest specimen (rpms-rpc#840)"
     assert_equal results.first.except(:released_at, :status), newest, "the default specimen is the newest result"

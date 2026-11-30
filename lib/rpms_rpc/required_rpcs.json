@@ -323,7 +323,8 @@
     "RpmsRpc::Lab": [
       "BEHOLRCV LIST",
       "ORWLRR INTERIMG",
-      "ORWLRR NEWOLD"
+      "ORWLRR NEWOLD",
+      "ORWU DT"
     ],
     "RpmsRpc::Location": [
       "DDR GETS ENTRY DATA",
@@ -461,7 +462,8 @@
       "BEHOCCD GETREF",
       "BEHOCCD PHR",
       "BEHOCIR GETNUM",
-      "BEHOCIR1 GETCCDS"
+      "BEHOCIR1 GETCCDS",
+      "ORWU DT"
     ],
     "RpmsRpc::Pov": [
       "BEHOENCX GETVISIT",
@@ -4262,9 +4264,12 @@
       "methods": {
         "RpmsRpc::BehavioralHealth.save_visit": "non_idempotent_write",
         "RpmsRpc::ImmunizationRefusal.record": "non_idempotent_write",
+        "RpmsRpc::Lab.results": "read",
+        "RpmsRpc::Lab.specimen": "read",
         "RpmsRpc::Orwu.fileman_datetime": "read",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
         "RpmsRpc::PatientApplication.update_status": "non_idempotent_write",
+        "RpmsRpc::Phr.for_patient": "read",
         "RpmsRpc::Registration.add_eligibility_modifier": "non_idempotent_write",
         "RpmsRpc::Registration.add_mbi": "non_idempotent_write",
         "RpmsRpc::Registration.change_address": "non_idempotent_write",
@@ -4283,6 +4288,8 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-save-visit.yml",
+        "test/fixtures/captured_replies/behocir1-getccds.yml",
+        "test/fixtures/captured_replies/lab-results.yml",
         "test/fixtures/captured_replies/orwu-dt.yml",
         "test/fixtures/captured_replies/patient-application.yml"
       ]
