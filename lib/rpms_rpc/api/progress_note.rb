@@ -14,7 +14,8 @@ module RpmsRpc
   # reads: TIU GET DOCUMENT TITLE, TIU GET PRINT NAME, TIU IS THIS A
   # CONSULT?, TIU ISPRF, TIU REQUIRES COSIGNATURE, TIU LONG LIST OF TITLES,
   # and its signing checks: ORWTIU CHKTXT, TIU GET REQUEST, TIU ID CAN
-  # ATTACH, TIU ID CAN RECEIVE.
+  # ATTACH, TIU ID CAN RECEIVE, TIU PERSONAL TITLE LIST, TIU GET DOCUMENT
+  # PARAMETERS.
   #
   # Each call sends the actuals its routine declares (Text Integration
   # Utility/Routines in the FOIA source) and reads the reply the way the
@@ -282,6 +283,56 @@ module RpmsRpc
     end
     shape :titles, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles"
 
+    # A user's own short list of titles for a class, as the note editor
+    # offers it above the full list: TIU PERSONAL TITLE LIST
+    # (PERSLIST^TIUSRVD), in OR CPRS GUI CHART, from the user's PERSONAL
+    # DOCUMENT TYPE LIST (#8925.98), keeping the titles the user may write
+    # and pick. { titles: [{ ien:, name: }], default: { ien:, name: } or nil
+    # }, the default being the user's preferred title ($$PERSDOC^TIULE).
+    # Without +user_duz+ it reads the signed-on user's list; the routine
+    # takes the user as an argument and has no default of its own.
+    def personal_titles(class_ien: PROGRESS_NOTES_CLASS, user_duz: nil)
+      user_duz ||= RpmsRpc.client.duz
+      empty = { titles: [], default: nil }
+      return empty if invalid_id?(class_ien) || !user_duz.to_s.match?(/\A[1-9]\d*\z/)
+
+      rows = DataMapper.tiu_personal_title_list.lines!(user_duz.to_s, class_ien.to_s).map(&:to_s)
+      rows.each_with_object({ titles: [], default: nil }) do |row, list|
+        kind, ien, name = row.match(/\A([id])(\d+)\^(.*)\z/)&.captures
+        raise Client::RpcError, RpmsRpc.sanitize_error("TIU PERSONAL TITLE LIST answered #{row.inspect}, not iTITLE^NAME or dTITLE^NAME") unless kind
+
+        title = { ien: ien.to_i, name: name }
+        kind == "i" ? list[:titles] << title : list[:default] = title
+      end
+    end
+    shape :personal_titles, resource: "progress-notes", verb: "GET", path: "/progress-notes/personal-titles"
+
+    # MAS verification, TIU DOCUMENT PARAMETERS .03.
+    MAS_VERIFICATION = { "0" => :no, "1" => :always, "2" => :upload_only, "3" => :direct_entry_only }.freeze
+
+    # The rules a title's notes follow, as the note editor reads them before
+    # it saves or signs: TIU GET DOCUMENT PARAMETERS (DOCPARM^TIUSRVP1 ->
+    # DOCPRM^TIULC1), in OR CPRS GUI CHART, the TIU DOCUMENT PARAMETERS
+    # (#8925.95) of the title or of the nearest class above it that has them.
+    #
+    #   document_parameters(17) => { defined_on: 3, require_release: false, require_mas_verification: :upload_only,
+    #                                require_author_to_sign: true, multiple_per_visit: true, ... }
+    #
+    # +defined_on+ is the TIU DOCUMENT DEFINITION (#8925.1) the parameters
+    # are filed under; +cosignature_user_classes+ the USR CLASS (#8930) IENs
+    # whose members need a cosigner. nil for a title neither it nor a class
+    # above it has parameters for, a title not on file included, and, with
+    # nothing sent, for an IEN that is not a positive integer.
+    def document_parameters(title_ien)
+      return nil if invalid_id?(title_ien) || !title_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      zero, users = DataMapper.tiu_document_parameters.lines!("0", title_ien.to_s).map(&:to_s)
+      return nil if zero.nil?
+
+      document_parameters_row(zero, users)
+    end
+    shape :document_parameters, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/document-parameters"
+
     # LOCK(ERR,TIUDA) (TIUSRVP.m:210): true when the lock is held (ERR=0,
     # TIUSRVP.m:211), false on "1^ Another session has this record
     # locked." (TIUSRVP.m:212).
@@ -508,6 +559,23 @@ module RpmsRpc
 
     def byte_slice(line, start, length)
       line.byteslice(start, length) || ""
+    end
+
+    # The #8925.95 zero node, by field (.01-.20), and the cosignature user
+    # classes. Anything that is not the node raises Client::RpcError.
+    def document_parameters_row(zero, users)
+      p = zero.split("^", -1)
+      yes = ->(i) { p[i] == "1" }
+      unless p[0].match?(/\A[1-9]\d*\z/) && (users.nil? || users.match?(/\A\d+(\^\d+)*\z/)) && MAS_VERIFICATION.key?(p[2].to_s.empty? ? "0" : p[2])
+        raise Client::RpcError, RpmsRpc.sanitize_error("TIU GET DOCUMENT PARAMETERS answered #{[ zero, users ].compact.inspect}, not a TIU DOCUMENT PARAMETERS node")
+      end
+
+      { defined_on: p[0].to_i, require_release: yes.(1), require_mas_verification: MAS_VERIFICATION.fetch(p[2].to_s.empty? ? "0" : p[2]),
+        require_author_to_sign: yes.(3), manual_print_after_entry: yes.(7), chart_print_outside_mas: yes.(8),
+        multiple_per_visit: yes.(9), suppress_dx_cpt_on_entry: yes.(13), force_exposures: yes.(14),
+        ask_dx_cpt_on_all_outpatient_visits: yes.(15), alerts_on_addenda: yes.(16), order_interdisciplinary_by_title: yes.(17),
+        alerts_on_new_interdisciplinary_entry: yes.(18), cosignature_alert: p[19] == "1" ? :immediately : :after_author_signs,
+        cosignature_user_classes: users.to_s.split("^").map(&:to_i) }
     end
 
     def with_author(row)

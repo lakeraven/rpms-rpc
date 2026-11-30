@@ -245,7 +245,9 @@
 "RpmsRpc::EmergencyRoom.visit": read
 "RpmsRpc::Encounter.activity_time": read
 "RpmsRpc::Encounter.anytime_encounters?": read
+"RpmsRpc::Encounter.cpt_mappings": read
 "RpmsRpc::Encounter.create": non_idempotent_write
+"RpmsRpc::Encounter.field_codes": read
 "RpmsRpc::Encounter.for_patient": read
 "RpmsRpc::Encounter.open": non_idempotent_write
 "RpmsRpc::Encounter.providers": read
@@ -292,11 +294,13 @@
 "RpmsRpc::Measurement.types": read
 "RpmsRpc::Medication.active_for_patient": read
 "RpmsRpc::Medication.dea_check_fails?": read
+"RpmsRpc::Medication.default_days_supply": read
 "RpmsRpc::Medication.find": read
 "RpmsRpc::Medication.for_patient": read
 "RpmsRpc::Medication.max_refills": read
 "RpmsRpc::Medication.prescriber_authorization": read
 "RpmsRpc::Medication.profile": read
+"RpmsRpc::Medication.quantity_for_days": read
 "RpmsRpc::Medication.schedules": read
 "RpmsRpc::Medication.valid_quantity?": read
 "RpmsRpc::Medication.valid_schedule?": read
@@ -314,6 +318,7 @@
 "RpmsRpc::Order.check": non_idempotent_write
 "RpmsRpc::Order.checking_enabled?": read
 "RpmsRpc::Order.clinical_indications": read
+"RpmsRpc::Order.controlled_substance?": read
 "RpmsRpc::Order.delayed_events": read
 "RpmsRpc::Order.dialog_ien": read
 "RpmsRpc::Order.display_group_ien": read
@@ -407,12 +412,14 @@
 "RpmsRpc::ProgressNote.authorize": read
 "RpmsRpc::ProgressNote.consult_title?": read
 "RpmsRpc::ProgressNote.create": non_idempotent_write
+"RpmsRpc::ProgressNote.document_parameters": read
 "RpmsRpc::ProgressNote.fetch_text": read
 "RpmsRpc::ProgressNote.has_text?": read
 "RpmsRpc::ProgressNote.interdisciplinary_attachable": read
 "RpmsRpc::ProgressNote.interdisciplinary_receivable": read
 "RpmsRpc::ProgressNote.list": read
 "RpmsRpc::ProgressNote.lock": non_idempotent_write
+"RpmsRpc::ProgressNote.personal_titles": read
 "RpmsRpc::ProgressNote.record_flag_title?": read
 "RpmsRpc::ProgressNote.request_reference": read
 "RpmsRpc::ProgressNote.requires_cosignature?": read

@@ -293,6 +293,9 @@ if pharmacy_oi.to_i.positive?
 end
 # The outpatient medication dialog (#101.41), for the read that asks whether a dialog is an IV quick order.
 ctx[:dialog] = run.call("Order.dialog_ien") { RpmsRpc::Order.dialog_ien("PSO OERR") }
+# An education topic (#9999999.09), for the read that asks whether a PCE item maps to a CPT.
+topics = run.call("DdrFileman.lister(EDUCATION TOPICS)") { RpmsRpc::DdrFileman.lister(file: "9999999.09", fields: ".01", max: "1") }
+ctx[:education_topic] = first_ien(topics && topics[:entries], :ien)
 roots = run.call("NoteTemplate.roots") { RpmsRpc::NoteTemplate.roots(duz) }
 ctx[:template] = first_ien(roots, :ien, :id)
 hlocs = run.call("Scheduling.hospital_locations") { RpmsRpc::Scheduling.hospital_locations }
@@ -415,6 +418,16 @@ cases["RefillRequest.queue"] = -> { RpmsRpc::RefillRequest.queue }
 cases["RefillRequest.queue_count"] = -> { RpmsRpc::RefillRequest.queue_count(d) }
 cases["Medication.schedules"] = -> { RpmsRpc::Medication.schedules(d) }
 cases["Order.iv_quick_order?"] = -> { RpmsRpc::Order.iv_quick_order?(ctx[:dialog]) } if ctx[:dialog]
+cases["Encounter.cpt_mappings"] = -> { RpmsRpc::Encounter.cpt_mappings([ "#{ctx[:education_topic]};AUTTEDT(" ]) } if ctx[:education_topic]
+cases["Encounter.field_codes"] = -> { RpmsRpc::Encounter.field_codes("9000010.16", ".06") }
+if ctx[:orderable] && ctx[:drug]
+  q2h = [ { units: "1", schedule: "Q2H" } ]
+  cases["Medication.default_days_supply"] = -> { RpmsRpc::Medication.default_days_supply(d, drug_ien: ctx[:drug], orderable_ien: ctx[:orderable], doses: q2h) }
+  cases["Medication.quantity_for_days"] = -> { RpmsRpc::Medication.quantity_for_days(d, drug_ien: ctx[:drug], days_supply: 30, doses: q2h) }
+end
+cases["Order.controlled_substance?"] = -> { RpmsRpc::Order.controlled_substance?(ctx[:any_order_dfn], ctx[:any_order]) } if ctx[:any_order]
+cases["ProgressNote.personal_titles"] = -> { RpmsRpc::ProgressNote.personal_titles }
+cases["ProgressNote.document_parameters"] = -> { RpmsRpc::ProgressNote.document_parameters(ctx[:title] || RpmsRpc::ProgressNote::PROGRESS_NOTES_CLASS) }
 cases["Medication.dea_check_fails?"] = -> { RpmsRpc::Medication.dea_check_fails?(ctx[:orderable], duz) } if ctx[:orderable]
 cases["Order.orderable_inactive_message"] = -> { RpmsRpc::Order.orderable_inactive_message(ctx[:orderable]) } if ctx[:orderable]
 if ctx[:orderable] && ctx[:drug]

@@ -283,6 +283,8 @@
       "BGOVTM GET",
       "DDR GETS ENTRY DATA",
       "ORWPCE ANYTIME",
+      "ORWPCE GET SET OF CODES",
+      "ORWPCE HASCPT",
       "ORWPT APPTLST"
     ],
     "RpmsRpc::ExamComponent": [
@@ -345,8 +347,10 @@
       "BEHORXFN GETRXS",
       "ORQQPS DETAIL",
       "ORQQPS LIST",
+      "ORWDPS1 DFLTSPLY",
       "ORWDPS1 FAILDEA",
       "ORWDPS1 SCHALL",
+      "ORWDPS2 DAY2QTY",
       "ORWDPS2 MAXREF",
       "ORWDPS32 AUTH",
       "ORWDPS32 VALQTY",
@@ -367,6 +371,7 @@
       "BEHOXQ FORWARD"
     ],
     "RpmsRpc::Order": [
+      "ORDEA CSVALUE",
       "OREVNTX PAT",
       "OREVNTX1 DLGIEN",
       "ORIMO ISIVQO",
@@ -509,6 +514,7 @@
       "TIU CREATE RECORD",
       "TIU DOCUMENTS BY CONTEXT",
       "TIU GET ALERT INFO",
+      "TIU GET DOCUMENT PARAMETERS",
       "TIU GET DOCUMENT TITLE",
       "TIU GET PRINT NAME",
       "TIU GET RECORD TEXT",
@@ -519,6 +525,7 @@
       "TIU ISPRF",
       "TIU LOCK RECORD",
       "TIU LONG LIST OF TITLES",
+      "TIU PERSONAL TITLE LIST",
       "TIU REQUIRES COSIGNATURE",
       "TIU SET DOCUMENT TEXT",
       "TIU UNLOCK RECORD"
@@ -3623,6 +3630,14 @@
         "test/fixtures/captured_replies/vital-stock.yml"
       ]
     },
+    "ORDEA CSVALUE": {
+      "methods": {
+        "RpmsRpc::Order.controlled_substance?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
+      ]
+    },
     "OREVNTX PAT": {
       "methods": {
         "RpmsRpc::Order.delayed_events": "read"
@@ -3899,6 +3914,14 @@
         "test/fixtures/captured_replies/symptom.yml"
       ]
     },
+    "ORWDPS1 DFLTSPLY": {
+      "methods": {
+        "RpmsRpc::Medication.default_days_supply": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
+      ]
+    },
     "ORWDPS1 FAILDEA": {
       "methods": {
         "RpmsRpc::Medication.dea_check_fails?": "read"
@@ -3913,6 +3936,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/order-dialog-lookups.yml"
+      ]
+    },
+    "ORWDPS2 DAY2QTY": {
+      "methods": {
+        "RpmsRpc::Medication.quantity_for_days": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
       ]
     },
     "ORWDPS2 MAXREF": {
@@ -4084,6 +4115,7 @@
     "ORWORR AGET": {
       "methods": {
         "RpmsRpc::Order.action_text": "read",
+        "RpmsRpc::Order.controlled_substance?": "read",
         "RpmsRpc::Order.list": "read",
         "RpmsRpc::Order.result": "read",
         "RpmsRpc::Order.result_history": "read",
@@ -4091,7 +4123,8 @@
       },
       "replies": [
         "test/fixtures/captured_replies/order-consult-lab-reads.yml",
-        "test/fixtures/captured_replies/order-reads.yml"
+        "test/fixtures/captured_replies/order-reads.yml",
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
       ]
     },
     "ORWORR GET4LST": {
@@ -4142,6 +4175,14 @@
         "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
+    "ORWPCE GET SET OF CODES": {
+      "methods": {
+        "RpmsRpc::Encounter.field_codes": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
+      ]
+    },
     "ORWPCE GET SKIN TEST TYPE": {
       "methods": {
         "RpmsRpc::ClinicalEvent.skin_test_types": "read"
@@ -4156,6 +4197,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/clinical-event.yml"
+      ]
+    },
+    "ORWPCE HASCPT": {
+      "methods": {
+        "RpmsRpc::Encounter.cpt_mappings": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
       ]
     },
     "ORWPCE HASVISIT": {
@@ -4472,6 +4521,14 @@
         "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
+    "TIU GET DOCUMENT PARAMETERS": {
+      "methods": {
+        "RpmsRpc::ProgressNote.document_parameters": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
+      ]
+    },
     "TIU GET DOCUMENT TITLE": {
       "methods": {
         "RpmsRpc::ProgressNote.title_ien": "read"
@@ -4552,6 +4609,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/note-signing-reads.yml"
+      ]
+    },
+    "TIU PERSONAL TITLE LIST": {
+      "methods": {
+        "RpmsRpc::ProgressNote.personal_titles": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
       ]
     },
     "TIU REQUIRES COSIGNATURE": {

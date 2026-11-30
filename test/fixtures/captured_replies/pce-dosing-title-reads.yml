@@ -1,0 +1,143 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb pce-dosing-title-reads.rb.
+---
+rpc: ORWPCE HASCPT
+entry_point: HASCPT^ORWPCE2
+release_tag: main-ba23a823-ydb
+image: openrpms@sha256:8a0b167193266bfdbc92513e85c7817464b3d653cacfcb5c805c167104739cbb
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T16:25:52Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: cpt_mappings/1
+  rpc: ORWPCE HASCPT
+  inputs:
+  - '1': 5849;AUTTEDT(
+    '2': 188;AUTTHF(
+  context: Encounter.cpt_mappings(["5849;AUTTEDT(", "188;AUTTHF("])
+  raw_return: "5\05849;AUTTEDT(=0\r188;AUTTHF(=0\r"
+  sha256: 05cbd18c85392d69bba45020fe1de7c5fad798ccf7aeea2a26949f5bca107a0b
+- name: field_codes/1
+  rpc: ORWPCE GET SET OF CODES
+  inputs:
+  - '9000010.16'
+  - ".06"
+  - '0'
+  context: Encounter.field_codes("9000010.16", ".06")
+  raw_return: "5\01^Poor\r2^Fair\r3^Good\r4^Group-no assessment\r5^Refused\r"
+  sha256: 8b9999fad50acfbbe4e0d0258f725174a87beba7c5e896aab9a363e855ecbc7e
+- name: field_codes_with_none/1
+  rpc: ORWPCE GET SET OF CODES
+  inputs:
+  - '9000010.16'
+  - ".06"
+  - '1'
+  context: 'Encounter.field_codes("9000010.16", ".06", with_none: true)'
+  raw_return: "5\0@^(None selected)\r1^Poor\r2^Fair\r3^Good\r4^Group-no assessment\r5^Refused\r"
+  sha256: 00c52fd2399529a122b6a392ea2dab5d1956ac16471f6c062b65f51289e8c02e
+- name: no_field_codes/1
+  rpc: ORWPCE GET SET OF CODES
+  inputs:
+  - '9000010.16'
+  - ".01"
+  - '0'
+  context: Encounter.field_codes("9000010.16", ".01")
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: default_days_supply/1
+  rpc: ORWDPS1 DFLTSPLY
+  inputs:
+  - 1^
+  - Q2H^
+  - '99902'
+  - '32'
+  - '1521'
+  context: 'Medication.default_days_supply(99902, drug_ien: 32, orderable_ien: 1521,
+    doses: 1 Q2H)'
+  raw_return: "5\030"
+  sha256: c885333548b924c06500dd1e3408d9e1f65e4eaca190e9eeaeb1a009c9621a25
+- name: quantity_for_days/1
+  rpc: ORWDPS2 DAY2QTY
+  inputs:
+  - '30'
+  - 1^
+  - Q2H^
+  - "~^"
+  - '99902'
+  - '32'
+  context: 'Medication.quantity_for_days(99902, drug_ien: 32, days_supply: 30, doses:
+    1 Q2H)'
+  raw_return: "5\0360"
+  sha256: 49f1cb444973695e4d9950f5c38415991f55ef2bbb090e84008c1065cd55a970
+- name: quantity_no_frequency/1
+  rpc: ORWDPS2 DAY2QTY
+  inputs:
+  - '30'
+  - 1^
+  - BID^
+  - "~^"
+  - '99902'
+  - '32'
+  context: 'Medication.quantity_for_days(99902, drug_ien: 32, days_supply: 30, doses:
+    1 BID)'
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: controlled_substance/1
+  rpc: ORWORR AGET
+  inputs:
+  - '99902'
+  - '1'
+  - '1'
+  context: Order.controlled_substance?(99902, 4)
+  raw_return: "5\05^0^0\r6;1^6^3261130.045403^^\r4;1^4^3261130.0454^^\r4;2^4^3261130.0454^^\r5;1^4^3261130.0454^^\r3;1^11^3261130.0454^^\r"
+  sha256: 29b6412d644c64fc44bf797670ee3c2cb7743910465f1c5414514b9f371d9380
+- name: controlled_substance/2
+  rpc: ORDEA CSVALUE
+  inputs:
+  - '4'
+  context: Order.controlled_substance?(99902, 4)
+  raw_return: "6\00"
+  sha256: 357d2d10c7c743bd0a87cd91e7007b7277f67f562cf7314042c70e75588f67c6
+- name: controlled_substance_other_patient/1
+  rpc: ORWORR AGET
+  inputs:
+  - '99902'
+  - '1'
+  - '1'
+  context: Order.controlled_substance?(99902, 1), an order of another patient
+  raw_return: "5\05^0^0\r6;1^6^3261130.045403^^\r4;1^4^3261130.0454^^\r4;2^4^3261130.0454^^\r5;1^4^3261130.0454^^\r3;1^11^3261130.0454^^\r"
+  sha256: 29b6412d644c64fc44bf797670ee3c2cb7743910465f1c5414514b9f371d9380
+- name: personal_titles/1
+  rpc: TIU PERSONAL TITLE LIST
+  inputs:
+  - '206'
+  - '3'
+  context: 'ProgressNote.personal_titles(user_duz: 206)'
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: document_parameters_inherited/1
+  rpc: TIU GET DOCUMENT PARAMETERS
+  inputs:
+  - '0'
+  - '17'
+  context: ProgressNote.document_parameters(17)
+  raw_return: "5\03^0^2^1^^^^1^1^1^^^^^^^0^0^0^0\r471\r"
+  sha256: 3c4b438a6681f3045780d4df73cd53e1a046877e5886e6453d17e7994fd3dcee
+- name: document_parameters_own/1
+  rpc: TIU GET DOCUMENT PARAMETERS
+  inputs:
+  - '0'
+  - '244'
+  context: ProgressNote.document_parameters(244)
+  raw_return: "5\0244^1^2^1^^^^0^0^0\r\r"
+  sha256: 58159d7211586affb1a1f275d7b1c85860b789b7fd684731ee8ffc634e8b2cfe
+- name: document_parameters_missing/1
+  rpc: TIU GET DOCUMENT PARAMETERS
+  inputs:
+  - '0'
+  - '999999'
+  context: ProgressNote.document_parameters(999999)
+  raw_return: "5\0\r\r"
+  sha256: a0d9d20a37c983151ad6c6a6b6aeea173afd0654506f40a4d239f13fbba64ec9

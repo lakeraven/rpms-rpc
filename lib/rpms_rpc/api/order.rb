@@ -16,7 +16,8 @@ module RpmsRpc
   # ORWOR UNSIGN, ORWORR AGET, ORWOR RESULT,
   # ORWOR RESULT HISTORY, ORWOR ACTION TEXT, ORWOR EXPIRED, ORWOR SHEETS,
   # ORWOR TSALL, ORWDXC ACCEPT, ORWDX SAVE, ORWU VALIDSIG, ORWDX SEND,
-  # ORWPFSS IS PFSS ACTIVE?, ORWDXA ISACTOI, OREVNTX1 DLGIEN, ORIMO ISIVQO.
+  # ORWPFSS IS PFSS ACTIVE?, ORWDXA ISACTOI, OREVNTX1 DLGIEN, ORIMO ISIVQO,
+  # ORDEA CSVALUE.
   module Order
     extend self
     extend Shape::Declarable
@@ -360,6 +361,29 @@ module RpmsRpc
       raw == "1"
     end
     shape :iv_quick_order?, resource: "orders", verb: "GET", path: "/orders/dialogs/{dialog_ien}/iv-quick"
+
+    # Whether one of the patient's medication orders is for a controlled
+    # substance, as the signing dialog asks before it takes a signature:
+    # ORDEA CSVALUE (CSVALUE^ORDEA), in OR CPRS GUI CHART, the order's
+    # orderable item checked for its pharmacy package (unit dose, IV and
+    # inpatient orders as inpatient; outpatient as outpatient). An order that
+    # is no medication order is no controlled substance.
+    #
+    # ORDEA CSVALUE takes the order alone, so this takes the patient too and
+    # asks only about an order on the patient's list (patients_orders, ORWORR
+    # AGET under the :all filter; rpms-rpc#919): nil for an order that is not
+    # the patient's, with only that read sent; nil, with nothing sent, for a
+    # DFN or an order IEN that is not a positive integer.
+    def controlled_substance?(dfn, order_ien)
+      return nil if invalid_id?(dfn) || invalid_id?(order_ien)
+      return nil unless patients_order?(dfn, order_ien)
+
+      raw = DataMapper.order_controlled_substance.fetch_scalar(order_ien.to_s).to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORDEA CSVALUE answered #{raw.inspect}, neither 0 nor 1") unless %w[0 1].include?(raw)
+
+      raw == "1"
+    end
+    shape :controlled_substance?, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/{order_ien}/controlled-substance"
 
     # The patient's delayed-order events still waiting (admission,
     # transfer, discharge): [{ event_ien:, text: }]. OREVNTX PAT
