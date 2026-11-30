@@ -13,6 +13,9 @@ class PhrCcdsLiveTest < LiveSpec::Test
   runs_as :provider
   CONTEXT = "CIAV VUECENTRIC"
   DFN = 4 # DEMO,PATIENT ONE on the pinned build
+  # The M error names the missing routine: YottaDB in quotes ("MAGSIXG1"), IRIS
+  # as <NOROUTINE>GETCCDS+6^BEHOCIR1 *MAGSIXG1.
+  MISSING_IMAGING = /"MAGSIXG1"|\*MAGSIXG1\b/
 
   def test_for_patient_answers_or_raises_the_missing_imaging_routine
     documents = client.with_context(CONTEXT) do
@@ -20,7 +23,7 @@ class PhrCcdsLiveTest < LiveSpec::Test
     end
     assert_kind_of Array, documents
   rescue RpmsRpc::Client::RpcMError => e
-    raise unless e.message.include?('"MAGSIXG1"')
+    raise unless e.message.match?(MISSING_IMAGING)
 
     skip_tracked("#698", "the build has no MAGSIXG1 (VistA Imaging), so GETCCDS cannot answer: #{e.message[/GETCCDS\S+/]}")
   end
