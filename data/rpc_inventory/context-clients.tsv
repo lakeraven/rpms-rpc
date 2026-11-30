@@ -37,6 +37,7 @@ DGRR GUI PATIENT LOOKUP	Java Patient Lookup	package DG (REGISTRATION); ^DIC(19):
 DGRR PATIENT SERVICE QUERY	unknown	not determined
 GMV V/M GUI	Vitals/Measurements GUI	^DIC(19): "controls access to the GUI Vitals/Measurements application"
 IBD SCANNING WORKSTATION	AICS Scanning Workstation	package IBD (AUTOMATED INFO COLLECTION SYS); ^DIC(19) menu text "AICS Scanning Workstation"
+LKR FIELD AUDIT	rpms-rpc	not stock: openrpms adds it on its builds (reconciliation/shared/SEEDFAUD.m, openrpms#1264), an option holding only the RPC LKR FIELD AUDIT, the build's read of FileMan's audit trail (LKRFAUD); no stock client calls it, and the read rpms-rpc would wrap is rpms-rpc#993
 LR REGISTRATION CONTEXT	rpms-rpc	not stock: openrpms adds it on demo images (reconciliation/shared/SEEDDDR.m, openrpms#500) for the gem's composed registration path, which rpms-rpc retired (rpms-rpc#409, lib/rpms_rpc/api/registration.rb)
 MWVS MEDICAL DOMAIN WEB SVCS	Medical Domain Web Services	^DIC(19): "the context option used by a number of applications that use the Medical Domain Web Services (MDWS) functionality"
 OR BCMA ORDER COM	BCMA	package OR (ORDER ENTRY/RESULTS REPORTING); ^DIC(19) menu text "OR BCMA ORDER COM VERSION 1.0"
