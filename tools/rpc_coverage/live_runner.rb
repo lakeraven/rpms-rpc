@@ -474,8 +474,8 @@ cases["NoteTemplate.boilerplate"] = -> { RpmsRpc::NoteTemplate.boilerplate(ctx[:
 cases["NoteTemplate.access_level"] = -> { RpmsRpc::NoteTemplate.access_level(ctx[:template], duz) } if ctx[:template]
 cases["NoteTemplate.text"] = -> { RpmsRpc::NoteTemplate.text([ "|PATIENT NAME|" ], dfn: ctx[:dfn]) }
 # The Behavioral Health print displays take a patient with BH records: the first MHSS RECORD (#9002011) on file and its
-# patient (.08), that record's patient's first suicide form and PCC problem. The PCC problem display is queued before
-# the face sheet (see the maintainer's note).
+# patient (.08), that record's patient's first suicide form and PCC problem. The PCC problem display is queued first of
+# these (see the maintainer's note).
 if ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)
   bh_on_file = run.call("DdrFileman.lister(MHSS RECORD)") { RpmsRpc::DdrFileman.lister(file: "9002011", fields: ".08", flags: "IP", max: "1") }
   bh_record = Array(bh_on_file && bh_on_file[:entries]).first
