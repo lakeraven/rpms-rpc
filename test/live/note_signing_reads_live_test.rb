@@ -35,7 +35,7 @@ class NoteSigningReadsLiveTest < LiveSpec::Test
   def test_each_seeded_note_has_its_text_and_no_request
     refute_empty notes, "DFN #{DFN} has no notes; #{SEED_CHANGED}"
     notes.each do |note|
-      refute_empty RpmsRpc::ProgressNote.fetch_text(note[:ien]).to_s.strip, "note #{note[:ien]} has no text; #{SEED_CHANGED}"
+      refute_empty RpmsRpc::ProgressNote.fetch_text(DFN, note[:ien]).to_s.strip, "note #{note[:ien]} has no text; #{SEED_CHANGED}"
       assert RpmsRpc::ProgressNote.has_text?(note[:ien]), "ORWTIU CHKTXT for note #{note[:ien]}"
       assert_empty note[:pieces][3].to_s, "note #{note[:ien]} carries a REQUEST; #{SEED_CHANGED}"
       assert_nil RpmsRpc::ProgressNote.request_reference(note[:ien]), "TIU GET REQUEST for note #{note[:ien]}"

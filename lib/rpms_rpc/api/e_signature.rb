@@ -4,6 +4,7 @@ require_relative "../shape"
 require_relative "../mappings"
 require_relative "../xwb_cipher"
 require_relative "../valid_signature"
+require_relative "../patient_note"
 
 module RpmsRpc
   # Symbolic API for TIU e-signature. Server validates the signature code
@@ -70,15 +71,24 @@ module RpmsRpc
     # user may perform on a given note. Returns :sign, :cosign, or nil (no
     # action permitted / no role on this note). `user_duz` is accepted for
     # API compatibility but not sent — WHATACT^TIUSRVA uses the session DUZ.
-    def which_action(note_ien, user_duz)
-      return nil if invalid_id?(note_ien) || invalid_id?(user_duz)
+    #
+    #   which_action(dfn, note_ien, user_duz) => :sign, :cosign or nil
+    #
+    # TIU WHICH SIGNATURE ACTION takes the note alone, so which_action takes
+    # the patient too and answers only for a note of that patient
+    # (PatientNote, TIU GET ALERT INFO; rpms-rpc#919): nil for a note that is
+    # not the patient's, with only that read sent.
+    def which_action(dfn, note_ien, user_duz)
+      return nil if invalid_id?(dfn) || invalid_id?(note_ien) || invalid_id?(user_duz)
+      return nil unless PatientNote.patients?(dfn, note_ien)
 
       raw = DataMapper.tiu_which_signature_action.fetch_scalar(note_ien.to_s)
       return nil if raw.nil? || raw.to_s.strip.empty?
 
       ACTIONS[raw.to_s.strip.upcase]
     end
-    shape :which_action, resource: "signatures", verb: "GET", path: "/progress-notes/{note_ien}/signatures/which-action"
+    shape :which_action, resource: "signatures", verb: "GET",
+                         path: "/patients/{dfn}/progress-notes/{note_ien}/signatures/which-action"
 
     # Sign (or cosign) a note. Sends exactly two wire params — the note IEN
     # and the XWB-encrypted signature code. `user_duz` is accepted for API

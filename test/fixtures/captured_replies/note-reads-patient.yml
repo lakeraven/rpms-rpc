@@ -1,0 +1,96 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb note-reads-patient.rb.
+---
+rpc: TIU GET ALERT INFO
+entry_point: GETALRT^TIUSRVR
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair; DUZ
+  206)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T02:46:12Z'
+note: Run on a throwaway container. Setup files one unsigned note with synthetic text
+  on DFN 4 (TIU CREATE RECORD, TIU SET DOCUMENT TEXT); every flow is a read.
+captures:
+- name: fetch_text/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - '7'
+  context: ProgressNote.fetch_text(4, <the note setup filed>)
+  raw_return: "5\07^4^903"
+  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+- name: fetch_text/2
+  rpc: TIU GET RECORD TEXT
+  inputs:
+  - '7'
+  context: ProgressNote.fetch_text(4, <the note setup filed>)
+  raw_return: "6\0 LOCAL TITLE: Progress Note                                      \rSTANDARD
+    TITLE: PRIMARY CARE PROGRESS NOTE                      \rDATE OF NOTE: NOV 30,
+    2026@02:46:10  ENTRY DATE: NOV 30, 2026@02:46:10      \r      AUTHOR: PROFILE,MD
+    \          EXP COSIGNER:                           \r     URGENCY:                            STATUS:
+    UNSIGNED                      \r\rS: cough\rO: afebrile\r"
+  sha256: 4b7a95091f675479f8aa82a21ba0bb27a1d800802828abe58d163b00c54e27e2
+- name: fetch_text_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - '7'
+  context: ProgressNote.fetch_text(99902, <DFN 4's note>)
+  raw_return: "5\07^4^903"
+  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+- name: which_action_unsigned/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - '7'
+  context: ESignature.which_action(4, <the note setup filed>, 206)
+  raw_return: "5\07^4^903"
+  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+- name: which_action_unsigned/2
+  rpc: TIU WHICH SIGNATURE ACTION
+  inputs:
+  - '7'
+  context: ESignature.which_action(4, <the note setup filed>, 206)
+  raw_return: "6\0SIGNATURE"
+  sha256: 8fdb5291ed1177e8d51350ac29e274732a1fc006f317083b1a4f935d0052af42
+- name: which_action_cosign/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: 'ESignature.which_action(4, 5, 206): the seed''s note 5'
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
+- name: which_action_cosign/2
+  rpc: TIU WHICH SIGNATURE ACTION
+  inputs:
+  - '5'
+  context: 'ESignature.which_action(4, 5, 206): the seed''s note 5'
+  raw_return: "6\0COSIGNATURE"
+  sha256: d10a0c97f793043d8fa88f88fb441ea0a0d281e9330843915215ac3e2f648b70
+- name: which_action_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - '7'
+  context: ESignature.which_action(99902, <DFN 4's note>, 206)
+  raw_return: "5\07^4^903"
+  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+- name: note_visit_string/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: 'ClinicalEvent.note_visit_string(5, 4): the seed''s note 5'
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
+- name: note_visit_string/2
+  rpc: ORWPCE NOTEVSTR
+  inputs:
+  - 5
+  context: 'ClinicalEvent.note_visit_string(5, 4): the seed''s note 5'
+  raw_return: "6\011;3260904.2344;T"
+  sha256: 6af16aa4cec3396e191d45b883e14f2f897324bfc5b5fada5ee1f0701735d69c
+- name: note_visit_string_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: 'ClinicalEvent.note_visit_string(5, 99902): DFN 4''s note 5'
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
