@@ -497,7 +497,8 @@ rake rpc:coverage
   (`rake rpc:exclusions` prints them); none is committed, so none goes stale. Out-of-order RPCs get
   their own reason (`context_out_of_order`), since a site can put a context back in service.
   Reviewed reasons (`gui_plumbing`, `write_needs_fixture`) are the only ones committed, each reviewed
-  like code.
+  like code. ADR 0004's legacy tier (`data/rpc_tiers/legacy.txt`) is read as the third, `legacy_tier`, for
+  each RPC in it that no wrapper sends.
 - **"Not in FOIA" is not "not real"; registration is the test (openrpms `docs/CLIENTS.md`).** FOIA is a
   partial public copy of what IHS distributes. On bcer-8.3, 550 registered RPCs had backing routines absent
   from the FOIA *source tree*, and every one was legitimate IHS: most from packages registered in `#9.4`
@@ -682,7 +683,7 @@ Each header names the repository and the last commit that changed what was read,
 A source that is missing, is not the named repository, or has uncommitted changes there fails with EXPLICIT FAILURE, and all four snapshots stay as they were.
 The same sources give the same bytes.
 The VueCentric columns count calls: `vuecentric_calls` sums them over the recorded sessions, and `vuecentric_sessions` counts the sessions that made them.
-`excluded` carries rpms-rpc's reviewed decision not to wrap an RPC (`gui_plumbing` or `write_needs_fixture` in `data/rpc_coverage/exclusions.yml`); the reach classes are in `reach_*`.
+`excluded` carries rpms-rpc's reviewed decision not to wrap an RPC (`gui_plumbing` or `write_needs_fixture` in `data/rpc_coverage/exclusions.yml`, or `legacy_tier` for an RPC in `data/rpc_tiers/legacy.txt` that no wrapper sends); the reach classes are in `reach_*`.
 The column definitions are in the Markdown and in `tools/rpc_inventory/`.
 
 Each published release carries both files as assets, so a consumer pins one file by the gem's tag and needs no checkout:

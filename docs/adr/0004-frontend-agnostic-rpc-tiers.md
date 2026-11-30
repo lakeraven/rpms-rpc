@@ -1,6 +1,6 @@
 # ADR 0004: Frontend-agnostic RPC tiers — MVC, and a legacy set kept separate
 
-**Status:** Proposed
+**Status:** Accepted (2026-11-30, the maintainer's decision on rpms-rpc#957: the legacy tier is excluded from coverage)
 **Date:** 2026-09-15
 **Extends:** [ADR 0001 — Scope and no Rails coupling](0001-scope-and-no-rails-coupling.md)
 
@@ -78,6 +78,14 @@ we have decided not to have.** An RPC appearing there is a design conclusion.
 Adding a wrapper for one is a design error, not a coverage gain, and
 `RPC_COVERAGE.md` must exclude the legacy set from its denominator so that
 "unwrapped" never reads as "todo".
+
+**As built (2026-11-30, rpms-rpc#957):** `rake rpc:inventory` and `rake rpc:coverage` read
+`data/rpc_tiers/legacy.txt` as reviewed exclusions with the reason `legacy_tier`, for each RPC in it
+that no wrapper sends (`RpcCoverage.legacy_tier_exclusions`). The tier file stays the one place the
+judgement lives: `data/rpc_coverage/exclusions.yml` never repeats it, and its own reason wins where it
+names one of these too. The usual guards hold: an RPC lakeraven-ehr calls cannot be excluded, an
+excluded RPC that answers live fails `rpc:coverage`, and when a consumer needs one, it comes out of the
+tier and is proven like any other.
 
 ### 3. The frontend-agnostic test is mechanical
 
