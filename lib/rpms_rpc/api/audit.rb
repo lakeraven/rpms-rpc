@@ -47,7 +47,7 @@ module RpmsRpc
       lines = mapping.in_context(client) { client.call_rpc_lines(mapping.rpc_name, file.to_s, ien.to_s) }
       parse(Array(lines).map(&:to_s))
     end
-    shape :field_audit, resource: "audit", verb: "GET", path: "/files/{file}/entries/{ien}/audit"
+    shape :field_audit, resource: "audits", verb: "GET", path: "/audits/files/{file}/{ien}/field"
 
     private
 
