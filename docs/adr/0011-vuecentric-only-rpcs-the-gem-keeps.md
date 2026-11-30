@@ -14,11 +14,11 @@ A web client that keeps them stays tied to VueCentric's option, so each one shou
 This ADR is the short list that analysis feeds: which VueCentric-only RPCs the gem keeps today, and why.
 
 The list is computed, not kept by hand: an RPC is on it when `lib/rpms_rpc/required_rpcs.json` names it and the broker-option inventory of the openrpms release under test (`<tag>-contexts_19_05.txt`, fetched by `rake openrpms:fetch`, rpms-rpc#724) lists it in `CIAV VUECENTRIC` only.
-On `bcer-9.0-20261124-60d39b6-ydb` that is 77 RPCs.
+On `bcer-9.0-20261124-60d39b6-ydb` that is 82 RPCs.
 
 ## Decision
 
-1. The gem keeps the 77 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
+1. The gem keeps the 82 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
 2. A VueCentric-only RPC is added to the gem only with a row here, in the same change. `test/rpms_rpc/vuecentric_only_rpcs_test.rb` fails when `required_rpcs.json` gains one this table does not list, and when the table lists one that is no longer VueCentric-only or no longer sent.
 3. The problem-list writes and the psych CPT are decided, not pending: problem writes stay on `BGOPROB SET` / `BGOPROB DEL` (#527), and the CPT is filed through `BEHOENPC SAVE` (#524). Both are live-proven.
 4. Leaving one of these for a stock route takes its own change: the stock route proven live, the RPC gone from `required_rpcs.json`, and its row deleted.
@@ -26,6 +26,11 @@ On `bcer-9.0-20261124-60d39b6-ydb` that is 77 RPCs.
 
 | RPC | Used by | Why no stock route yet | Replacement path |
 |---|---|---|---|
+| `APSPES2 RREQSTAT` | `RpmsRpc::RefillRequest` | The e-prescribing refill queue, APSP REFILL REQUESTS (#9009033.91), as the refill request component reads it; IHS pharmacy registers its reads in no other option. | DDR GETS ENTRY DATA on #9009033.91 .03, unverified. |
+| `APSPESG GETLIST` | `RpmsRpc::RefillRequest` | As above; each row joins the request with its patient, provider, pharmacy and match notes (`GETITM^APSPESG`). | DDR LISTER on #9009033.91 by the F (status) or D (message date) index, unverified. |
+| `APSPESG GETREC` | `RpmsRpc::RefillRequest` | As above. | DDR GETS ENTRY DATA on #9009033.91 1.1, 1.4, 1.5 and its subfiles 2 and 3, unverified. |
+| `APSPESG QUEVWCNT` | `RpmsRpc::RefillRequest` | As above; the count VueCentric's refill request event reads. | DDR LISTER on #9009033.91 by the F index, statuses 4 and 5, unverified. |
+| `APSPESG1 DETAIL` | `RpmsRpc::RefillRequest` | As above; the detail pane text `DISPHL7^APSPESG1` writes from the request and its HL7 message. | The web tier composes it from the entry and its HL7 MESSAGE (5), unverified. |
 | `BEHOART SIGNLIST` | `RpmsRpc::Allergy` | The allergy entries the signed-on user must sign or may verify (`$$CANSIGN` / `$$CANVERIF^BEHOART`); no stock sign-list RPC checked. | DDR LISTER on #120.8 plus the GMRA verify rules, unverified. |
 | `BEHOCACV LIST` | `RpmsRpc::Patient` | The patient's postings behind the CWAD letters: TIU postings (`ENCOVER^TIUPP3`) and active record flags in one list. Not compared with `ORQQPP LIST`. | `ORQQPP LIST` for the TIU postings plus `ORPRF HASFLG` for the flags, unverified. |
 | `BEHOCCD GETREF` | `RpmsRpc::Phr` | PHR and C-CDA reads; no stock RPC outside `CIAV VUECENTRIC` serves them. | None planned for December; the C-CDA is built in Rails. |
