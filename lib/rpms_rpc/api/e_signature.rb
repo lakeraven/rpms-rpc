@@ -27,6 +27,11 @@ module RpmsRpc
   #     One wire param: TIUDA. Returns the string "SIGNATURE" or
   #     "COSIGNATURE" (empty when the session user has no signing role).
   #
+  #   ORWOR PKIUSE, ORWOR PKISITE   PKIUSE(RETURN,PRV)^ORWOR, PKISITE^ORWOR
+  #     PKIUSE takes the provider (the session's DUZ when none), PKISITE
+  #     nothing: whether the provider, and the site, sign controlled-substance
+  #     orders with a PKI digital signature (#100.7, IHS EPCS).
+  #
   #   TIU DELETE RECORD        DELETE(ERR,TIUDA,TIURSN,OVRRIDE)^TIUSRVP
   #     Signature removal is NOT a TIU SIGN RECORD action code — TIU's
   #     model of retracting a (signed) note is deleting the document.
@@ -111,7 +116,40 @@ module RpmsRpc
     end
     shape :remove, resource: "signatures", verb: "DELETE", path: "/progress-notes/{note_ien}/signatures"
 
+    # Whether a provider signs controlled-substance orders with a PKI
+    # digital signature: ORWOR PKIUSE (PKIUSE^ORWOR, PKIUSE(RETURN,PRV) as
+    # the IHS EPCS change carries it), in OR CPRS GUI CHART: true when the
+    # provider is on the C index of #100.7 and has a certificate thumbprint
+    # (NEW PERSON 9999999.2). Without +provider_duz+ the routine asks about
+    # the signed-on user.
+    def pki_user?(provider_duz = nil)
+      return false unless provider_duz.nil? || provider_duz.to_s.match?(/\A[1-9]\d*\z/)
+
+      parameter_flag!("ORWOR PKIUSE", DataMapper.orwor_pki_use.fetch_scalar(*[ provider_duz&.to_s ].compact))
+    end
+    shape :pki_user?, resource: "signatures", verb: "GET", path: "/signatures/pki-user"
+
+    # Whether PKI digital signatures for controlled-substance orders are on
+    # at the site: ORWOR PKISITE (PKISITE^ORWOR, as the IHS EPCS change
+    # carries it), in OR CPRS GUI CHART: true when Kernel and Pharmacy carry
+    # PKI and the site's #100.7 entry has piece 2 set.
+    def pki_site?
+      parameter_flag!("ORWOR PKISITE", DataMapper.orwor_pki_site.fetch_scalar)
+    end
+    shape :pki_site?, resource: "signatures", verb: "GET", path: "/signatures/pki-site"
+
     private
+
+    # A 0-or-1 parameter read as a boolean: +empty_is_false+ lets an empty
+    # reply (a parameter not set) read as false. Anything else raises
+    # Client::RpcError.
+    def parameter_flag!(rpc, raw, empty_is_false: false)
+      text = raw.to_s
+      return false if empty_is_false && text.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{text.inspect}, neither 0 nor 1") unless %w[0 1].include?(text)
+
+      text == "1"
+    end
 
     def result_shape(raw)
       {

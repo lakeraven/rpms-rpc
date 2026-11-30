@@ -251,6 +251,8 @@
       "DG SENSITIVE RECORD BULLETIN"
     ],
     "RpmsRpc::ESignature": [
+      "ORWOR PKISITE",
+      "ORWOR PKIUSE",
       "ORWU VALIDSIG",
       "TIU DELETE RECORD",
       "TIU SIGN RECORD",
@@ -275,6 +277,7 @@
       "BGOVPOV GET",
       "BGOVTM GET",
       "DDR GETS ENTRY DATA",
+      "ORWPCE ANYTIME",
       "ORWPT APPTLST"
     ],
     "RpmsRpc::ExamComponent": [
@@ -368,13 +371,17 @@
       "ORWORDG IEN",
       "ORWORR AGET",
       "ORWORR GET4LST",
+      "ORWPFSS IS PFSS ACTIVE?",
       "ORWU VALIDSIG"
     ],
     "RpmsRpc::Organization": [
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::Orwu": [
-      "ORWU DT"
+      "ORWD DT",
+      "ORWU DT",
+      "ORWU EXTNAME",
+      "ORWU VALDT"
     ],
     "RpmsRpc::Patient": [
       "AGG ADD NEW PATIENT",
@@ -3690,6 +3697,14 @@
         "test/fixtures/captured_replies/measurement-provenance.yml"
       ]
     },
+    "ORWD DT": {
+      "methods": {
+        "RpmsRpc::Orwu.dialog_datetime": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/session-site-reads.yml"
+      ]
+    },
     "ORWDAL32 ALLERGY MATCH": {
       "methods": {
         "RpmsRpc::Allergen.search": "read"
@@ -3793,6 +3808,22 @@
       },
       "replies": []
     },
+    "ORWOR PKISITE": {
+      "methods": {
+        "RpmsRpc::ESignature.pki_site?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/session-site-reads.yml"
+      ]
+    },
+    "ORWOR PKIUSE": {
+      "methods": {
+        "RpmsRpc::ESignature.pki_user?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/session-site-reads.yml"
+      ]
+    },
     "ORWOR RESULT": {
       "methods": {
         "RpmsRpc::Order.result": "read"
@@ -3846,6 +3877,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+      ]
+    },
+    "ORWPCE ANYTIME": {
+      "methods": {
+        "RpmsRpc::Encounter.anytime_encounters?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/session-site-reads.yml"
       ]
     },
     "ORWPCE GET EDUCATION TOPICS": {
@@ -3919,6 +3958,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/clinical-event.yml"
+      ]
+    },
+    "ORWPFSS IS PFSS ACTIVE?": {
+      "methods": {
+        "RpmsRpc::Order.pfss_active?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/session-site-reads.yml"
       ]
     },
     "ORWPS ACTIVE": {
@@ -4065,6 +4112,14 @@
         "test/fixtures/captured_replies/patient-application.yml"
       ]
     },
+    "ORWU EXTNAME": {
+      "methods": {
+        "RpmsRpc::Orwu.external_name": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/session-site-reads.yml"
+      ]
+    },
     "ORWU HAS OPTION ACCESS": {
       "methods": {
         "RpmsRpc::Authentication.option_access": "read"
@@ -4101,6 +4156,14 @@
       "replies": [
         "test/fixtures/captured_replies/authentication.yml",
         "test/fixtures/captured_replies/user-management.yml"
+      ]
+    },
+    "ORWU VALDT": {
+      "methods": {
+        "RpmsRpc::Orwu.valid_datetime": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/session-site-reads.yml"
       ]
     },
     "ORWU VALIDSIG": {
