@@ -828,7 +828,7 @@ The gates (every RPC name registered, every RPC callable, every feature served) 
 The first `rake test` fetches it if needed, and `OPENRPMS_RELEASE=<tag>` names a specific release.
 That needs `gh` with read access to lakeraven/openrpms.
 `OPENRPMS_OFFLINE=1` keeps the run hermetic: those gate tests skip, each saying so, and the rest read a small fixture inventory cut from a real release.
-CI runs both: the hermetic `Test` job on every pull request and push, and `.github/workflows/openrpms-release.yml`, which runs the gates and the live specs (once per test role) against the latest release and uploads `tested-against.json`.
+CI runs both: the hermetic `Test` job on every pull request and push, and `.github/workflows/openrpms-release.yml`, which runs the gates and the live specs (once per test role, through `bin/live_engine`, as `rake live:ydb` does) against the latest release and uploads `tested-against.json`.
 That workflow runs on pushes to main, daily and by hand, never on a pull request: it holds a token that reads the private openrpms repository, and only code already on main gets it.
 So before pushing a branch, run the gates yourself with `bundle exec rake openrpms:fetch test`, which reads the release with your own `gh` login.
 
@@ -859,26 +859,38 @@ bundle exec rake rpc:coverage
 
 Each of those prints its own summary: minitest's `runs, assertions, failures, errors, skips` line, the live run's skips listed by issue (a live run in which no spec ran fails), and the coverage headline. Any failure exits non-zero.
 
-To run the live specs yourself, start one throwaway container of the newest `bcer-*-ydb` release, run the suite once per test role, then remove the container.
-Many live specs write, so they run only when the target is declared disposable (`LIVE_DISPOSABLE=1`) and on this machine; without it each write spec fails with `LIVE_DISPOSABLE=1 is not set`.
-`BMX_PORT` is the same container's BMX broker, which patient registration uses for its duplicate lookup.
-`LIVE_BUILD` names the release in the run's summary; without it the summary names the release `rake openrpms:fetch` recorded.
+#### The live specs on either engine
+
+One command runs the live specs as every test role on one engine, the same way CI does.
+`bin/live_engine` holds the loop, and the openrpms release workflow's live jobs run that script, one role per job.
 
 ```sh
-TAG=$(gh release list -R lakeraven/openrpms --json tagName,isDraft --jq '[.[] | select(.isDraft | not) | .tagName | select(endswith("-ydb"))][0]')
-docker run --detach --name rpms-live --publish 127.0.0.1:19100:9100 --publish 127.0.0.1:19101:9101 ghcr.io/lakeraven/openrpms:$TAG
-docker inspect -f '{{.State.Health.Status}}' rpms-live   # repeat until it prints healthy
-
-export BROKER_HOST=127.0.0.1 BROKER_PORT=19100 BMX_PORT=19101 LIVE_DISPOSABLE=1 LIVE_BUILD=$TAG
-ROLE=provider bundle exec rake test:live
-ROLE=front_desk_clerk bundle exec rake test:live
-ROLE=scheduler bundle exec rake test:live
-ROLE=nurse bundle exec rake test:live   # and medical_assistant, registration_supervisor
-ROLE=operator bundle exec rake test:live
-
-docker rm -f rpms-live
+bundle exec rake live:ydb                                   # each role on a fresh container of the release under test
+IMAGE=openrpms:main-ba23a823-ydb bundle exec rake live:ydb  # another image, such as a local openrpms build
+bundle exec rake "live:ydb[provider,scheduler]"             # only those roles
+LIVE_DISPOSABLE=1 bundle exec rake "live:iris[rpms-iris]"   # each role in turn on a running IRIS container
+LIVE_DISPOSABLE=1 bundle exec rake "live:both[rpms-iris]"   # live:ydb, then live:iris
 ```
 
+- **YottaDB.** The image is the one `rake openrpms:fetch` recorded in `tmp/openrpms/current.json`, or `IMAGE=`.
+  Each role gets a fresh container with its CIA (9100) and BMX (9101) brokers on free `127.0.0.1` ports.
+  The run waits for the container's health check, runs `rake test:live` as the role, and removes the container, also after a failure or an interrupt.
+  The container is the run's own, so its writing specs run (`LIVE_DISPOSABLE=1`).
+  An image other than the recorded release is named in `LIVE_BUILD`, so its summaries never pass for the release under test.
+- **IRIS.** The container is one already running, named in the brackets; openrpms stands one up with `make fresh-up-iris DAT=<IRIS.DAT>` (named `rpms-iris`).
+  The run reads its CIA (9200) and BMX (9101) host ports with `docker port`, runs each role in turn, and never starts, restarts or removes the container.
+  One database serves every role, so writes accumulate: set `LIVE_DISPOSABLE=1` only for a container you will throw away, as `fresh-up-iris` makes.
+  Without it each writing spec fails with `LIVE_DISPOSABLE=1 is not set`.
+  `LIVE_BUILD` names the IRIS.DAT's release; without it the summaries name the container and its engine image.
+- **The operator** runs only where its published pair is the target's development credential: an image labelled `org.openrpms.profile=demo`, or an IRIS container openrpms' standup made (`org.openrpms.standup=iris`).
+
+Summaries go to `coverage/live/ydb/<role>.json` and `coverage/live/iris/<role>.json` (under `LIVE_SUMMARY_DIR` when it is set), each role's output beside its summary as `<role>.log`, so one engine's run never overwrites the other's.
+Each command ends with a table of every role's runs, failures, errors and skips, and exits non-zero when any role failed.
+`rake rpc:coverage` reads every summary under `coverage/live`, both engines' included; `LIVE_SUMMARY_DIR=coverage/live/ydb` reads one engine's.
+
+One role runs by hand against any broker on this machine: set `BROKER_HOST`, `BROKER_PORT`, `BMX_PORT` (the same target's BMX broker, which patient registration uses for its duplicate lookup), `ROLE` and, for a throwaway target, `LIVE_DISPOSABLE=1`, then run `bundle exec rake test:live`.
+Its summary is `coverage/live/<role>.json`.
+`LIVE_BUILD` names the build in the summary; without it the summary names the release `rake openrpms:fetch` recorded.
 A file runs on its own the same way, as a role it declares: `bundle exec ruby -Ilib -Itest test/live/<name>_live_test.rb`.
 A spec that writes changes the container's data, so start a new container for a clean run.
 
@@ -945,7 +957,7 @@ A row whose account no build carries yet is marked `pending:` with its openrpms 
 
 ### Releasing
 
-`rake release` refuses to tag or push unless the live summaries in `coverage/live/` prove a green run of exactly what it is about to ship (#361, #441).
+`rake release` refuses to tag or push unless the live summaries in `coverage/live/`, or `LIVE_SUMMARY_DIR`, prove a green run of exactly what it is about to ship (#361, #441).
 Each summary is schema 3. It names the openrpms release it ran against (the one `rake openrpms:fetch` recorded), the source it tested, and the suite it ran, and records `passed`.
 The source is a SHA-256 over every file the gemspec ships, plus the gemspec, read from the working tree.
 The suite is a SHA-256 over every file under `test/live/` plus `data/rpc_coverage/config.yml`, so a change to the specs or the coverage config is a different suite.
@@ -953,7 +965,7 @@ The suite is a SHA-256 over every file under `test/live/` plus `data/rpc_coverag
 `CHANGELOG.md` is not shipped, so the release section can quote the live summary without invalidating the source fingerprint.
 Anything that is shipped does invalidate the source, including the version bump and a README edit. A change under `test/live/` or to the coverage config invalidates the suite.
 
-So the order is: bump the version and finish every shipped file and the live specs, then `rake test:live` once per test role, then `rake changelog:assemble` and commit the result (`rake release` refuses while any fragment is left in `changelog.d/`), then `rake release`.
+So the order is: bump the version and finish every shipped file and the live specs, then `rake live:ydb` (every test role, each on a fresh container of the release under test), then `rake changelog:assemble` and commit the result (`rake release` refuses while any fragment is left in `changelog.d/`), then `LIVE_SUMMARY_DIR=coverage/live/ydb rake release`.
 A run during which a shipped file or the live suite changes is not recorded.
 A summary from before schema 3, or for another build, source, or suite, or with `passed` other than true, is refused until `rake test:live` is re-run for that role. Delete the file if that role is not part of the release.
 
