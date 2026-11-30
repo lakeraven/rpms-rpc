@@ -479,15 +479,20 @@
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::ProgressNote": [
+      "ORWTIU CHKTXT",
       "TIU AUTHORIZATION",
       "TIU CREATE RECORD",
       "TIU DOCUMENTS BY CONTEXT",
       "TIU GET DOCUMENT TITLE",
       "TIU GET PRINT NAME",
       "TIU GET RECORD TEXT",
+      "TIU GET REQUEST",
+      "TIU ID CAN ATTACH",
+      "TIU ID CAN RECEIVE",
       "TIU IS THIS A CONSULT?",
       "TIU ISPRF",
       "TIU LOCK RECORD",
+      "TIU LONG LIST OF TITLES",
       "TIU REQUIRES COSIGNATURE",
       "TIU SET DOCUMENT TEXT",
       "TIU UNLOCK RECORD"
@@ -4023,6 +4028,14 @@
         "test/fixtures/captured_replies/health-summary.yml"
       ]
     },
+    "ORWTIU CHKTXT": {
+      "methods": {
+        "RpmsRpc::ProgressNote.has_text?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-signing-reads.yml"
+      ]
+    },
     "ORWU DT": {
       "methods": {
         "RpmsRpc::BehavioralHealth.save_visit": "non_idempotent_write",
@@ -4177,6 +4190,30 @@
         "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
+    "TIU GET REQUEST": {
+      "methods": {
+        "RpmsRpc::ProgressNote.request_reference": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-signing-reads.yml"
+      ]
+    },
+    "TIU ID CAN ATTACH": {
+      "methods": {
+        "RpmsRpc::ProgressNote.interdisciplinary_attachable": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-signing-reads.yml"
+      ]
+    },
+    "TIU ID CAN RECEIVE": {
+      "methods": {
+        "RpmsRpc::ProgressNote.interdisciplinary_receivable": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-signing-reads.yml"
+      ]
+    },
     "TIU IS THIS A CONSULT?": {
       "methods": {
         "RpmsRpc::ProgressNote.consult_title?": "read"
@@ -4200,6 +4237,14 @@
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml",
         "test/fixtures/captured_replies/tiu-authorization.yml"
+      ]
+    },
+    "TIU LONG LIST OF TITLES": {
+      "methods": {
+        "RpmsRpc::ProgressNote.titles": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-signing-reads.yml"
       ]
     },
     "TIU REQUIRES COSIGNATURE": {

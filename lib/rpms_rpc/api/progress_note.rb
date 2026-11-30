@@ -11,7 +11,9 @@ module RpmsRpc
   # TIU GET RECORD TEXT, TIU AUTHORIZATION, TIU LOCK RECORD,
   # TIU SET DOCUMENT TEXT, TIU UNLOCK RECORD, and the note editor's title
   # reads: TIU GET DOCUMENT TITLE, TIU GET PRINT NAME, TIU IS THIS A
-  # CONSULT?, TIU ISPRF, TIU REQUIRES COSIGNATURE.
+  # CONSULT?, TIU ISPRF, TIU REQUIRES COSIGNATURE, TIU LONG LIST OF TITLES,
+  # and its signing checks: ORWTIU CHKTXT, TIU GET REQUEST, TIU ID CAN
+  # ATTACH, TIU ID CAN RECEIVE.
   #
   # Each call sends the actuals its routine declares (Text Integration
   # Utility/Routines in the FOIA source) and reads the reply the way the
@@ -148,6 +150,70 @@ module RpmsRpc
       flag!("TIU REQUIRES COSIGNATURE", raw)
     end
     shape :requires_cosignature?, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/requires-cosignature"
+
+    # Whether the note has text to sign: ORWTIU CHKTXT (CHKTXT^ORWTIU ->
+    # '$$EMPTYDOC^TIULF). false for a note not on file.
+    def has_text?(note_ien)
+      return false if invalid_id?(note_ien)
+
+      flag!("ORWTIU CHKTXT", DataMapper.tiu_note_has_text.fetch_scalar(note_ien.to_s))
+    end
+    shape :has_text?, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/has-text"
+
+    # The consult request a note answers, as its REQUEST (#1405) variable
+    # pointer ("12;GMR(123,"): TIU GET REQUEST (GET1405^TIUSRVR), which reads
+    # an addendum's parent. nil when the note answers none or is not on file
+    # (the routine's "-1^reason").
+    def request_reference(note_ien)
+      return nil if invalid_id?(note_ien)
+
+      raw = DataMapper.tiu_note_request.fetch_scalar(note_ien.to_s).to_s
+      return nil if raw.start_with?("-1^")
+      raise Client::RpcError, RpmsRpc.sanitize_error("TIU GET REQUEST answered #{raw.inspect}, not a variable pointer") unless raw.match?(/\A\d+;[A-Z]+\(\d+(,\d+)*,\z/)
+
+      raw
+    end
+    shape :request_reference, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/request-reference"
+
+    # Whether the signed-on user may attach the note to an interdisciplinary
+    # note: TIU ID CAN ATTACH (CANATTCH^TIUSRVA). { attachable: true, reason:
+    # nil }, or false with the routine's reason (a CWAD or consult result
+    # title, a title meant as a parent, the user's business rules, a note not
+    # on file).
+    def interdisciplinary_attachable(note_ien)
+      return nil if invalid_id?(note_ien)
+
+      allowed, reason = yes_or_why!("TIU ID CAN ATTACH", DataMapper.tiu_id_can_attach.fetch_scalar(note_ien.to_s))
+      { attachable: allowed, reason: reason }
+    end
+    shape :interdisciplinary_attachable, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/interdisciplinary-attachable"
+
+    # Whether the signed-on user may attach an interdisciplinary entry to the
+    # note: TIU ID CAN RECEIVE (CANRCV^TIUSRVA -> $$CANDO^TIULP). {
+    # receivable: true, reason: nil }, or false with the routine's reason
+    # (none for a note not on file).
+    def interdisciplinary_receivable(note_ien)
+      return nil if invalid_id?(note_ien)
+
+      allowed, reason = yes_or_why!("TIU ID CAN RECEIVE", DataMapper.tiu_id_can_receive.fetch_scalar(note_ien.to_s))
+      { receivable: allowed, reason: reason }
+    end
+    shape :interdisciplinary_receivable, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/interdisciplinary-receivable"
+
+    # The titles of a class the signed-on user may write a note under, as the
+    # note editor's title list pages them: TIU LONG LIST OF TITLES
+    # (LONGLIST^TIUSRVD), up to 44 [{ ien:, name: }] from the "ACL" index,
+    # starting after +from+ (a name or synonym), in name order (+direction+
+    # 1) or reverse (-1). +interdisciplinary+ keeps only titles that may be
+    # attached to an interdisciplinary note. A synonym is listed as
+    # "SYNONYM  <TITLE NAME>", with its title's IEN.
+    def titles(class_ien: PROGRESS_NOTES_CLASS, from: "", direction: 1, interdisciplinary: false)
+      return [] if invalid_id?(class_ien)
+      raise ArgumentError, "direction must be 1 or -1, not #{direction.inspect}" unless [ 1, -1 ].include?(direction)
+
+      DataMapper.tiu_long_list_of_titles.fetch_many!(class_ien.to_s, from.to_s, direction.to_s, interdisciplinary ? "1" : "0")
+    end
+    shape :titles, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles"
 
     # LOCK(ERR,TIUDA) (TIUSRVP.m:210): true when the lock is held (ERR=0,
     # TIUSRVP.m:211), false on "1^ Another session has this record
@@ -387,6 +453,17 @@ module RpmsRpc
       raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{text.inspect}, neither 0 nor 1") unless %w[0 1].include?(text)
 
       text == "1"
+    end
+
+    # A "1" or "0^reason" reply as [allowed, reason]. CANATTCH^TIUSRVA also
+    # answers "-1^reason" (TIUSRVA.m:107), a no. Anything else raises
+    # Client::RpcError.
+    def yes_or_why!(rpc, raw)
+      flag, reason = raw.to_s.split("^", 2)
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{raw.to_s.inspect}, neither 1 nor 0^reason") unless flag.to_s.match?(/\A-?\d+\z/)
+
+      reason = reason.to_s.strip
+      [ flag.to_i.positive?, reason.empty? ? nil : reason ]
     end
 
     def success_with_ien(raw)
