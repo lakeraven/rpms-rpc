@@ -89,7 +89,7 @@ class PovAddLiveTest < LiveSpec::Test
 
     gone = RpmsRpc::DdrFileman.gets_entry(file: POV_FILE, iens: "#{pov[:ien]},", fields: ".01", flags: "I")
     assert gone.nil? || gone[:error] || gone[:fields].empty?, "V POV #{pov[:ien]} is still on file: #{gone.inspect}"
-    refute_includes RpmsRpc::Pov.for_visit(visit).map { |row| row[:ien] }, pov[:ien]
+    refute_includes RpmsRpc::Pov.for_visit(DFN, visit).map { |row| row[:ien] }, pov[:ien]
     refute RpmsRpc::Problem.integrated_entry(problem[:ien])[:used_as_pov], "the problem still reads as used on a visit"
     assert_equal :not_found, RpmsRpc::Pov.delete(DFN, pov[:ien])[:error]
     assert RpmsRpc::Problem.delete(DFN, problem[:ien], reason: "Entered in error")[:success], "the freed problem could not be deleted"

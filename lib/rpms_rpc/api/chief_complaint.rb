@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../mappings"
+require_relative "../patient_visit"
 
 module RpmsRpc
   # The chief complaint on a visit, through the RPCs VueCentric's Triage tab
@@ -20,7 +21,7 @@ module RpmsRpc
 
     # The chief complaints recorded on a visit, newest last.
     #
-    #   for_visit(visit_ien) => [{ ien:, author_duz:, author_name:, text: }, ...]
+    #   for_visit(dfn, visit_ien) => [{ ien:, author_duz:, author_name:, text: }, ...]
     #
     # GET^BGOCC answers, per V NARRATIVE TEXT of type CHIEF COMPLAINT, a
     # header IEN^DUZ~NAME^LINE COUNT followed by its lines, and last the
@@ -30,15 +31,22 @@ module RpmsRpc
     # filed, and the VISIT field reads "Emergency Room Triage: " and the
     # field. An error is one -n^text line, which raises: a failed read is not
     # "none recorded".
-    def for_visit(visit_ien)
-      return [] if invalid_id?(visit_ien)
+    #
+    # GET^BGOCC takes the visit alone, so for_visit takes the patient too and
+    # reads only one of the patient's visits (PatientVisit.read, BEHOENCX
+    # GETVISIT; rpms-rpc#919). nil for a visit that is not the patient's,
+    # with only GETVISIT sent; [], with nothing sent, for a DFN or a visit
+    # IEN that is not a positive integer.
+    def for_visit(dfn, visit_ien)
+      return [] if invalid_id?(dfn) || invalid_id?(visit_ien)
+      return nil unless PatientVisit.read(dfn, visit_ien)
 
       lines = read_lines(visit_ien.to_s)
       raise Client::RpcError, "BGOCC GET refused: #{lines.first}" if DataMapper.error_row?(lines.first.to_s)
 
       entries(lines)
     end
-    shape :for_visit, resource: "chief-complaints", verb: "GET", path: "/visits/{visit_ien}/chief-complaints"
+    shape :for_visit, resource: "chief-complaints", verb: "GET", path: "/patients/{dfn}/chief-complaints/visits/{visit_ien}"
 
     # File a chief complaint on a visit, as the signed-on user.
     #

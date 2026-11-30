@@ -169,7 +169,7 @@ module RpmsRpc
     # so its IENs are not V MEASUREMENT IENs either.)
     #
     # A caller that needs the IEN of a specific measurement should read the
-    # visit instead: `RpmsRpc::Measurement.for_visit(visit_ien)` returns
+    # visit instead: `RpmsRpc::Measurement.for_visit(dfn, visit_ien)` returns
     # every V MEASUREMENT on that visit with its IEN.
     #
     # taken_at is when the measurements were taken, as the site's wall-clock

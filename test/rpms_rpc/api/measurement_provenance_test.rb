@@ -58,12 +58,13 @@ class MeasurementProvenanceTest < Minitest::Test
 
   def test_for_visit_sends_the_flow_the_build_answered
     client = replay_flow("for_visit")
-    Measurement.for_visit(VISIT_IEN)
+    Measurement.for_visit(DFN, VISIT_IEN)
 
     assert_equal CapturedReplies.flow_calls(SLUG, "for_visit"), sent(client)
-    # INP = "VISIT_IEN^FORMAT", format 0 = multiline (GET^BGOVMSR: BGOVMSR.m:44-48)
-    assert_equal [ "BGOVMSR GET", [ "6^0" ] ], sent(client).first
-    # One visit read for the visit all six rows share (memoised).
+    # The visit's patient first, then INP = "VISIT_IEN^FORMAT", format 0 =
+    # multiline (GET^BGOVMSR: BGOVMSR.m:44-48).
+    assert_equal [ [ "BEHOENCX GETVISIT", [ "6" ] ], [ "BGOVMSR GET", [ "6^0" ] ] ], sent(client).first(2)
+    # One visit read for the visit all six rows share: the decoration reuses it.
     assert_equal [ [ "BEHOENCX GETVISIT", [ "6" ] ] ], sent(client).select { |rpc, _| rpc == "BEHOENCX GETVISIT" }
     # FILE/IENS/FIELDS/FLAGS list param (GETSC^DDR2 + PARSE^DDR2)
     assert_includes sent(client),
@@ -103,7 +104,7 @@ class MeasurementProvenanceTest < Minitest::Test
   def test_for_visit_returns_provenance_decorated_measurements
     replay_flow("for_visit")
 
-    rows = Measurement.for_visit(VISIT_IEN)
+    rows = Measurement.for_visit(DFN, VISIT_IEN)
 
     assert_equal %w[TMP PU RS BP O2 PA], rows.map { |r| r[:type] }
     assert_equal [ 5, 6, 7, 8, 9, 10 ], rows.map { |r| r[:measurement_ien] }
@@ -126,7 +127,7 @@ class MeasurementProvenanceTest < Minitest::Test
   def test_for_visit_flags_the_entered_in_error_row
     replay_flow("for_visit")
 
-    rows = Measurement.for_visit(VISIT_IEN)
+    rows = Measurement.for_visit(DFN, VISIT_IEN)
 
     assert_equal [ 7 ], rows.select { |r| r[:entered_in_error] }.map { |r| r[:measurement_ien] }
   end
@@ -175,12 +176,26 @@ class MeasurementProvenanceTest < Minitest::Test
   # Guards: nothing reaches the wire
   # ==========================================================================
 
-  def test_for_visit_rejects_invalid_visit_ien_without_rpc_call
+  def test_for_visit_rejects_invalid_ids_without_rpc_call
     client = replay({})
-    assert_equal [], Measurement.for_visit(nil)
-    assert_equal [], Measurement.for_visit(0)
-    assert_equal [], Measurement.for_visit("garbage")
+    assert_equal [], Measurement.for_visit(DFN, nil)
+    assert_equal [], Measurement.for_visit(DFN, 0)
+    assert_equal [], Measurement.for_visit(DFN, "garbage")
+    assert_equal [], Measurement.for_visit(nil, VISIT_IEN)
+    assert_equal [], Measurement.for_visit("4x", VISIT_IEN)
     assert_empty client.calls
+  end
+
+  # GET^BGOVMSR takes the visit alone, so for_visit reads the visit's patient
+  # first (BEHOENCX GETVISIT). Visit 6 is patient 4's, so asked for patient
+  # 99902 it answers nil and sends nothing after the visit read
+  # (rpms-rpc#919).
+  def test_for_visit_does_not_answer_another_patients_visit
+    client = replay_flow("for_visit_another_patients")
+
+    assert_nil Measurement.for_visit(99_902, VISIT_IEN)
+    assert_equal [ "BEHOENCX GETVISIT" ], sent(client).map(&:first)
+    assert_equal CapturedReplies.flow_calls(SLUG, "for_visit_another_patients"), sent(client)
   end
 
   def test_latest_rejects_invalid_dfn_without_rpc_call
@@ -242,10 +257,12 @@ class MeasurementProvenanceTest < Minitest::Test
 
   # An EMPTY reply is ambiguous (a visit with no measurements and a broker that
   # answered nothing look identical on the wire), so it reads as unknown: nil.
-  # The build answers a visit no visit holds with an empty reply.
-  def test_for_visit_returns_nil_for_the_builds_empty_reply
-    replay_flow("for_visit_none")
-    assert_nil Measurement.for_visit(999_999)
+  # The build answers a visit IEN no visit holds with an empty GETVISIT
+  # reply, so for_visit reads no rows.
+  def test_for_visit_returns_nil_for_a_visit_not_on_file
+    client = replay_flow("for_visit_none")
+    assert_nil Measurement.for_visit(DFN, 999_999)
+    assert_equal [ [ "BEHOENCX GETVISIT", [ "999999" ] ] ], sent(client)
   end
 
   def test_latest_returns_nil_for_the_builds_empty_reply
@@ -260,7 +277,7 @@ class MeasurementProvenanceTest < Minitest::Test
 
   def test_for_visit_returns_nil_on_a_nil_broker_response
     RpmsRpc.configure { |cfg| cfg.client = NilReplyClient.new }
-    assert_nil Measurement.for_visit(VISIT_IEN)
+    assert_nil Measurement.for_visit(DFN, VISIT_IEN)
   end
 
   # ==========================================================================

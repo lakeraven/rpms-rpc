@@ -69,23 +69,29 @@ class OrderVisitPostingReadsTest < Minitest::Test
     assert_equal calls, @client.calls.size
   end
 
+  # BEHOENCX GETVISIT as the demo build answers it for DFN 4's visits 2 and 4
+  # (pcc-vfile-reads.yml): the visit reads ask whose visit it is first
+  # (rpms-rpc#919).
+  VISIT_2 = "3^3260826.1614^A^4^^1"
+  VISIT_4 = "^3260902.12^E^4^^1"
+
   def test_problem_linked_education_reads_the_row
-    use("BGOVPED2 GETPVED" => [ "3^Acute bronchitis-EXERCISE^09/03/2026^4^MANAGER,SYSTEM^2^Acute bronchitis^EXERCISE^FAIR^5^DISTRACTION^" ])
+    use("BEHOENCX GETVISIT" => [ VISIT_2 ], "BGOVPED2 GETPVED" => [ "3^Acute bronchitis-EXERCISE^09/03/2026^4^MANAGER,SYSTEM^2^Acute bronchitis^EXERCISE^FAIR^5^DISTRACTION^" ])
     assert_equal [ { problem_ien: 3, topic: "Acute bronchitis-EXERCISE", documented_on: Date.new(2026, 9, 3), provider_duz: 4,
                      provider: "MANAGER,SYSTEM", ien: 2, code: "Acute bronchitis", subtopic: "EXERCISE", level: "FAIR", minutes: 5,
                      readiness_to_learn: "DISTRACTION", mnemonic: nil } ],
-                 RpmsRpc::PatientEducation.problem_linked(2)
+                 RpmsRpc::PatientEducation.problem_linked(4, 2)
     assert_equal [ "BGOVPED2 GETPVED", [ "2" ] ], @client.calls.last
   end
 
   def test_activity_time_reads_the_entry_and_none_is_nil
-    use("BGOVTM GET" => [ "1^30^30" ])
-    assert_equal({ ien: 1, activity_minutes: 30, travel_minutes: 30 }, RpmsRpc::Encounter.activity_time(4, 4))
+    use("BEHOENCX GETVISIT" => [ VISIT_4 ], "BGOVTM GET" => [ "1^30^30" ])
+    assert_equal({ ien: 1, activity_minutes: 30, travel_minutes: 30 }, RpmsRpc::Encounter.activity_time(4, 4, 4))
     assert_equal [ "BGOVTM GET", [ "4^4" ] ], @client.calls.last
-    use("BGOVTM GET" => [ "0^0^0" ])
-    assert_nil RpmsRpc::Encounter.activity_time(2, 4)
-    use("BGOVTM GET" => [ "-1103^Provider not found." ])
-    assert_raises(RpmsRpc::Client::RpcError) { RpmsRpc::Encounter.activity_time(2, 4) }
+    use("BEHOENCX GETVISIT" => [ VISIT_2 ], "BGOVTM GET" => [ "0^0^0" ])
+    assert_nil RpmsRpc::Encounter.activity_time(4, 2, 4)
+    use("BEHOENCX GETVISIT" => [ VISIT_2 ], "BGOVTM GET" => [ "-1103^Provider not found." ])
+    assert_raises(RpmsRpc::Client::RpcError) { RpmsRpc::Encounter.activity_time(4, 2, 4) }
   end
 
   def test_postings_read_tiu_rows_and_flags

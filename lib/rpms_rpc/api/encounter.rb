@@ -3,6 +3,7 @@
 require "date"
 require_relative "../shape"
 require_relative "../mappings"
+require_relative "../patient_visit"
 require_relative "ddr_fileman"
 
 module RpmsRpc
@@ -104,8 +105,17 @@ module RpmsRpc
     # the provider has no entry on the visit (the routine answers 0^0^0).
     # A -N^text reply (no visit, no provider, a provider not on file)
     # raises Client::RpcError.
-    def activity_time(visit_ien, provider_duz)
-      return nil unless [ visit_ien, provider_duz ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+    #
+    #   activity_time(dfn, visit_ien, provider_duz) => { ien:, activity_minutes:, travel_minutes: }
+    #
+    # GET^BGOVTM takes the visit and provider and no patient, so
+    # activity_time takes the patient too and reads only one of the
+    # patient's visits (PatientVisit.read, BEHOENCX GETVISIT; rpms-rpc#919).
+    # nil for a visit that is not the patient's, with only GETVISIT sent,
+    # and nil, with nothing sent, for an id that is not a positive integer.
+    def activity_time(dfn, visit_ien, provider_duz)
+      return nil unless [ dfn, visit_ien, provider_duz ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+      return nil unless PatientVisit.read(dfn, visit_ien)
 
       raw = DataMapper.visit_activity_time.lines!("#{visit_ien}^#{provider_duz}").first.to_s
       ien, activity, travel = raw.split("^", -1)
@@ -114,7 +124,7 @@ module RpmsRpc
 
       { ien: ien.to_i, activity_minutes: activity.to_s.empty? ? nil : activity.to_i, travel_minutes: travel.to_s.empty? ? nil : travel.to_i }
     end
-    shape :activity_time, resource: "encounters", verb: "GET", path: "/encounters/{visit_ien}/activity-time"
+    shape :activity_time, resource: "encounters", verb: "GET", path: "/patients/{dfn}/encounters/{visit_ien}/activity-time"
 
     # Open an active encounter — hydrates the visit context the chart needs:
     # location, provider, datetime, service category, lock state, and a

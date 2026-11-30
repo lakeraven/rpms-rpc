@@ -180,6 +180,7 @@
       "BUSA LOG SECURITY AUDIT ENTRY"
     ],
     "RpmsRpc::ChiefComplaint": [
+      "BEHOENCX GETVISIT",
       "BGOCC GET",
       "BGOCC SET"
     ],
@@ -425,6 +426,7 @@
       "ORWU DT"
     ],
     "RpmsRpc::PatientEducation": [
+      "BEHOENCX GETVISIT",
       "BGOVPED GET",
       "BGOVPED2 GETPVED"
     ],
@@ -460,6 +462,7 @@
       "BEHOCIR1 GETCCDS"
     ],
     "RpmsRpc::Pov": [
+      "BEHOENCX GETVISIT",
       "BGOVPOV DEL",
       "BGOVPOV GET",
       "BGOVPOV RECENT",
@@ -1772,16 +1775,21 @@
     },
     "BEHOENCX GETVISIT": {
       "methods": {
+        "RpmsRpc::ChiefComplaint.for_visit": "read",
         "RpmsRpc::ClinicalReview.record": "non_idempotent_write",
+        "RpmsRpc::Encounter.activity_time": "read",
         "RpmsRpc::Encounter.open": "non_idempotent_write",
         "RpmsRpc::Measurement.find": "read",
         "RpmsRpc::Measurement.for_visit": "read",
         "RpmsRpc::Measurement.latest": "read",
-        "RpmsRpc::Measurement.newest_by_type": "read"
+        "RpmsRpc::Measurement.newest_by_type": "read",
+        "RpmsRpc::PatientEducation.problem_linked": "read",
+        "RpmsRpc::Pov.for_visit": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/encounter.yml",
-        "test/fixtures/captured_replies/measurement-provenance.yml"
+        "test/fixtures/captured_replies/measurement-provenance.yml",
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
       ]
     },
     "BEHOENCX VISITLST": {

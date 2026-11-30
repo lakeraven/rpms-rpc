@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../mappings"
+require_relative "../patient_visit"
 require_relative "ddr_fileman"
 
 module RpmsRpc
@@ -201,15 +202,24 @@ module RpmsRpc
     #   { type:, value:, units:, date:, date_display:, measurement_ien:,
     #     visit_ien:, provider_name:, locked:, service_category:,
     #     capture_mode:, entered_in_error: }
-    def for_visit(visit_ien)
-      return [] if invalid_id?(visit_ien)
+    #
+    # GET^BGOVMSR takes the visit alone, so for_visit takes the patient too
+    # and reads only one of the patient's visits (PatientVisit.read, BEHOENCX
+    # GETVISIT; rpms-rpc#919), the row its decoration then reuses. nil for a
+    # visit that is not the patient's, with only GETVISIT sent; [], with
+    # nothing sent, for a DFN or a visit IEN that is not a positive integer.
+    def for_visit(dfn, visit_ien)
+      return [] unless positive_id?(dfn) && positive_id?(visit_ien)
+
+      visit = PatientVisit.read(dfn, visit_ien)
+      return nil if visit.nil?
 
       rows = DataMapper.visit_measurements.fetch_many_or_nil("#{visit_ien.to_i}^0")
       return nil if rows.nil?
 
-      decorate(rows)
+      decorate(rows, visit_memo: { visit_ien.to_i => visit })
     end
-    shape :for_visit, resource: "measurements", verb: "GET", path: "/visits/{visit_ien}/measurements"
+    shape :for_visit, resource: "measurements", verb: "GET", path: "/patients/{dfn}/measurements/visits/{visit_ien}"
 
     # Most recent measurement per type for a patient, decorated the same
     # way. Underlying RPC: BGOVMSR LAST with INP "DFN^TYPES^VISIT_IEN"
@@ -297,8 +307,7 @@ module RpmsRpc
     # measurement), and units (per distinct type). Sub-reads are memoized
     # per call; any unreachable sub-read degrades to nil fields, never
     # raises.
-    def decorate(rows)
-      visit_memo = {}
+    def decorate(rows, visit_memo: {})
       units_memo = {}
       rows.map do |row|
         visit = visit_for(row[:visit_ien], visit_memo)
