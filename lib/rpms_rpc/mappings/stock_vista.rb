@@ -945,6 +945,50 @@ module RpmsRpc
       m.scalar :required
     end
 
+    # The checks the note editor makes before it signs a note, in OR CPRS GUI
+    # CHART only. CHKTXT^ORWTIU (ORWTIU.m:79-81): '$$EMPTYDOC^TIULF, 1 when
+    # the note has text, 0 when it has none or is not on file.
+    DataMapper.define(:tiu_note_has_text) do |m|
+      m.rpc "ORWTIU CHKTXT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :has_text
+    end
+
+    # GET1405^TIUSRVR (TIUSRVR.m:85-96): the note's (or its parent's)
+    # REQUEST (#1405), a variable pointer such as "12;GMR(123,", or
+    # "-1^reason" when there is none or the note is not on file.
+    DataMapper.define(:tiu_note_request) do |m|
+      m.rpc "TIU GET REQUEST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :request
+    end
+
+    # CANATTCH^TIUSRVA (TIUSRVA.m:101-117): 1 when the note may be attached
+    # to an interdisciplinary note, else "0^reason" or "-1^reason".
+    DataMapper.define(:tiu_id_can_attach) do |m|
+      m.rpc "TIU ID CAN ATTACH"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # CANRCV^TIUSRVA (TIUSRVA.m:118-120) -> $$CANDO^TIULP(TIUDA,"ATTACH ID
+    # ENTRY"): 1 when the note may receive an interdisciplinary entry, else
+    # "0^reason".
+    DataMapper.define(:tiu_id_can_receive) do |m|
+      m.rpc "TIU ID CAN RECEIVE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # LONGLIST^TIUSRVD (TIUSRVD.m:166-176): up to 44 titles of a class from
+    # the "ACL" index, IEN^NAME, each one the user may enter and pick.
+    DataMapper.define(:tiu_long_list_of_titles) do |m|
+      m.rpc "TIU LONG LIST OF TITLES"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :ien, :integer
+      m.field 1, :name
+    end
+
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,
     # "1^ Another session has this record locked." = not.
     DataMapper.define(:tiu_lock_record) do |m|

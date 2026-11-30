@@ -391,12 +391,17 @@
 "RpmsRpc::ProgressNote.consult_title?": read
 "RpmsRpc::ProgressNote.create": non_idempotent_write
 "RpmsRpc::ProgressNote.fetch_text": read
+"RpmsRpc::ProgressNote.has_text?": read
+"RpmsRpc::ProgressNote.interdisciplinary_attachable": read
+"RpmsRpc::ProgressNote.interdisciplinary_receivable": read
 "RpmsRpc::ProgressNote.list": read
 "RpmsRpc::ProgressNote.lock": non_idempotent_write
 "RpmsRpc::ProgressNote.record_flag_title?": read
+"RpmsRpc::ProgressNote.request_reference": read
 "RpmsRpc::ProgressNote.requires_cosignature?": read
 "RpmsRpc::ProgressNote.title_ien": read
 "RpmsRpc::ProgressNote.title_print_name": read
+"RpmsRpc::ProgressNote.titles": read
 "RpmsRpc::ProgressNote.unlock": non_idempotent_write
 "RpmsRpc::ProgressNote.update_text": non_idempotent_write
 "RpmsRpc::Referral.add": non_idempotent_write
