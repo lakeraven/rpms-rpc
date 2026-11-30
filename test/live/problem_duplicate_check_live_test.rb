@@ -70,7 +70,7 @@ class ProblemDuplicateCheckLiveTest < LiveSpec::Test
     added = RpmsRpc::Problem.add(DFN, { snomed_ct: NEPHROPATHY, descriptive_ct: entry[:description_id], icd_code: entry[:icd_codes].first,
                                         description: entry[:narrative], location_ien: location })
     assert added[:success], "Problem.add answered #{added.inspect}"
-    filed = RpmsRpc::Problem.integrated_entry(added[:ien])
+    filed = RpmsRpc::Problem.integrated_entry(DFN, added[:ien])
     assert_equal entry[:icd_codes], [ filed[:icd_code], *filed[:additional_icd].to_s.split(";") ],
                  "the problem carries every code BSTS maps"
   ensure

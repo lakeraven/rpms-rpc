@@ -3605,12 +3605,20 @@
     },
     "ORQQPL LIST": {
       "methods": {
-        "RpmsRpc::Problem.for_patient": "read"
+        "RpmsRpc::Problem.audit_history": "read",
+        "RpmsRpc::Problem.comments": "read",
+        "RpmsRpc::Problem.details": "read",
+        "RpmsRpc::Problem.edit_load": "read",
+        "RpmsRpc::Problem.for_patient": "read",
+        "RpmsRpc::Problem.integrated_entry": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orqqpl-list-retired-icd.yml",
+        "test/fixtures/captured_replies/problem-detail.yml",
+        "test/fixtures/captured_replies/problem-orqqpl-reads.yml",
+        "test/fixtures/captured_replies/problem-reminder-reads.yml",
         "test/fixtures/captured_replies/read-call-formals.yml"
       ]
     },

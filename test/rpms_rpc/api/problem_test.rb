@@ -86,17 +86,18 @@ class ProblemTest < Minitest::Test
   #
   # DETAIL(Y,DFN,PROBIEN,ID) (ORQQPL.m:21): the patient comes first and the
   # problem IEN third (#259). DETAIL builds a display report, one text line
-  # per Y(I) (ORQQPL.m:26-59), and never reads DFN. The replies are
+  # per Y(I) (ORQQPL.m:26-59). details lists the patient's problems first and
+  # reads only one on that list (#919). The replies are
   # test/fixtures/captured_replies/problem-detail.yml, captured live as
-  # PROVIDER,TEST on the seeded problem 1 (#821).
+  # PROVIDER,TEST on DEMO,PATIENT ONE's problem 4 (#821).
 
   DETAIL_SLUG = "problem-detail"
   SEEDED_DETAIL = [
-    "*TYPE 2 DIABETES MELLITUS (Invalid Code (not found in the ICD-9-CM system))",
+    "Type 2 diabetes mellitus |  (Invalid Code (not found in the ICD-9-CM system))",
     "*** The ICD code Invalid Code (not found in the ICD-9-CM system) is currently inactive. ***",
-    " ", "   Onset: 4/10/23", "  Status: ACTIVE", " SC Cond: UNKNOWN", "Exposure: None", " ",
-    "Provider: DEMO,DOCTOR", "  Clinic: ", " ",
-    "Recorded: 11/19/26, by DEMO,DOCTOR", " Entered: 11/19/26, by DEMO,DOCTOR", " Updated: 11/19/26", " ", " "
+    " ", "   Onset: ", "  Status: ACTIVE/CHRONIC", " SC Cond: UNKNOWN", "Exposure: None", " ",
+    "Provider: ", "  Clinic: ", " ",
+    "Recorded: , by MANAGER,SYSTEM", " Entered: 9/2/26, by MANAGER,SYSTEM", " Updated: 9/2/26", " ", " "
   ].join("\n").freeze
 
   def replay_detail(script)
@@ -107,20 +108,24 @@ class ProblemTest < Minitest::Test
 
   def detail_calls(client) = client.calls.reject { |c| c[:rpc] == :create_context }.map { |c| [ c[:rpc], c[:params] ] }
 
-  def test_details_is_the_report_text_for_any_patient
-    %w[details_seed details_other_patient].zip([ 2, 4 ]).each do |flow, dfn|
-      client = replay_detail(CapturedReplies.flow_script(DETAIL_SLUG, flow))
+  # details lists the patient's problems first (ORQQPL LIST) and reads only
+  # one on that list (rpms-rpc#919).
+  def test_details_is_the_report_text_of_the_patients_own_problem
+    client = replay_detail(CapturedReplies.flow_script(DETAIL_SLUG, "details_seed"))
 
-      assert_equal SEEDED_DETAIL, RpmsRpc::Problem.details(dfn, 1), flow
-      assert_equal CapturedReplies.flow_calls(DETAIL_SLUG, flow), detail_calls(client)
-    end
+    assert_equal SEEDED_DETAIL, RpmsRpc::Problem.details(4, 4)
+    assert_equal [ [ "ORQQPL LIST", [ "4", "" ] ], [ "ORQQPL DETAIL", [ "4", "4" ] ] ], detail_calls(client)
+    assert_equal CapturedReplies.flow_calls(DETAIL_SLUG, "details_seed"), detail_calls(client)
   end
 
-  def test_details_of_a_problem_not_on_file_raises_the_m_error
-    replay_detail("ORQQPL DETAIL" => [ CapturedReplies.raw(DETAIL_SLUG, "unknown_problem") ])
+  def test_details_answers_only_the_requested_patients_problem
+    { "details_another_patients" => [ 99_902, 4 ], "details_unknown" => [ 4, 999_999_999 ] }.each do |flow, (dfn, ien)|
+      client = replay_detail(CapturedReplies.flow_script(DETAIL_SLUG, flow))
 
-    error = assert_raises(RpmsRpc::Client::RpcMError) { RpmsRpc::Problem.details(2, 999_999_999) }
-    assert_includes error.message, "LVUNDEF"
+      assert_nil RpmsRpc::Problem.details(dfn, ien), flow
+      assert_equal [ "ORQQPL LIST" ], detail_calls(client).map(&:first), flow
+      assert_equal CapturedReplies.flow_calls(DETAIL_SLUG, flow), detail_calls(client)
+    end
   end
 
   def test_details_with_an_invalid_id_reaches_no_wire
@@ -136,41 +141,62 @@ class ProblemTest < Minitest::Test
   # HIST^ORQQPL2: a count line, then "date^text" per change; NONE for none.
   def test_audit_history_reads_each_change_and_not_the_count
     client = replay_orqqpl("audit_history")
-    ien = CapturedReplies.flow_calls(ORQQPL_SLUG, "audit_history").first.last.first
+    dfn, ien = filed_problem("audit_history")
 
-    assert_equal [ { date: "11/20/26", text: "PROBLEM removed by PROFILE,MD" },
-                   { date: "11/20/26", text: "PROBLEM placed back on list by PROFILE,MD" } ],
-                 RpmsRpc::Problem.audit_history(ien)
+    assert_equal [ { date: "11/30/26", text: "PROBLEM removed by PROFILE,MD" },
+                   { date: "11/30/26", text: "PROBLEM placed back on list by PROFILE,MD" } ],
+                 RpmsRpc::Problem.audit_history(dfn, ien)
     assert_equal CapturedReplies.flow_calls(ORQQPL_SLUG, "audit_history"), detail_calls(client)
   end
 
   def test_audit_history_none_is_empty
     replay_orqqpl("audit_history_none")
 
-    assert_equal [], RpmsRpc::Problem.audit_history(1)
+    assert_equal [], RpmsRpc::Problem.audit_history(4, 4)
+  end
+
+  # The patient's list, from the flow's ORQQPL LIST call, and the problem
+  # the flow then read.
+  def filed_problem(flow)
+    calls = CapturedReplies.flow_calls(ORQQPL_SLUG, flow)
+    [ calls.first.last.first, calls.last.last.first ]
+  end
+
+  # audit_history and comments list the patient's problems first and read
+  # nothing more for a problem the list does not give (rpms-rpc#919).
+  def test_audit_history_and_comments_answer_only_the_requested_patients_problem
+    { "audit_history_another_patients" => :audit_history, "comments_another_patients" => :comments }.each do |flow, read|
+      client = replay_orqqpl(flow)
+      _, ien = filed_problem(flow.sub("_another_patients", ""))
+
+      assert_nil RpmsRpc::Problem.public_send(read, 4, ien), flow
+      assert_equal [ "ORQQPL LIST" ], detail_calls(client).map(&:first), flow
+      assert_equal CapturedReplies.flow_calls(ORQQPL_SLUG, flow), detail_calls(client)
+    end
   end
 
   # GETCOMM^ORQQPL2: one line per active note, the text alone.
   def test_comments_reads_each_note
     client = replay_orqqpl("comments")
-    ien = CapturedReplies.flow_calls(ORQQPL_SLUG, "comments").first.last.first
+    dfn, ien = filed_problem("comments")
 
-    assert_equal [ { comment: "Entered in error" } ], RpmsRpc::Problem.comments(ien)
-    assert_equal [ [ "ORQQPL PROB COMMENTS", [ ien ] ] ], detail_calls(client)
+    assert_equal [ { comment: "Entered in error" } ], RpmsRpc::Problem.comments(dfn, ien)
+    assert_equal [ [ "ORQQPL LIST", [ dfn, "" ] ], [ "ORQQPL PROB COMMENTS", [ ien ] ] ], detail_calls(client)
   end
 
   def test_comments_none_is_empty
     replay_orqqpl("comments_none")
 
-    assert_equal [], RpmsRpc::Problem.comments(1)
+    assert_equal [], RpmsRpc::Problem.comments(4, 4)
   end
 
   def test_audit_history_and_comments_with_an_invalid_id_reach_no_wire
     client = replay_detail({})
 
     [ nil, "", "0", -5, "abc" ].each do |ien|
-      assert_equal [], RpmsRpc::Problem.audit_history(ien)
-      assert_equal [], RpmsRpc::Problem.comments(ien)
+      assert_equal [], RpmsRpc::Problem.audit_history(4, ien)
+      assert_equal [], RpmsRpc::Problem.comments(4, ien)
+      assert_equal [], RpmsRpc::Problem.audit_history(ien, 4)
     end
     assert_empty detail_calls(client)
   end

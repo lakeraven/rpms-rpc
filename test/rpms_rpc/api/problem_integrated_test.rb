@@ -68,7 +68,8 @@ class ProblemIntegratedTest < Minitest::Test
   def test_invalid_ids_send_nothing
     use
     assert_empty RpmsRpc::Problem.integrated("0")
-    assert_nil RpmsRpc::Problem.integrated_entry(nil)
+    assert_nil RpmsRpc::Problem.integrated_entry(4, nil)
+    assert_nil RpmsRpc::Problem.integrated_entry(nil, 3)
     assert_empty RpmsRpc::Problem.coded_active("x")
     assert_empty @client.calls
   end
