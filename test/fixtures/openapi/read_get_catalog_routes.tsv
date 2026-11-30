@@ -124,9 +124,14 @@ RpmsRpc::ClinicalEvent.skin_test_types	GET /clinical-events/skin-test-types
 RpmsRpc::ClinicalEvent.visit_for_note	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/visit
 RpmsRpc::ClinicalEvent.visit_status	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/visit-status
 RpmsRpc::ClinicalReview.for_visit	GET /patients/{dfn}/clinical-reviews/visits/{visit_ien}
+RpmsRpc::Consult.fetch_text	GET /patients/{dfn}/consults/{consult_ien}/text
 RpmsRpc::Consult.find	GET /patients/{dfn}/consults/{consult_ien}
 RpmsRpc::Consult.for_patient	GET /patients/{dfn}/consults
+RpmsRpc::Consult.prerequisites	GET /patients/{dfn}/consults/services/{service_ien}/prerequisites
+RpmsRpc::Consult.provisional_diagnosis_prompt	GET /consults/services/{service_ien}/provisional-diagnosis-prompt
 RpmsRpc::Consult.resubmittable	GET /patients/{dfn}/consults/{consult_ien}/resubmittable
+RpmsRpc::Consult.services	GET /consults/services
+RpmsRpc::Consult.unresolved	GET /patients/{dfn}/consults/unresolved
 RpmsRpc::Coverage.for_patient	GET /patients/{dfn}/coverages
 RpmsRpc::Coverage.insurers	GET /coverages/insurers
 RpmsRpc::Coverage.on_file	GET /patients/{dfn}/coverages/on-file

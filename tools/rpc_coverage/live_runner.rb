@@ -255,6 +255,9 @@ unless ctx[:consult]
   request = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
   ctx[:consult], ctx[:consult_dfn] = request[:ien], request[:pieces].first if request
 end
+# The consult dialog's service reads take the first service the tree lists under ALL SERVICES.
+services = run.call("Consult.services") { RpmsRpc::Consult.services }
+ctx[:consult_service] = Array(services).find { |s| s[:parent_ien] }&.dig(:ien)
 # The lab reads take the discovered patient when it has LAB DATA (#63). The demo patient it finds has none, so then they
 # take the patient of the first #63 entry on file whose parent file (.02) is PATIENT (#2).
 lab_range = run.call("Lab.result_date_range") { RpmsRpc::Lab.result_date_range(ctx[:dfn]) }
@@ -440,6 +443,12 @@ cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order
 cases["Order.summaries"] = -> { RpmsRpc::Order.summaries(ctx[:any_order_dfn], [ ctx[:any_order] ]) } if ctx[:any_order]
 cases["Consult.find"] = -> { RpmsRpc::Consult.find(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
 cases["Consult.resubmittable"] = -> { RpmsRpc::Consult.resubmittable(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
+cases["Consult.fetch_text"] = -> { RpmsRpc::Consult.fetch_text(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
+cases["Consult.unresolved"] = -> { RpmsRpc::Consult.unresolved(d) }
+if ctx[:consult_service]
+  cases["Consult.provisional_diagnosis_prompt"] = -> { RpmsRpc::Consult.provisional_diagnosis_prompt(ctx[:consult_service]) }
+  cases["Consult.prerequisites"] = -> { RpmsRpc::Consult.prerequisites(d, ctx[:consult_service]) }
+end
 cases["Lab.specimen"] = -> { RpmsRpc::Lab.specimen(ctx[:lab_dfn]) } if ctx[:lab_dfn]
 cases["Problem.details"] = -> { RpmsRpc::Problem.details(d, ctx[:problem]) } if ctx[:problem]
 cases["Problem.audit_history"] = -> { RpmsRpc::Problem.audit_history(d, ctx[:problem]) } if ctx[:problem]

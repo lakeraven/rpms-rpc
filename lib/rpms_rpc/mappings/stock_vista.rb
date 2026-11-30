@@ -677,6 +677,54 @@ module RpmsRpc
       m.scalar :answer
     end
 
+    # The consult dialog's reads, in OR CPRS GUI CHART.
+    # DETAIL^ORQQCN -> DT^GMRCSLM2 with GMRCOER=2: the request's detail as
+    # the Consults tab shows it, one text line per row; nothing for an IEN
+    # not on file.
+    DataMapper.define(:consult_detail) do |m|
+      m.rpc "ORQQCN DETAIL"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # SVCSYN^ORQQCN2 -> GUI^GMRCASV1: the REQUEST SERVICES (#123.5) tree from
+    # a service, IEN^NAME^PARENT^"+" when it has children^SERVICE USAGE,
+    # then a synonym row per synonym (IEN^SYNONYM  <NAME>^^^S); each row
+    # gains ^ORDERABLE ITEM (#101.43) when the service has one.
+    # "-1^No services found" when the start is not on file.
+    DataMapper.define(:consult_services) do |m|
+      m.rpc "ORQQCN SVC W/SYNONYMS"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # PROVDX^ORQQCN2 -> $$PROVDX^GMRCUTL1: the service's PROVISIONAL DX
+    # PROMPT (#123.5, 1.01) ^ PROVISIONAL DX INPUT (1.02), R and F when
+    # unset; "^" for a service not on file.
+    DataMapper.define(:consult_provisional_dx) do |m|
+      m.rpc "ORQQCN PROVDX"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # PREREQ^ORQQCN2 -> PREREQ^GMRCUTL1: the service's PREREQUISITE
+    # (#123.5, 125) text with its objects resolved for the patient
+    # (BLRPLT^TIUSRVD); nothing when the service has none.
+    DataMapper.define(:consult_prerequisites) do |m|
+      m.rpc "ORQQCN2 GET PREREQUISITE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # UNRSLVD^ORQQCN2: $$ANYPENDG^GMRCTIU (1 when the user may complete one
+    # of the patient's unresolved requests) ^ the ORWOR SHOW CONSULTS
+    # parameter.
+    DataMapper.define(:consult_unresolved) do |m|
+      m.rpc "ORQQCN UNRESOLVED"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
     # ========================================================================
     # LABORATORY (ORWLRR*)
     # ========================================================================
