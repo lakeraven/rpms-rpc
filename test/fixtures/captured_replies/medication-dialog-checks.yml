@@ -1,0 +1,93 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb medication-dialog-checks.rb.
+---
+rpc: ORWDPS32 VALSCH
+entry_point: VALSCH^ORWDPS33
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T01:34:02Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: schedule_inpatient/1
+  rpc: ORWDPS32 VALSCH
+  inputs:
+  - Q2H
+  - I
+  context: Medication.valid_schedule?("Q2H")
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: schedule_not_on_file/1
+  rpc: ORWDPS32 VALSCH
+  inputs:
+  - NOT A SCHEDULE
+  - I
+  context: Medication.valid_schedule?("NOT A SCHEDULE")
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: schedule_outpatient/1
+  rpc: ORWDPS32 VALSCH
+  inputs:
+  - DAILY
+  - O
+  context: 'Medication.valid_schedule?("DAILY", setting: :outpatient)'
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: quantity/1
+  rpc: ORWDPS32 VALQTY
+  inputs:
+  - '90'
+  context: Medication.valid_quantity?(90)
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: quantity_not_a_number/1
+  rpc: ORWDPS32 VALQTY
+  inputs:
+  - ABC
+  context: Medication.valid_quantity?("ABC")
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: authorized/1
+  rpc: ORWDPS32 AUTH
+  inputs:
+  - '206'
+  context: Medication.prescriber_authorization(206)
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: not_authorized/1
+  rpc: ORWDPS32 AUTH
+  inputs:
+  - '2'
+  context: Medication.prescriber_authorization(2)
+  raw_return: "5\01^TEST USER is not authorized to write medication orders."
+  sha256: ca318e1730a52ae272c1ddf268bd323c8c3a408957338cf052019a8f92a2d965
+- name: dea_check/1
+  rpc: ORWDPS1 FAILDEA
+  inputs:
+  - '1521'
+  - '206'
+  - O
+  context: Medication.dea_check_fails?(1521, 206)
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: max_refills_90_days/1
+  rpc: ORWDPS2 MAXREF
+  inputs:
+  - '99902'
+  - '32'
+  - '90'
+  - '1521'
+  - '0'
+  context: 'Medication.max_refills(99902, drug_ien: 32, days_supply: 90, orderable_ien:
+    1521)'
+  raw_return: "5\03"
+  sha256: 3e1180885f835e5c430afc39cbbdd5a02a9e4604726b5ea0a5b523499fff976f
+- name: orderable_active/1
+  rpc: ORWDXA ISACTOI
+  inputs:
+  - '1521'
+  context: Order.orderable_inactive_message(1521)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f

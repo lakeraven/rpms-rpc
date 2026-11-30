@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../fileman_date_parser"
+require_relative "../mappings"
 
 module RpmsRpc
   module Medication
@@ -124,7 +125,89 @@ module RpmsRpc
     end
     shape :find, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/{medication_id}"
 
+    # The pharmacy's package types for a schedule check.
+    SCHEDULE_SETTINGS = { inpatient: "I", outpatient: "O" }.freeze
+
+    # Whether the pharmacy accepts a medication schedule ("Q2H", "DAILY"):
+    # ORWDPS32 VALSCH (VALSCH^ORWDPS33), in OR CPRS GUI CHART. An inpatient
+    # schedule must be an ADMINISTRATION SCHEDULE (#51.1); an outpatient one
+    # may be free text. nil when the pharmacy cannot say (the routine's -1).
+    def valid_schedule?(schedule, setting: :inpatient)
+      code = SCHEDULE_SETTINGS.fetch(setting) { raise ArgumentError, "setting must be :inpatient or :outpatient, not #{setting.inspect}" }
+      return false if schedule.to_s.strip.empty?
+
+      raw = DataMapper.medication_valid_schedule.fetch_scalar(schedule.to_s, code).to_s
+      return nil if raw == "-1"
+
+      check_flag!("ORWDPS32 VALSCH", raw)
+    end
+    shape :valid_schedule?, resource: "medications", verb: "GET", path: "/medications/valid-schedule"
+
+    # Whether a dispense quantity is one the pharmacy takes: ORWDPS32 VALQTY
+    # (VALQTY^ORWDPS33), in OR CPRS GUI CHART: a positive number of at most 8
+    # digits and 3 decimals.
+    def valid_quantity?(quantity)
+      return false if quantity.to_s.strip.empty?
+
+      check_flag!("ORWDPS32 VALQTY", DataMapper.medication_valid_quantity.fetch_scalar(quantity.to_s))
+    end
+    shape :valid_quantity?, resource: "medications", verb: "GET", path: "/medications/valid-quantity"
+
+    # Whether a provider may write medication orders: ORWDPS32 AUTH
+    # (AUTH^ORWDPS32), in OR CPRS GUI CHART. { authorized: true, reason: nil }
+    # for the routine's 0, else false with its reason. Anything else raises
+    # Client::RpcError.
+    def prescriber_authorization(provider_duz)
+      return nil unless positive_integer?(provider_duz)
+
+      raw = DataMapper.medication_prescriber_authorization.fetch_scalar(provider_duz.to_s).to_s
+      return { authorized: true, reason: nil } if raw == "0"
+
+      flag, reason = raw.split("^", 2)
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWDPS32 AUTH answered #{raw.inspect}, neither 0 nor 1^reason") unless flag == "1"
+
+      { authorized: false, reason: reason.to_s.strip.empty? ? nil : reason.strip }
+    end
+    shape :prescriber_authorization, resource: "medications", verb: "GET", path: "/medications/prescriber-authorization"
+
+    # Whether the DEA check fails for a provider ordering an orderable item
+    # (#101.43): ORWDPS1 FAILDEA (FAILDEA^ORWDPS1), in OR CPRS GUI CHART.
+    # +setting+ is the package type, :outpatient or :inpatient.
+    def dea_check_fails?(orderable_ien, provider_duz, setting: :outpatient)
+      code = SCHEDULE_SETTINGS.fetch(setting) { raise ArgumentError, "setting must be :inpatient or :outpatient, not #{setting.inspect}" }
+      return false unless positive_integer?(orderable_ien) && positive_integer?(provider_duz)
+
+      check_flag!("ORWDPS1 FAILDEA", DataMapper.medication_dea_check.fetch_scalar(orderable_ien.to_s, provider_duz.to_s, code))
+    end
+    shape :dea_check_fails?, resource: "medications", verb: "GET", path: "/medications/orderables/{orderable_ien}/dea-check-fails"
+
+    # The most refills a prescription may carry: ORWDPS2 MAXREF (MAXREF^ORWDPS2
+    # -> MAX^PSOSIGDS), in OR CPRS GUI CHART, for the patient, the dispense
+    # drug (#50), the days supply and the orderable item (#101.43);
+    # +discharge+ for a discharge prescription. nil when the pharmacy names
+    # no maximum.
+    def max_refills(dfn, drug_ien:, days_supply:, orderable_ien:, discharge: false)
+      return nil unless [ dfn, drug_ien, days_supply, orderable_ien ].all? { |v| positive_integer?(v) }
+
+      raw = DataMapper.medication_max_refills.fetch_scalar(dfn.to_s, drug_ien.to_s, days_supply.to_s, orderable_ien.to_s, discharge ? "1" : "0").to_s
+      return nil if raw.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWDPS2 MAXREF answered #{raw.inspect}, not a count") unless raw.match?(/\A\d+\z/)
+
+      raw.to_i
+    end
+    shape :max_refills, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/drugs/{drug_ien}/orderables/{orderable_ien}/max-refills"
+
     private
+
+    # A 0-or-1 check as a boolean. Anything else raises Client::RpcError.
+    def check_flag!(rpc, raw)
+      text = raw.to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{text.inspect}, neither 0 nor 1") unless %w[0 1].include?(text)
+
+      text == "1"
+    end
+
+    def positive_integer?(value) = value.to_s.match?(/\A[1-9]\d*\z/)
 
     # "~"TYPE^FIELDS. TYPE occupies index 0, so OCL node piece N stays at
     # index N (status, node piece 9, is piece 10 of the header line).

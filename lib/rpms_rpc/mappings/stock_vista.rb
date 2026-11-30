@@ -1049,6 +1049,59 @@ module RpmsRpc
       m.scalar :active
     end
 
+    # The checks VueCentric's medication dialog makes while a provider writes a
+    # prescription, in OR CPRS GUI CHART. VALSCH^ORWDPS33: 1 when the pharmacy
+    # accepts the schedule for the package type (I inpatient, O outpatient), 0
+    # when not, -1 when the pharmacy routine is not there.
+    DataMapper.define(:medication_valid_schedule) do |m|
+      m.rpc "ORWDPS32 VALSCH"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :valid
+    end
+
+    # VALQTY^ORWDPS33 (the IHS input transform of #52 field 7): 1 when the
+    # quantity is a positive number of at most 8 digits and 3 decimals, else 0.
+    DataMapper.define(:medication_valid_quantity) do |m|
+      m.rpc "ORWDPS32 VALQTY"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :valid
+    end
+
+    # AUTH^ORWDPS32: 0 when the provider may write medication orders, else
+    # "1^reason" (not authorized in NEW PERSON's PS node, or an OREMAS key
+    # holder the site does not let order medications).
+    DataMapper.define(:medication_prescriber_authorization) do |m|
+      m.rpc "ORWDPS32 AUTH"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # FAILDEA^ORWDPS1: 1 when the DEA check fails for the provider and the
+    # orderable item, else 0 (0 at once for an item that is not a pharmacy
+    # one, or a site without PKI).
+    DataMapper.define(:medication_dea_check) do |m|
+      m.rpc "ORWDPS1 FAILDEA"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :fails
+    end
+
+    # MAXREF^ORWDPS2 -> MAX^PSOSIGDS: the maximum number of refills for the
+    # patient, drug, days supply and item.
+    DataMapper.define(:medication_max_refills) do |m|
+      m.rpc "ORWDPS2 MAXREF"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :max
+    end
+
+    # ISACTOI^ORWDXA: nothing for an orderable item (#101.43) that may be
+    # ordered, "<name> has been inactivated and may not be ordered anymore."
+    # for one past its INACTIVATED date.
+    DataMapper.define(:order_orderable_item_inactive) do |m|
+      m.rpc "ORWDXA ISACTOI"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :message
+    end
+
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,
     # "1^ Another session has this record locked." = not.
     DataMapper.define(:tiu_lock_record) do |m|

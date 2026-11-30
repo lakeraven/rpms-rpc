@@ -187,9 +187,14 @@ RpmsRpc::Measurement.latest	GET /patients/{dfn}/measurements/latest
 RpmsRpc::Measurement.newest_by_type	GET /patients/{dfn}/measurements/newest-by-type
 RpmsRpc::Measurement.types	GET /measurements/types
 RpmsRpc::Medication.active_for_patient	GET /patients/{dfn}/medications/active
+RpmsRpc::Medication.dea_check_fails?	GET /medications/orderables/{orderable_ien}/dea-check-fails
 RpmsRpc::Medication.find	GET /patients/{dfn}/medications/{medication_id}
 RpmsRpc::Medication.for_patient	GET /patients/{dfn}/medications
+RpmsRpc::Medication.max_refills	GET /patients/{dfn}/medications/drugs/{drug_ien}/orderables/{orderable_ien}/max-refills
+RpmsRpc::Medication.prescriber_authorization	GET /medications/prescriber-authorization
 RpmsRpc::Medication.profile	GET /patients/{dfn}/medications/profile
+RpmsRpc::Medication.valid_quantity?	GET /medications/valid-quantity
+RpmsRpc::Medication.valid_schedule?	GET /medications/valid-schedule
 RpmsRpc::NoteTemplate.access_level	GET /note-templates/{template_ien}/access-level
 RpmsRpc::NoteTemplate.boilerplate	GET /note-templates/{template_ien}/boilerplate
 RpmsRpc::NoteTemplate.items	GET /note-templates/{template_ien}/items
@@ -204,6 +209,7 @@ RpmsRpc::Order.delayed_events	GET /patients/{dfn}/orders/delayed-events
 RpmsRpc::Order.display_group_ien	GET /orders/display-group-ien
 RpmsRpc::Order.expired_search_start	GET /orders/expired-search-start
 RpmsRpc::Order.list	GET /patients/{dfn}/orders
+RpmsRpc::Order.orderable_inactive_message	GET /orders/orderables/{orderable_ien}/inactive-message
 RpmsRpc::Order.pfss_active?	GET /orders/pfss-active
 RpmsRpc::Order.result	GET /patients/{dfn}/orders/{order_ien}/result
 RpmsRpc::Order.result_history	GET /patients/{dfn}/orders/{order_ien}/result-history

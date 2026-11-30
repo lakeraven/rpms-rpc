@@ -339,6 +339,11 @@
       "BEHORXFN GETRXS",
       "ORQQPS DETAIL",
       "ORQQPS LIST",
+      "ORWDPS1 FAILDEA",
+      "ORWDPS2 MAXREF",
+      "ORWDPS32 AUTH",
+      "ORWDPS32 VALQTY",
+      "ORWDPS32 VALSCH",
       "ORWPS ACTIVE"
     ],
     "RpmsRpc::NoteTemplate": [
@@ -358,6 +363,7 @@
       "OREVNTX PAT",
       "ORWDX SAVE",
       "ORWDX SEND",
+      "ORWDXA ISACTOI",
       "ORWDXC ACCEPT",
       "ORWDXC ON",
       "ORWDXIHS CLININD",
@@ -3739,6 +3745,46 @@
         "test/fixtures/captured_replies/symptom.yml"
       ]
     },
+    "ORWDPS1 FAILDEA": {
+      "methods": {
+        "RpmsRpc::Medication.dea_check_fails?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/medication-dialog-checks.yml"
+      ]
+    },
+    "ORWDPS2 MAXREF": {
+      "methods": {
+        "RpmsRpc::Medication.max_refills": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/medication-dialog-checks.yml"
+      ]
+    },
+    "ORWDPS32 AUTH": {
+      "methods": {
+        "RpmsRpc::Medication.prescriber_authorization": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/medication-dialog-checks.yml"
+      ]
+    },
+    "ORWDPS32 VALQTY": {
+      "methods": {
+        "RpmsRpc::Medication.valid_quantity?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/medication-dialog-checks.yml"
+      ]
+    },
+    "ORWDPS32 VALSCH": {
+      "methods": {
+        "RpmsRpc::Medication.valid_schedule?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/medication-dialog-checks.yml"
+      ]
+    },
     "ORWDX SAVE": {
       "methods": {
         "RpmsRpc::Order.save": "non_idempotent_write"
@@ -3753,6 +3799,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/order-write.yml"
+      ]
+    },
+    "ORWDXA ISACTOI": {
+      "methods": {
+        "RpmsRpc::Order.orderable_inactive_message": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/medication-dialog-checks.yml"
       ]
     },
     "ORWDXC ACCEPT": {

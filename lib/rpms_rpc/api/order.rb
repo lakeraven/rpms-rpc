@@ -16,7 +16,7 @@ module RpmsRpc
   # ORWOR UNSIGN, ORWORR AGET, ORWOR RESULT,
   # ORWOR RESULT HISTORY, ORWOR ACTION TEXT, ORWOR EXPIRED, ORWOR SHEETS,
   # ORWOR TSALL, ORWDXC ACCEPT, ORWDX SAVE, ORWU VALIDSIG, ORWDX SEND,
-  # ORWPFSS IS PFSS ACTIVE?.
+  # ORWPFSS IS PFSS ACTIVE?, ORWDXA ISACTOI.
   module Order
     extend self
     extend Shape::Declarable
@@ -321,6 +321,18 @@ module RpmsRpc
       raw == "1"
     end
     shape :pfss_active?, resource: "orders", verb: "GET", path: "/orders/pfss-active"
+
+    # Why an orderable item (#101.43) may no longer be ordered: ORWDXA
+    # ISACTOI (ISACTOI^ORWDXA), in OR CPRS GUI CHART, the routine's
+    # "<name> has been inactivated and may not be ordered anymore." for an
+    # item past its INACTIVATED date. nil for an item that may be ordered.
+    def orderable_inactive_message(orderable_ien)
+      return nil unless orderable_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      message = DataMapper.order_orderable_item_inactive.fetch_scalar(orderable_ien.to_s).to_s.strip
+      message.empty? ? nil : message
+    end
+    shape :orderable_inactive_message, resource: "orders", verb: "GET", path: "/orders/orderables/{orderable_ien}/inactive-message"
 
     # The patient's delayed-order events still waiting (admission,
     # transfer, discharge): [{ event_ien:, text: }]. OREVNTX PAT

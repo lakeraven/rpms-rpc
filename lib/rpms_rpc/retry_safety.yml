@@ -290,9 +290,14 @@
 "RpmsRpc::Measurement.newest_by_type": read
 "RpmsRpc::Measurement.types": read
 "RpmsRpc::Medication.active_for_patient": read
+"RpmsRpc::Medication.dea_check_fails?": read
 "RpmsRpc::Medication.find": read
 "RpmsRpc::Medication.for_patient": read
+"RpmsRpc::Medication.max_refills": read
+"RpmsRpc::Medication.prescriber_authorization": read
 "RpmsRpc::Medication.profile": read
+"RpmsRpc::Medication.valid_quantity?": read
+"RpmsRpc::Medication.valid_schedule?": read
 "RpmsRpc::NoteTemplate.access_level": read
 "RpmsRpc::NoteTemplate.boilerplate": read
 "RpmsRpc::NoteTemplate.items": read
@@ -311,6 +316,7 @@
 "RpmsRpc::Order.display_group_ien": read
 "RpmsRpc::Order.expired_search_start": read
 "RpmsRpc::Order.list": read
+"RpmsRpc::Order.orderable_inactive_message": read
 "RpmsRpc::Order.pfss_active?": read
 "RpmsRpc::Order.result": read
 "RpmsRpc::Order.result_history": read
