@@ -1102,6 +1102,32 @@ module RpmsRpc
       m.scalar :message
     end
 
+    # DLGIEN^OREVNTX1: an ORDER DIALOG (#101.41) IEN from its B index; nothing
+    # for a name not on file.
+    DataMapper.define(:order_dialog_ien) do |m|
+      m.rpc "OREVNTX1 DLGIEN"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :ien
+    end
+
+    # ISIVQO^ORIMO: 1 when the dialog is a quick order (TYPE Q) of the IV RX
+    # display group, else 0.
+    DataMapper.define(:order_dialog_iv_quick_order) do |m|
+      m.rpc "ORIMO ISIVQO"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :iv
+    end
+
+    # SCHALL^ORWDPS1 -> SCHED^PSS51P1: the ADMINISTRATION SCHEDULE (#51.1)
+    # entries for the location's ward, NAME^OUTPATIENT EXPANSION^TYPE^...
+    DataMapper.define(:medication_schedules) do |m|
+      m.rpc "ORWDPS1 SCHALL"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :name
+      m.field 1, :expansion
+      m.field 2, :type
+    end
+
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,
     # "1^ Another session has this record locked." = not.
     DataMapper.define(:tiu_lock_record) do |m|

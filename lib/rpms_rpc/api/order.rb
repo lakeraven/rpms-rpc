@@ -16,7 +16,7 @@ module RpmsRpc
   # ORWOR UNSIGN, ORWORR AGET, ORWOR RESULT,
   # ORWOR RESULT HISTORY, ORWOR ACTION TEXT, ORWOR EXPIRED, ORWOR SHEETS,
   # ORWOR TSALL, ORWDXC ACCEPT, ORWDX SAVE, ORWU VALIDSIG, ORWDX SEND,
-  # ORWPFSS IS PFSS ACTIVE?, ORWDXA ISACTOI.
+  # ORWPFSS IS PFSS ACTIVE?, ORWDXA ISACTOI, OREVNTX1 DLGIEN, ORIMO ISIVQO.
   module Order
     extend self
     extend Shape::Declarable
@@ -333,6 +333,33 @@ module RpmsRpc
       message.empty? ? nil : message
     end
     shape :orderable_inactive_message, resource: "orders", verb: "GET", path: "/orders/orderables/{orderable_ien}/inactive-message"
+
+    # The ORDER DIALOG (#101.41) IEN for a dialog's name ("PSJ OR PAT OE"):
+    # OREVNTX1 DLGIEN (DLGIEN^OREVNTX1), in OR CPRS GUI CHART. nil when no
+    # dialog has that name.
+    def dialog_ien(name)
+      return nil if name.to_s.strip.empty? || name.to_s.include?("^")
+
+      raw = DataMapper.order_dialog_ien.fetch_scalar(name.to_s).to_s
+      return nil if raw.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("OREVNTX1 DLGIEN answered #{raw.inspect}, not an IEN") unless raw.match?(/\A[1-9]\d*\z/)
+
+      raw.to_i
+    end
+    shape :dialog_ien, resource: "orders", verb: "GET", path: "/orders/dialog-ien"
+
+    # Whether an order dialog is an IV quick order, a TYPE Q dialog of the IV
+    # RX display group: ORIMO ISIVQO (ISIVQO^ORIMO), in OR CPRS GUI CHART.
+    # false for a dialog not on file.
+    def iv_quick_order?(dialog_ien)
+      return false unless dialog_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      raw = DataMapper.order_dialog_iv_quick_order.fetch_scalar(dialog_ien.to_s).to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORIMO ISIVQO answered #{raw.inspect}, neither 0 nor 1") unless %w[0 1].include?(raw)
+
+      raw == "1"
+    end
+    shape :iv_quick_order?, resource: "orders", verb: "GET", path: "/orders/dialogs/{dialog_ien}/iv-quick"
 
     # The patient's delayed-order events still waiting (admission,
     # transfer, discharge): [{ event_ien:, text: }]. OREVNTX PAT

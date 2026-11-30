@@ -193,6 +193,7 @@ RpmsRpc::Medication.for_patient	GET /patients/{dfn}/medications
 RpmsRpc::Medication.max_refills	GET /patients/{dfn}/medications/drugs/{drug_ien}/orderables/{orderable_ien}/max-refills
 RpmsRpc::Medication.prescriber_authorization	GET /medications/prescriber-authorization
 RpmsRpc::Medication.profile	GET /patients/{dfn}/medications/profile
+RpmsRpc::Medication.schedules	GET /patients/{dfn}/medications/schedules
 RpmsRpc::Medication.valid_quantity?	GET /medications/valid-quantity
 RpmsRpc::Medication.valid_schedule?	GET /medications/valid-schedule
 RpmsRpc::NoteTemplate.access_level	GET /note-templates/{template_ien}/access-level
@@ -206,8 +207,10 @@ RpmsRpc::Order.all_sheets	GET /orders/all-sheets
 RpmsRpc::Order.checking_enabled?	GET /orders/checking-enabled
 RpmsRpc::Order.clinical_indications	GET /patients/{dfn}/orders/clinical-indications
 RpmsRpc::Order.delayed_events	GET /patients/{dfn}/orders/delayed-events
+RpmsRpc::Order.dialog_ien	GET /orders/dialog-ien
 RpmsRpc::Order.display_group_ien	GET /orders/display-group-ien
 RpmsRpc::Order.expired_search_start	GET /orders/expired-search-start
+RpmsRpc::Order.iv_quick_order?	GET /orders/dialogs/{dialog_ien}/iv-quick
 RpmsRpc::Order.list	GET /patients/{dfn}/orders
 RpmsRpc::Order.orderable_inactive_message	GET /orders/orderables/{orderable_ien}/inactive-message
 RpmsRpc::Order.pfss_active?	GET /orders/pfss-active

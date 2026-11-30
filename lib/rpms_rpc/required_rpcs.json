@@ -340,6 +340,7 @@
       "ORQQPS DETAIL",
       "ORQQPS LIST",
       "ORWDPS1 FAILDEA",
+      "ORWDPS1 SCHALL",
       "ORWDPS2 MAXREF",
       "ORWDPS32 AUTH",
       "ORWDPS32 VALQTY",
@@ -361,6 +362,8 @@
     ],
     "RpmsRpc::Order": [
       "OREVNTX PAT",
+      "OREVNTX1 DLGIEN",
+      "ORIMO ISIVQO",
       "ORWDX SAVE",
       "ORWDX SEND",
       "ORWDXA ISACTOI",
@@ -3502,6 +3505,22 @@
         "test/fixtures/captured_replies/order-consult-lab-reads.yml"
       ]
     },
+    "OREVNTX1 DLGIEN": {
+      "methods": {
+        "RpmsRpc::Order.dialog_ien": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-dialog-lookups.yml"
+      ]
+    },
+    "ORIMO ISIVQO": {
+      "methods": {
+        "RpmsRpc::Order.iv_quick_order?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-dialog-lookups.yml"
+      ]
+    },
     "ORPRF HASFLG": {
       "methods": {
         "RpmsRpc::Patient.flags": "read"
@@ -3751,6 +3770,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/medication-dialog-checks.yml"
+      ]
+    },
+    "ORWDPS1 SCHALL": {
+      "methods": {
+        "RpmsRpc::Medication.schedules": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-dialog-lookups.yml"
       ]
     },
     "ORWDPS2 MAXREF": {
