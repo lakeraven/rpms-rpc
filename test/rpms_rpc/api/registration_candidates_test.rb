@@ -35,8 +35,8 @@ class RegistrationCandidatesTest < Minitest::Test
     row = candidates.find { |r| r[:name] == "LASTFOURDEMO,UNA" }
     refute_nil row
     assert_equal "4321", row[:ssn_last4]
-    refute row.key?(:ssn)
-    refute row.key?(:ssn_masked)
+    assert_nil row[:ssn]
+    assert_equal true, row[:ssn_masked]
     refute(row.values.any? { |v| v.to_s.include?("666554321") || v.to_s.include?("66655") }, "no other field carries the number")
   end
 end

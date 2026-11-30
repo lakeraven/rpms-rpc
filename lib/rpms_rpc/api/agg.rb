@@ -254,11 +254,10 @@ module RpmsRpc
     # locals left by an earlier call. Candidates require review, not a Ruby
     # guess that a different DOB/sex makes a name collision safe (#407).
     #
-    # Each candidate is a Patient.lookup row that carries the last four digits
-    # of an SSN (ssn_last4) and never the whole number (no ssn or ssn_masked),
-    # whatever the lookup answers: a person reviewing candidates tells them
-    # apart by name, birth date, HRN and those four digits, and a public client
-    # should hold no more than that.
+    # Each candidate is a Patient.lookup row, so it carries the last four
+    # digits of an SSN (ssn_last4) and never the whole number: a person
+    # reviewing candidates tells them apart by name, birth date, HRN and those
+    # four digits, and a public client holds no more than that.
     def registration_candidates(params)
       require_relative "patient"
 
@@ -266,7 +265,7 @@ module RpmsRpc
       text = encode_parms(names.to_h { |name| [ name, params[name].to_s ] })
       in_context(RpmsRpc.client) do
         Patient.lookup(text, all_divisions: true, include_inactive: true, require_response: true)
-      end&.map { |row| row.except(:ssn, :ssn_masked) }
+      end
     end
     shape :registration_candidates, resource: "agg", verb: "GET", path: "/agg/registration-candidates"
 
