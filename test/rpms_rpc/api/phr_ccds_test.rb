@@ -40,10 +40,22 @@ class PhrCcdsTest < Minitest::Test
     assert_includes error.message, 'Error while zlinking "MAGSIXG1"'
   end
 
+  # With no dates, the range is the 365 days before the server's today
+  # through it, read with one ORWU DT call (rpms-rpc#741). The capture's
+  # server answered 3261130.06504 on a workstation dated 2026-11-29.
+  def test_for_patient_with_no_dates_ranges_over_the_year_to_the_servers_today
+    client = replay(CapturedReplies.flow_script(SLUG, "for_patient_default"))
+
+    assert_raises(RpmsRpc::Client::RpcMError) { RpmsRpc::Phr.for_patient(4) }
+    assert_equal [ [ "ORWU DT", %w[NOW TS] ], [ "BEHOCIR1 GETCCDS", %w[4 3251130 3261130] ] ], sent(client)
+    assert_equal CapturedReplies.flow_calls(SLUG, "for_patient_default"), sent(client)
+  end
+
   def test_for_patient_sends_nothing_for_an_invalid_patient
     client = replay
     [ nil, "", 0, -5, "abc" ].each do |dfn|
       assert_equal [], RpmsRpc::Phr.for_patient(dfn, start_date: Date.new(2025, 5, 26), end_date: Date.new(2026, 5, 26))
+      assert_equal [], RpmsRpc::Phr.for_patient(dfn)
     end
     assert_empty client.calls
   end

@@ -24,6 +24,15 @@ CAPTURE = {
       rescue RpmsRpc::Client::RpcError => e
         e
       end
+    },
+    "for_patient_default" => {
+      about: "for_patient for DFN 4 with no dates (rpms-rpc#741): ORWU DT reads the server's today, and the range " \
+             "is the 365 days before it through it; MAGSIXG1 is absent",
+      run: lambda do
+        RpmsRpc::Phr.for_patient(4)
+      rescue RpmsRpc::Client::RpcError => e
+        e
+      end
     }
   }
 }.freeze
