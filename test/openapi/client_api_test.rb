@@ -82,7 +82,8 @@ class OpenApiClientApiTest < Minitest::Test
 
   def test_read_only_queries_named_like_actions_are_get
     assert_equal "GET /progress-notes/{note_ien}/authorize", at(method("ProgressNote", "authorize", req("note_ien")))
-    assert_equal "GET /progress-notes/{note_ien}/signatures/which-action", at(method("ESignature", "which_action", req("note_ien", "user_duz")))
+    assert_equal "GET /patients/{dfn}/progress-notes/{note_ien}/signatures/which-action",
+                 at(method("ESignature", "which_action", req("dfn", "note_ien", "user_duz")))
     assert_equal "GET /users/{user_duz}/sessions/bootstrap", at(method("Session", "bootstrap", req("user_duz")))
     assert_equal "GET /users/{duz}/has-key", at(method("Authentication", "has_key", req("duz")))
     assert_equal "POST /appointments/{appointment_ien}/checkin", at(method("Scheduling", "checkin_appointment", req("appointment_ien")))

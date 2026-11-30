@@ -124,6 +124,9 @@ module OpenApi
     PINNED_CREATE_SEGMENT = { "RpmsRpc::Encounter.save" => "pcc" }.freeze
     # Methods whose names do not say where they live. CRS (rpms-rpc#920) queues reports and reads
     # them back under /crs/reports; queue_patient_lists alone would infer POST /crs/queue-patient-lists.
+    # ESignature.which_action (rpms-rpc#919) reads a signature on one patient's note: inference puts
+    # the module's collection straight after the patient, /patients/{dfn}/signatures/progress-notes/...,
+    # where a note owns its signatures (ESignature.add and remove: /progress-notes/{note_ien}/signatures).
     # The pinned path is the declared shape's. The verb stays the one inference and the retry class
     # give, and the path's {params} are its path parameters. Keys only; may only grow with a method
     # whose words cannot place it.
@@ -132,7 +135,8 @@ module OpenApi
       "RpmsRpc::Crs.queue_national_gpra" => "/crs/reports/national-gpra",
       "RpmsRpc::Crs.queue_patient_lists" => "/crs/reports/national-gpra-patient-lists",
       "RpmsRpc::Crs.report_status" => "/crs/reports/status-check",
-      "RpmsRpc::Crs.wait_for_report" => "/crs/reports/{report_ien}/completion"
+      "RpmsRpc::Crs.wait_for_report" => "/crs/reports/{report_ien}/completion",
+      "RpmsRpc::ESignature.which_action" => "/patients/{dfn}/progress-notes/{note_ien}/signatures/which-action"
     }.freeze
 
     module_function
