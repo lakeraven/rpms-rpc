@@ -39,6 +39,7 @@ require "rpms_rpc/version"
 require "rpms_rpc/cia_client"
 require "rpms_rpc/mappings"
 Dir[File.join(LIB, "rpms_rpc/api/*.rb")].each { |f| require f }
+require "rpms_rpc/api/behavioral_health/encounters"
 require_relative "rpc_coverage"
 require_relative "wire_trace"
 
@@ -472,6 +473,25 @@ cases["NoteTemplate.items"] = -> { RpmsRpc::NoteTemplate.items(ctx[:template]) }
 cases["NoteTemplate.boilerplate"] = -> { RpmsRpc::NoteTemplate.boilerplate(ctx[:template]) } if ctx[:template]
 cases["NoteTemplate.access_level"] = -> { RpmsRpc::NoteTemplate.access_level(ctx[:template], duz) } if ctx[:template]
 cases["NoteTemplate.text"] = -> { RpmsRpc::NoteTemplate.text([ "|PATIENT NAME|" ], dfn: ctx[:dfn]) }
+# The Behavioral Health print displays take a patient with BH records: the first MHSS RECORD (#9002011) on file and its
+# patient (.08), that record's patient's first suicide form and PCC problem. The PCC problem display is queued first of
+# these (see the maintainer's note).
+if ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)
+  bh_on_file = run.call("DdrFileman.lister(MHSS RECORD)") { RpmsRpc::DdrFileman.lister(file: "9002011", fields: ".08", flags: "IP", max: "1") }
+  bh_record = Array(bh_on_file && bh_on_file[:entries]).first
+  if bh_record
+    bh, bh_dfn = RpmsRpc::BehavioralHealth::Encounters, bh_record[:pieces].first
+    bh_problem = Array(run.call("BehavioralHealth::Encounters.pcc_problems") { bh.pcc_problems(bh_dfn) }).first
+    bh_form = Array(run.call("BehavioralHealth.suicide_forms(MHSS RECORD's patient)") do
+      RpmsRpc::BehavioralHealth.suicide_forms(bh_dfn, from: "2000101", to: "5001231")
+    end).first
+    cases["BehavioralHealth::Encounters.pcc_problem_display"] = -> { bh.pcc_problem_display(bh_dfn, bh_problem[:ien]) } if bh_problem
+    cases["BehavioralHealth::Encounters.encounter_form"] = -> { bh.encounter_form(bh_dfn, bh_record[:ien]) }
+    cases["BehavioralHealth::Encounters.suicide_form_display"] = -> { bh.suicide_form_display(bh_dfn, bh_form[:ien]) } if bh_form
+    cases["BehavioralHealth::Encounters.health_summary"] = -> { bh.health_summary(bh_dfn, type: "ADULT REGULAR") }
+    cases["BehavioralHealth::Encounters.face_sheet"] = -> { bh.face_sheet(bh_dfn) }
+  end
+end
 # The Behavioral Health reads run under AMHGRPC, which IHS gives only to BH staff: a role without it (the provider, since
 # openrpms#1299) is refused them by design, so they run only as a role that holds it (README, Test roles).
 unless ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)

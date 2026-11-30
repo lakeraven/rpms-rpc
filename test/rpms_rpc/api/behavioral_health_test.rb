@@ -339,7 +339,12 @@ class BehavioralHealthTest < Minitest::Test
       demographics: [ "990017", { facility: "7819" } ],
       next_pcc_problem_number: [ "990017", { facility: "7819" } ],
       tiu_field: [ 3101 ],
-      tiu_document: [ "990017", "2", { tiu_field: 1108 } ]
+      tiu_document: [ "990017", "2", { tiu_field: 1108 } ],
+      encounter_form: [ "990017", "1" ],
+      suicide_form_display: [ "990017", "1" ],
+      pcc_problem_display: [ "990017", "47" ],
+      health_summary: [ "990017", { type: "ADULT REGULAR" } ],
+      face_sheet: [ "990017" ]
     }
   }.freeze
 
@@ -349,6 +354,10 @@ class BehavioralHealthTest < Minitest::Test
   ENCOUNTERS_SLUG = "amhg-encounters"
   ENCOUNTERS_FLOWS = Hash.new { |_, method| method.to_s.delete_suffix("?").delete_prefix("mhss_") }
                          .merge(signature_status: "signature_signed", measurement_validation: "measurement_valid").freeze
+  # The print displays replay bh-print-displays.yml (test/rpms_rpc/api/bh_print_displays_test.rb).
+  PRINT_SLUG = "bh-print-displays"
+  PRINT_DISPLAYS = %i[health_summary face_sheet].freeze
+
   def encounters_call?(mod, method)
     mod == BH::Encounters || (mod == BH::Reference && !%i[clinics patients site_parameters admin_records].include?(method))
   end
@@ -376,7 +385,7 @@ class BehavioralHealthTest < Minitest::Test
   # A read of one patient record (its path names the patient and the record)
   # binds the record to the patient first; its binds and contexts are proven
   # on its own flows in behavioral_health/patient_records_test.rb (rpms-rpc#919).
-  BOUND_READ_PATH = %r{\A/patients/\{dfn\}/behavioral-health/.*\{(visit|record|form|plan|case|group|intake)_ien\}}
+  BOUND_READ_PATH = %r{\A/patients/\{dfn\}/behavioral-health/.*\{(visit|record|form|plan|case|group|intake|problem)_ien\}}
   def bound_read?(mod, method) = RpmsRpc::Shape.all[[ mod, method ]]&.dig(:path).to_s.match?(BOUND_READ_PATH)
 
   def test_every_amhg_read_runs_under_amhgrpc_and_restores_the_callers_context
@@ -385,7 +394,10 @@ class BehavioralHealthTest < Minitest::Test
         next if mod == BH && SAVES.include?(method)
         next if bound_read?(mod, method)
 
-        slug, flow = encounters_call?(mod, method) ? [ ENCOUNTERS_SLUG, ENCOUNTERS_FLOWS[method] ] : [ SLUG, READ_FLOWS[method] ]
+        slug, flow = if mod == BH::Encounters && PRINT_DISPLAYS.include?(method) then [ PRINT_SLUG, method.to_s ]
+        elsif encounters_call?(mod, method) then [ ENCOUNTERS_SLUG, ENCOUNTERS_FLOWS[method] ]
+        else [ SLUG, READ_FLOWS[method] ]
+        end
         client = AmhgReplay.flow(slug, flow)
         args = if encounters_call?(mod, method)
           table.fetch(method)

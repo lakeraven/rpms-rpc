@@ -99,14 +99,18 @@
     ],
     "RpmsRpc::BehavioralHealth::Encounters": [
       "AMHBH RECORD DISPLAY",
+      "AMHBH SUICIDE FORM DSP",
       "AMHBH TIU FIELD",
       "AMHBH TIU IEN",
       "AMHG CHECK VISIT EXISTS",
       "AMHG GET ESIG",
+      "AMHG GET FACE SHEET",
+      "AMHG GET HEALTH SUMMARY",
       "AMHG GET HISTORICAL SCREENING",
       "AMHG GET MHSS RECORD DISPLAY",
       "AMHG GET PATIENT DEMOGRAPHICS",
       "AMHG GET PCC PL NN",
+      "AMHG GET PCC PROB DD",
       "AMHG GET PCC PROBLEM LIST",
       "AMHG GET PCC RECORD DISPLAY",
       "AMHG GET PCC VISITS",
@@ -115,6 +119,7 @@
       "AMHG GET VISIT BH WELLNES ACT",
       "AMHG GET VISIT LIST",
       "AMHG GET VISITS ALL PATS",
+      "AMHG PRINT ENCOUNTER FORM",
       "BEHOENCX GETVISIT"
     ],
     "RpmsRpc::BehavioralHealth::Groups": [
@@ -1112,6 +1117,14 @@
         "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
+    "AMHBH SUICIDE FORM DSP": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.suicide_form_display": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bh-print-displays.yml"
+      ]
+    },
     "AMHBH TIU FIELD": {
       "methods": {
         "RpmsRpc::BehavioralHealth::Encounters.tiu_field": "read"
@@ -1242,6 +1255,14 @@
         "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
+    "AMHG GET FACE SHEET": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.face_sheet": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bh-print-displays.yml"
+      ]
+    },
     "AMHG GET GROUP CPT": {
       "methods": {
         "RpmsRpc::BehavioralHealth::Groups.group_cpt": "read"
@@ -1319,6 +1340,14 @@
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
+      ]
+    },
+    "AMHG GET HEALTH SUMMARY": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.health_summary": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
     "AMHG GET HEALTH SUMMARY TYPES": {
@@ -1406,12 +1435,21 @@
         "test/fixtures/captured_replies/amhg-encounters.yml"
       ]
     },
+    "AMHG GET PCC PROB DD": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.pcc_problem_display": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bh-print-displays.yml"
+      ]
+    },
     "AMHG GET PCC PROBLEM LIST": {
       "methods": {
         "RpmsRpc::BehavioralHealth::Encounters.pcc_problems": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
     "AMHG GET PCC RECORD DISPLAY": {
@@ -1509,7 +1547,8 @@
       "replies": [
         "test/fixtures/captured_replies/amhg-encounters.yml",
         "test/fixtures/captured_replies/amhg-patient-binding.yml",
-        "test/fixtures/captured_replies/amhg-reads.yml"
+        "test/fixtures/captured_replies/amhg-reads.yml",
+        "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
     "AMHG GET TIMEOUT": {
@@ -1707,7 +1746,8 @@
       "replies": [
         "test/fixtures/captured_replies/amhg-encounters.yml",
         "test/fixtures/captured_replies/amhg-patient-binding.yml",
-        "test/fixtures/captured_replies/amhg-reads.yml"
+        "test/fixtures/captured_replies/amhg-reads.yml",
+        "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
     "AMHG GET VISITS ALL PATS": {
@@ -1716,6 +1756,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "AMHG PRINT ENCOUNTER FORM": {
+      "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.encounter_form": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
     "AMHG SAVE HEALTH FACTORS": {

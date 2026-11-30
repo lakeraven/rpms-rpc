@@ -21,6 +21,7 @@ module RpmsRpc
     #   case?            AMHG GET CASE DATES (CML^AMHGD), every date
     #   intake?          AMHG GET INTAKE DOCUMENTS (INT^AMHGDINT), each program
     #   group?           AMHG GET GROUP PATIENTS (PAT^AMHGDGP): the group's own patients
+    #   pcc_problem?     AMHG GET PCC PROBLEM LIST (PLIST^AMHGBPL), active and inactive
     #
     # The lists answer only the records the signed-on user may see, so a read
     # answers a record only when it is both the patient's and visible to the user.
@@ -52,6 +53,7 @@ module RpmsRpc
       def treatment_plan?(dfn, ien) = listed?(rows(:amhg_treatment_plan_list, FROM, TO, dfn), ien)
       def suicide_form?(dfn, ien) = listed?(rows(:amhg_suicide_form_list, FROM, TO, dfn), ien)
       def case?(dfn, ien) = listed?(rows(:amhg_case_dates, FROM, TO, dfn), ien)
+      def pcc_problem?(dfn, ien) = listed?(rows(:amhg_pcc_problems, dfn, "A"), ien)
 
       # Initial intakes and the updates under each (INT^AMHGDINT), with no
       # date bound: its dates compare directly and a blank skips the bound.
