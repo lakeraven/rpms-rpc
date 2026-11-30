@@ -253,6 +253,11 @@ module RpmsRpc
     # chart. Send all name pieces, including empty ones, to clear server
     # locals left by an earlier call. Candidates require review, not a Ruby
     # guess that a different DOB/sex makes a name collision safe (#407).
+    #
+    # Each candidate is a Patient.lookup row, so it carries the last four
+    # digits of an SSN (ssn_last4) and never the whole number: a person
+    # reviewing candidates tells them apart by name, birth date, HRN and those
+    # four digits, and a public client holds no more than that.
     def registration_candidates(params)
       require_relative "patient"
 

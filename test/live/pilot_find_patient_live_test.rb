@@ -21,7 +21,7 @@ class PilotFindPatientLiveTest < LiveSpec::Test
       row = RpmsRpc::Patient.lookup(text, type: type).find { |r| r[:dfn] == DFN }
       assert row, "#{text.inspect} (type #{type}) lists DFN #{DFN}"
       assert_equal "99902", row[:hrn]
-      assert_nil row[:ssn], "the clerk lacks AGZVIEWSSN, so no SSN is returned"
+      assert_nil row[:ssn], "the gem gives an SSN only as its last four digits"
     end
 
     record = RpmsRpc::Registration.record(DFN)
