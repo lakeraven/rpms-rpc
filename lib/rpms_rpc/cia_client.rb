@@ -571,6 +571,27 @@ module RpmsRpc
     # and an unlocked public read consumes another caller's in-flight reply.
     def read_response = synchronize_wire { read_until_raw(EOD) }
 
+    # The {CIA} reply grammar (#parse_cia_reply says why), as [shape, bytes], raising nothing:
+    #   [:data, body]       the \x00 ack, and no \x01 in the body
+    #   [:error, text]      the \x01 flag, or a \x01 anywhere after the \x00 ack (a late error, #414);
+    #                       text is the CIAERR bytes after it, and any rows before it are dropped
+    #   [:no_data, ""]      the sequence echo alone (SNDEOD)
+    #   [:malformed, rest]  a byte after the echo that is no flag; rest starts at that byte
+    # #parse_cia_reply and the conformance case runner (tools/rpc_coverage/case_runner.rb) both read
+    # replies through it, so the two cannot disagree about what a reply is.
+    def self.reply_shape(raw)
+      rest = raw.to_s.b.byteslice(1..) || "".b # drop the one-byte sequence echo
+      case rest.getbyte(0)
+      when 0x00
+        body = rest.byteslice(1..) || "".b
+        err_at = body.index("\x01".b)
+        err_at ? [ :error, body.byteslice((err_at + 1)..) ] : [ :data, body ]
+      when 0x01 then [ :error, rest.byteslice(1..) || "".b ]
+      when nil then [ :no_data, "".b ]
+      else [ :malformed, rest ]
+      end
+    end
+
     private
 
     # See #call_rpc. The index passed back is the last kept line (or 0
@@ -909,18 +930,12 @@ module RpmsRpc
     # ack, or after whatever rows OUT had already written. No data row carries
     # \x01, so the first \x01 anywhere in a DATA body is that error: raise it,
     # and drop any partial rows before it (a half-written read is not a result).
+    #
+    # The split itself is CiaClient.reply_shape, which the case runner reads too.
     def parse_cia_reply(raw)
-      bytes = raw.to_s.b
-      rest = bytes.byteslice(1..) || "".b # drop the one-byte sequence echo
-      case rest.getbyte(0)
-      when 0x00
-        body = rest.byteslice(1..) || "".b
-        err_at = body.index("\x01".b)
-        raise_cia_error(body.byteslice((err_at + 1)..)) if err_at
-        body
-      when 0x01 then raise_cia_error(rest.byteslice(1..))
-      else "".b # SNDEOD (no flag) or malformed — never parse the seq byte as data
-      end
+      shape, bytes = self.class.reply_shape(raw)
+      raise_cia_error(bytes) if shape == :error
+      shape == :data ? bytes : "".b # SNDEOD (no flag) or malformed — never parse the seq byte as data
     end
 
     # Raise the typed error for a CIAERR text (the bytes after its \x01 flag), sanitized.
