@@ -3,12 +3,12 @@
 ---
 rpc: ORQQCN GET CONSULT
 entry_point: GETCSLT^ORQQCN1
-release_tag: main-969143e3-ydb
-image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-29T22:52:20Z'
+captured_at: '2026-11-30T03:14:27Z'
 note: Reads only. The demo build files one request, consult 1, for DEMO,PATIENT TWO
   (DFN 99902); DEMO,PATIENT ONE (DFN 4) has none.
 captures:
@@ -21,16 +21,16 @@ captures:
   - ''
   - ''
   context: 'find(99902, 1): the patient''s own request, on its list'
-  raw_return: "5\01^3261129.213006^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
-  sha256: ff85dd19fdd9e55a31f187891d922e44fdf75ad7bdb896982c5144f8879f7a25
+  raw_return: "5\01^3261129.231919^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: ce8e91172c98cca3e7d95270215118527c86fc966e384a1ca853f411c27d5270
 - name: find_own/2
   rpc: ORQQCN GET CONSULT
   inputs:
   - '1'
   - ''
   context: 'find(99902, 1): the patient''s own request, on its list'
-  raw_return: "6\03261129.213^99902^3^3^4^3^3261129.213006^^^3591^^5^2^206;PROFILE,MD^^^C^O^^^7819\r"
-  sha256: ba2fb3982cb301e1e5163660d1d633cc5b1e4ec4317d59edb41167a512652218
+  raw_return: "6\03261129.2319^99902^3^3^4^3^3261129.231919^^^3591^^5^2^206;PROFILE,MD^^^C^O^^^7819\r"
+  sha256: 2f8eba2a9dfc1a0097974deae841f06db8cc3e99a7d780836e637b67ced767c9
 - name: find_another_patients/1
   rpc: ORQQCN LIST
   inputs:
@@ -52,5 +52,45 @@ captures:
   - ''
   - ''
   context: 'find(99902, 999999): an IEN the patient''s list does not give'
-  raw_return: "5\01^3261129.213006^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
-  sha256: ff85dd19fdd9e55a31f187891d922e44fdf75ad7bdb896982c5144f8879f7a25
+  raw_return: "5\01^3261129.231919^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: ce8e91172c98cca3e7d95270215118527c86fc966e384a1ca853f411c27d5270
+- name: resubmittable_own/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'resubmittable(99902, 1): the patient''s own request, on its list'
+  raw_return: "5\01^3261129.231919^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: ce8e91172c98cca3e7d95270215118527c86fc966e384a1ca853f411c27d5270
+- name: resubmittable_own/2
+  rpc: ORQQCN CANEDIT
+  inputs:
+  - '1'
+  context: 'resubmittable(99902, 1): the patient''s own request, on its list'
+  raw_return: "6\01"
+  sha256: 6eff1937e808320fe4b7c06e5d01df487ff1857993cce09081dd27095cfc672a
+- name: resubmittable_another_patients/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '4'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'resubmittable(4, 1): patient 99902''s request, not on patient 4''s list'
+  raw_return: "5\0< PATIENT DOES NOT HAVE ANY CONSULTS/REQUESTS  ON FILE. >\r"
+  sha256: 73ffd094f64409b12b9c3b841c6712efc459c4d0e81e3822270b0852cb057c39
+- name: resubmittable_not_listed/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'resubmittable(99902, 999999): an IEN the patient''s list does not give'
+  raw_return: "5\01^3261129.231919^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: ce8e91172c98cca3e7d95270215118527c86fc966e384a1ca853f411c27d5270

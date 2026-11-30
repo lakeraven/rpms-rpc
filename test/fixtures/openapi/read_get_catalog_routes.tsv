@@ -126,7 +126,7 @@ RpmsRpc::ClinicalEvent.visit_status	GET /progress-notes/{note_ien}/clinical-even
 RpmsRpc::ClinicalReview.for_visit	GET /patients/{dfn}/clinical-reviews/visits/{visit_ien}
 RpmsRpc::Consult.find	GET /patients/{dfn}/consults/{consult_ien}
 RpmsRpc::Consult.for_patient	GET /patients/{dfn}/consults
-RpmsRpc::Consult.resubmittable	GET /consults/{consult_ien}/resubmittable
+RpmsRpc::Consult.resubmittable	GET /patients/{dfn}/consults/{consult_ien}/resubmittable
 RpmsRpc::Coverage.for_patient	GET /patients/{dfn}/coverages
 RpmsRpc::Coverage.insurers	GET /coverages/insurers
 RpmsRpc::Coverage.on_file	GET /patients/{dfn}/coverages/on-file
