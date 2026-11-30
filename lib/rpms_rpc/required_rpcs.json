@@ -35,7 +35,9 @@
       "AGG WINDOW DATA VALIDATION",
       "AGG WINDOW TABLE LOOKUP",
       "CIANBRPC CANRUN",
-      "DDR GETS ENTRY DATA"
+      "DDR FILER",
+      "DDR GETS ENTRY DATA",
+      "DDR LISTER"
     ],
     "RpmsRpc::Allergen": [
       "ORWDAL32 ALLERGY MATCH"
@@ -806,6 +808,7 @@
     "AGG LOCK PATIENT": {
       "methods": {
         "RpmsRpc::Agg.editing": "non_idempotent_write",
+        "RpmsRpc::Agg.update_legal_names": "non_idempotent_write",
         "RpmsRpc::Patient.update": "non_idempotent_write",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
         "RpmsRpc::PatientApplication.update_status": "non_idempotent_write",
@@ -828,6 +831,7 @@
         "RpmsRpc::Registration.update": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/agg-legal-name-add.yml",
         "test/fixtures/captured_replies/patient-application.yml",
         "test/fixtures/captured_replies/patient-profile.yml",
         "test/fixtures/captured_replies/registration-bprm418.yml",
@@ -896,6 +900,7 @@
     "AGG UNLOCK PATIENT": {
       "methods": {
         "RpmsRpc::Agg.editing": "non_idempotent_write",
+        "RpmsRpc::Agg.update_legal_names": "non_idempotent_write",
         "RpmsRpc::Patient.update": "non_idempotent_write",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
         "RpmsRpc::PatientApplication.update_status": "non_idempotent_write",
@@ -918,6 +923,7 @@
         "RpmsRpc::Registration.update": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/agg-legal-name-add.yml",
         "test/fixtures/captured_replies/patient-application.yml",
         "test/fixtures/captured_replies/patient-profile.yml",
         "test/fixtures/captured_replies/registration-bprm418.yml",
@@ -949,6 +955,7 @@
         "RpmsRpc::Agg.update_legal_names": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/agg-legal-name-add.yml",
         "test/fixtures/captured_replies/agg-legal-names.yml"
       ]
     },
@@ -3102,6 +3109,7 @@
     },
     "DDR FILER": {
       "methods": {
+        "RpmsRpc::Agg.update_legal_names": "non_idempotent_write",
         "RpmsRpc::Coverage.delete_private_insurance": "non_idempotent_write",
         "RpmsRpc::DdrFileman.filer": "non_idempotent_write",
         "RpmsRpc::PatientApplication.add": "non_idempotent_write",
@@ -3139,6 +3147,7 @@
         "RpmsRpc::WaitList.update": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/agg-legal-name-add.yml",
         "test/fixtures/captured_replies/coverage.yml",
         "test/fixtures/captured_replies/ddr-fileman.yml",
         "test/fixtures/captured_replies/patient-application.yml",
@@ -3223,6 +3232,7 @@
         "RpmsRpc::WaitList.comments": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/agg-legal-name-add.yml",
         "test/fixtures/captured_replies/agg-legal-names.yml",
         "test/fixtures/captured_replies/amhg-create-edit-visit.yml",
         "test/fixtures/captured_replies/amhg-save-health-factors.yml",
@@ -3272,6 +3282,7 @@
     "DDR LISTER": {
       "methods": {
         "RpmsRpc::Adt.movements": "read",
+        "RpmsRpc::Agg.update_legal_names": "non_idempotent_write",
         "RpmsRpc::Authentication.user_security_keys": "read",
         "RpmsRpc::BehavioralHealth.save_health_factors": "non_idempotent_write",
         "RpmsRpc::BehavioralHealth.save_pov": "non_idempotent_write",
@@ -3361,6 +3372,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/adt-movements.yml",
+        "test/fixtures/captured_replies/agg-legal-name-add.yml",
         "test/fixtures/captured_replies/amhg-save-health-factors.yml",
         "test/fixtures/captured_replies/amhg-save-pov.yml",
         "test/fixtures/captured_replies/amhg-save-visit.yml",

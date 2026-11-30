@@ -1,0 +1,300 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb agg-legal-name-add.rb.
+---
+rpc: AGG UPDATE LEGAL NAMES
+entry_point: LEGL^AGGPTNAM
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,REG (PREG123, the front desk clerk test role's published demo
+  pair; DUZ 207)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T04:21:23Z'
+note: 'Run on a throwaway container: the add flows file #9000033 rows for DFN 990031
+  and DFN 990032 on one date, and the edit flow changes the first row''s proof.'
+captures:
+- name: filer_lacks_identifier
+  rpc: DDR FILER
+  inputs:
+  - ADD
+  - 1: 9000033^.01^+1,^3260615
+    2: 9000033^.02^+1,^990033
+    3: 9000033^.03^+1,^SYNTH,THIRD
+  - ''
+  - {}
+  context: 'DDR FILER ADD of a #9000033 row without .04: UPDATE^DIE refuses it and
+    files nothing'
+  raw_return: "5\0[Data]\r[BEGIN_diERRORS]\r311^1^9000033^+1,^.04^3\rFIELD^.04\rFILE^9000033\rIENS^+1,\rThe
+    new record '+1,' lacks some required identifiers.\r[END_diERRORS]\r"
+  sha256: 732f350f9d1fb3d24ce459f333afa3a3b74341eb3391c9ace2e70a83e6f42523
+- name: add/1
+  rpc: AGG LOCK PATIENT
+  inputs:
+  - '990031'
+  context: update_legal_names adds DFN 990031's legal name with its proof and document
+    number
+  raw_return: "5\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: ac242d68b23892945ec6a81ca74d0cbe7e7dc84713ca6e8f6aea598cdefbeafb
+- name: add/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000030'
+    IENS: 25,
+    FIELDS: ".02"
+    FLAGS: I
+  context: update_legal_names adds DFN 990031's legal name with its proof and document
+    number
+  raw_return: "6\0[Data]\r9000030^25^.02^NL^\r"
+  sha256: 522586052a19ca54cd2fc3b0b65fb41d70721c21c691fa311149da5089fbedaf
+- name: add/3
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9000033'
+    FIELDS: "@;.01;.02;.03"
+    FLAGS: IP
+    PART: '990031'
+    XREF: C
+  context: update_legal_names adds DFN 990031's legal name with its proof and document
+    number
+  raw_return: "7\0[Data]\r"
+  sha256: '068bb8070d253d80d4417f6076932b27c49f0b79215d3407e1e963e5b00a47ef'
+- name: add/4
+  rpc: DDR FILER
+  inputs:
+  - ADD
+  - 1: 9000033^.01^+1,^3260615
+    2: 9000033^.02^+1,^990031
+    3: 9000033^.03^+1,^SYNTH,LEGAL
+    4: 9000033^.04^+1,^25
+    5: 9000033^.05^+1,^MC-0615
+  - ''
+  - {}
+  context: update_legal_names adds DFN 990031's legal name with its proof and document
+    number
+  raw_return: "8\0[Data]\r+1,^1\r"
+  sha256: d83ddf56aa4b68cd174aaf0c65a975167c535ab19698839bb96bc8666c1efd39
+- name: add/5
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000033'
+    IENS: 1,
+    FIELDS: ".02"
+    FLAGS: I
+  context: update_legal_names adds DFN 990031's legal name with its proof and document
+    number
+  raw_return: "9\0[Data]\r9000033^1^.02^990031^\r"
+  sha256: c894635101d0bf65b83f37fb2d8f47b8a8991f65a0840969df679fee3d48112c
+- name: add/6
+  rpc: AGG UPDATE LEGAL NAMES
+  inputs:
+  - '990031'
+  - ''
+  - '1'
+  - AGGLNMC=SYNTH,LEGAL
+  context: update_legal_names adds DFN 990031's legal name with its proof and document
+    number
+  raw_return: "1\0I00010RESULT^T01024ERROR^I00010RIEN\x1E1^^1\x1E"
+  sha256: bdc04102e35b4a90dc6bccdec351181a77945697f50bf00fb91bd4086ab8d88c
+- name: add/7
+  rpc: AGG UNLOCK PATIENT
+  inputs:
+  - '990031'
+  context: update_legal_names adds DFN 990031's legal name with its proof and document
+    number
+  raw_return: "2\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: b1aa4723fe6bd5895803e2faadf7d455ea2b5e633b041b4376b631aa5d48f05c
+- name: add_other/1
+  rpc: AGG LOCK PATIENT
+  inputs:
+  - '990032'
+  context: 'update_legal_names adds DFN 990032''s legal name on the same date: a row
+    of its own'
+  raw_return: "5\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: ac242d68b23892945ec6a81ca74d0cbe7e7dc84713ca6e8f6aea598cdefbeafb
+- name: add_other/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000030'
+    IENS: 25,
+    FIELDS: ".02"
+    FLAGS: I
+  context: 'update_legal_names adds DFN 990032''s legal name on the same date: a row
+    of its own'
+  raw_return: "6\0[Data]\r9000030^25^.02^NL^\r"
+  sha256: 522586052a19ca54cd2fc3b0b65fb41d70721c21c691fa311149da5089fbedaf
+- name: add_other/3
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9000033'
+    FIELDS: "@;.01;.02;.03"
+    FLAGS: IP
+    PART: '990032'
+    XREF: C
+  context: 'update_legal_names adds DFN 990032''s legal name on the same date: a row
+    of its own'
+  raw_return: "7\0[Data]\r"
+  sha256: '068bb8070d253d80d4417f6076932b27c49f0b79215d3407e1e963e5b00a47ef'
+- name: add_other/4
+  rpc: DDR FILER
+  inputs:
+  - ADD
+  - 1: 9000033^.01^+1,^3260615
+    2: 9000033^.02^+1,^990032
+    3: 9000033^.03^+1,^SYNTH,OTHER
+    4: 9000033^.04^+1,^25
+  - ''
+  - {}
+  context: 'update_legal_names adds DFN 990032''s legal name on the same date: a row
+    of its own'
+  raw_return: "8\0[Data]\r+1,^2\r"
+  sha256: 301ca27435278cd24e195a0ad5e8558a87e3d2fada60ddbc822943be49a2221b
+- name: add_other/5
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000033'
+    IENS: 2,
+    FIELDS: ".02"
+    FLAGS: I
+  context: 'update_legal_names adds DFN 990032''s legal name on the same date: a row
+    of its own'
+  raw_return: "9\0[Data]\r9000033^2^.02^990032^\r"
+  sha256: fb587aa435089462d72d8cef846395f72669661cda208d31bbdd2a91ced3734e
+- name: add_other/6
+  rpc: AGG UPDATE LEGAL NAMES
+  inputs:
+  - '990032'
+  - ''
+  - '2'
+  - AGGLNMC=SYNTH,OTHER
+  context: 'update_legal_names adds DFN 990032''s legal name on the same date: a row
+    of its own'
+  raw_return: "1\0I00010RESULT^T01024ERROR^I00010RIEN\x1E1^^2\x1E"
+  sha256: 27e9a5bdee164cf21f1908666a909013420e0acd9c27853866f5a11ede491ec1
+- name: add_other/7
+  rpc: AGG UNLOCK PATIENT
+  inputs:
+  - '990032'
+  context: 'update_legal_names adds DFN 990032''s legal name on the same date: a row
+    of its own'
+  raw_return: "2\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: b1aa4723fe6bd5895803e2faadf7d455ea2b5e633b041b4376b631aa5d48f05c
+- name: repeat/1
+  rpc: AGG LOCK PATIENT
+  inputs:
+  - '990031'
+  context: 'update_legal_names repeats DFN 990031''s add: refused, nothing filed'
+  raw_return: "5\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: ac242d68b23892945ec6a81ca74d0cbe7e7dc84713ca6e8f6aea598cdefbeafb
+- name: repeat/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000030'
+    IENS: 25,
+    FIELDS: ".02"
+    FLAGS: I
+  context: 'update_legal_names repeats DFN 990031''s add: refused, nothing filed'
+  raw_return: "6\0[Data]\r9000030^25^.02^NL^\r"
+  sha256: 522586052a19ca54cd2fc3b0b65fb41d70721c21c691fa311149da5089fbedaf
+- name: repeat/3
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9000033'
+    FIELDS: "@;.01;.02;.03"
+    FLAGS: IP
+    PART: '990031'
+    XREF: C
+  context: 'update_legal_names repeats DFN 990031''s add: refused, nothing filed'
+  raw_return: "7\0[Data]\r1^3260615^990031^SYNTH,LEGAL\r"
+  sha256: d39d65da1137979d957df09e2629ed67de56cd986076e0285a0668edfd2b02b8
+- name: repeat/4
+  rpc: AGG UNLOCK PATIENT
+  inputs:
+  - '990031'
+  context: 'update_legal_names repeats DFN 990031''s add: refused, nothing filed'
+  raw_return: "8\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: 18a3ba3355cdf465fa49a771291479d54f282782382fe3c0c6c5e4d81ba8db83
+- name: proof_wrong_type/1
+  rpc: AGG LOCK PATIENT
+  inputs:
+  - '990031'
+  context: update_legal_names adds with a proof whose TYPE has no N
+  raw_return: "5\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: ac242d68b23892945ec6a81ca74d0cbe7e7dc84713ca6e8f6aea598cdefbeafb
+- name: proof_wrong_type/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000030'
+    IENS: 29,
+    FIELDS: ".02"
+    FLAGS: I
+  context: update_legal_names adds with a proof whose TYPE has no N
+  raw_return: "6\0[Data]\r9000030^29^.02^L^\r"
+  sha256: 9c8a26b707cedaaeed3fca8b936f5096fae2e16dbb3b5b5017c996e4ab6ff7e7
+- name: proof_wrong_type/3
+  rpc: AGG UNLOCK PATIENT
+  inputs:
+  - '990031'
+  context: update_legal_names adds with a proof whose TYPE has no N
+  raw_return: "7\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: 9933fb013328d51055f6dabf992226cd3e5776edbcc9d480ac0668748358f55d
+- name: proof_not_on_file/1
+  rpc: AGG LOCK PATIENT
+  inputs:
+  - '990031'
+  context: 'update_legal_names adds with a proof no #9000030 entry has'
+  raw_return: "5\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: ac242d68b23892945ec6a81ca74d0cbe7e7dc84713ca6e8f6aea598cdefbeafb
+- name: proof_not_on_file/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000030'
+    IENS: 999999,
+    FIELDS: ".02"
+    FLAGS: I
+  context: 'update_legal_names adds with a proof no #9000030 entry has'
+  raw_return: "6\0[ERROR]\r"
+  sha256: 3d76cc942428dd0736dea3a5c5d24a9287da98b663a904e758603caa10ed4065
+- name: proof_not_on_file/3
+  rpc: AGG UNLOCK PATIENT
+  inputs:
+  - '990031'
+  context: 'update_legal_names adds with a proof no #9000030 entry has'
+  raw_return: "7\0I00010RESULT^T00080MESSAGE\x1E1^\x1E"
+  sha256: 9933fb013328d51055f6dabf992226cd3e5776edbcc9d480ac0668748358f55d
+- name: unknown_patient/1
+  rpc: AGG LOCK PATIENT
+  inputs:
+  - '999999999'
+  context: update_legal_names adds for DFN 999999999, which no patient has
+  raw_return: "5\0I00010RESULT^T00080MESSAGE\x1E-1^Invalid Patient selected\x1E"
+  sha256: 68991bd11547cb951d72c179e9d21e0ab8d9890ce875fe14302ce493ba1cd836
+- name: edit_proof/1
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000030'
+    IENS: 26,
+    FIELDS: ".02"
+    FLAGS: I
+  context: update_legal_names edits the proof of DFN 990031's new row
+  raw_return: "5\0[Data]\r9000030^26^.02^NL^\r"
+  sha256: 680addd649ba0bbdea64f7a83451d93b39a9c5cc5cc59250f2bad93f374d2d4f
+- name: edit_proof/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9000033'
+    IENS: 1,
+    FIELDS: ".02"
+    FLAGS: I
+  context: update_legal_names edits the proof of DFN 990031's new row
+  raw_return: "6\0[Data]\r9000033^1^.02^990031^\r"
+  sha256: 9ad13ea9581673e669fa94151131baee7415f5e2cf00d55b8c95100ea4d137e0
+- name: edit_proof/3
+  rpc: AGG UPDATE LEGAL NAMES
+  inputs:
+  - '990031'
+  - ''
+  - '1'
+  - AGGLNPRF=26
+  context: update_legal_names edits the proof of DFN 990031's new row
+  raw_return: "7\0I00010RESULT^T01024ERROR^I00010RIEN\x1E1^^1\x1E"
+  sha256: b06e04dafede28d623cd8c89e2b2c600ebe9b6156017b5f75d0da8b07cb8b91b
