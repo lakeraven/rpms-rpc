@@ -216,7 +216,15 @@ unless ctx[:visit]
 end
 notes = run.call("ProgressNote.list") { RpmsRpc::ProgressNote.list(ctx[:dfn]) }
 ctx[:note] = first_ien(notes, :ien, :note_ien, :id)
-orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
+ctx[:note_dfn] = ctx[:dfn] if ctx[:note]
+# The discovered demo patient has no signed note, so then the note reads take the first TIU DOCUMENT (#8925) on file and its
+# patient (.02): the PCE reads answer only for a note of the patient they are asked about.
+unless ctx[:note]
+  on_file = run.call("DdrFileman.lister(TIU DOCUMENT)") { RpmsRpc::DdrFileman.lister(file: "8925", fields: ".02", flags: "IP", max: "1") }
+  document = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
+  ctx[:note], ctx[:note_dfn] = document[:ien], document[:pieces].first if document
+end
+orders =run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
 # Order.summaries takes ORDER (#100) ids: the discovered patient's first order, or when it has none the first order on file.
 ctx[:any_order] = ctx[:order]
@@ -345,6 +353,12 @@ cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:
 cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit]) } if ctx[:visit]
 cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit], duz) } if ctx[:visit]
 cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note]) } if ctx[:note]
+# what VueCentric asks before it edits or signs a note, and the PCE reads that find the note's visit
+cases["ProgressNote.authorize"] = -> { RpmsRpc::ProgressNote.authorize(ctx[:note]) } if ctx[:note]
+cases["ESignature.which_action"] = -> { RpmsRpc::ESignature.which_action(ctx[:note], duz) } if ctx[:note]
+cases["ClinicalEvent.visit_for_note"] = -> { RpmsRpc::ClinicalEvent.visit_for_note(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
+cases["ClinicalEvent.visit_status"] = -> { RpmsRpc::ClinicalEvent.visit_status(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
+cases["ClinicalEvent.note_visit_string"] = -> { RpmsRpc::ClinicalEvent.note_visit_string(ctx[:note]) } if ctx[:note]
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
 cases["Order.summaries"] = -> { RpmsRpc::Order.summaries([ ctx[:any_order] ]) } if ctx[:any_order]
@@ -359,6 +373,7 @@ cases["Reminders.education_topics"] = -> { RpmsRpc::Reminders.education_topics(c
 cases["Reminders.web_references"] = -> { RpmsRpc::Reminders.web_references(ctx[:reminder]) } if ctx[:reminder]
 cases["NoteTemplate.items"] = -> { RpmsRpc::NoteTemplate.items(ctx[:template]) } if ctx[:template]
 cases["NoteTemplate.boilerplate"] = -> { RpmsRpc::NoteTemplate.boilerplate(ctx[:template]) } if ctx[:template]
+cases["NoteTemplate.access_level"] = -> { RpmsRpc::NoteTemplate.access_level(ctx[:template], duz) } if ctx[:template]
 cases["NoteTemplate.text"] = -> { RpmsRpc::NoteTemplate.text([ "|PATIENT NAME|" ], dfn: ctx[:dfn]) }
 # The Behavioral Health reads run under AMHGRPC, which IHS gives only to BH staff: a role without it (the provider, since
 # openrpms#1299) is refused them by design, so they run only as a role that holds it (README, Test roles).
