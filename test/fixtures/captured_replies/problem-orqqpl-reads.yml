@@ -3,15 +3,15 @@
 ---
 rpc: ORQQPL PROBLEM LEX SEARCH
 entry_point: LEXSRCH^ORQQPL1
-release_tag: bcer-9.0-20261119-f67498c-ydb
-image: ghcr.io/lakeraven/openrpms@sha256:8b68b6bc89065ecc17d60d1fdc508aceaf7ae4723cf42312fddb8a30248b8f3a
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, a published demo pair; DUZ 206)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-20T05:18:56Z'
+captured_at: '2026-11-30T02:54:48Z'
 note: 'Setup files one problem for synthetic DFN 990055 (Problem.add: ICD F32.9, location
   7819), removes it (ORQQPL DELETE, reason ''Entered in error'') and puts it back
-  (ORQQPL REPLACE). Problem 1 is seed patient DFN 2''s, with no history or notes.'
+  (ORQQPL REPLACE). Problem 4 is DEMO,PATIENT ONE''s (DFN 4), with no history or notes.'
 captures:
 - name: lex_search/1
   rpc: ORQQPL PROBLEM LEX SEARCH
@@ -105,31 +105,109 @@ captures:
   raw_return: "5\0"
   sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
 - name: audit_history/1
-  rpc: ORQQPL AUDIT HIST
+  rpc: ORQQPL LIST
   inputs:
-  - '149'
+  - '990055'
+  - ''
   context: 'audit_history of the problem setup filed: removed, then placed back'
-  raw_return: "5\02\r11/20/26^PROBLEM removed by PROFILE,MD\r11/20/26^PROBLEM placed
-    back on list by PROFILE,MD\r"
-  sha256: 14be42d839479d4323553a48097e9c6dfc16eb03f28dfec89c6b896492c617e0
-- name: audit_history_none/1
+  raw_return: "5\0145^*GENERAL ADULT MEDICAL EXAMINATION^A^Invalid Code (not found
+    in the ICD-9-CM system)^3260601^3261129.231922^^^#^^^ORQQPL DETAIL^#\r151^*SYNTH
+    CAPTURE HISTORY^A^Invalid Code (not found in the ICD-9-CM system)^3261101^3261130^^^#^^^ORQQPL
+    DETAIL^#\r152^*SYNTH CAPTURE HISTORY^A^Invalid Code (not found in the ICD-9-CM
+    system)^3261101^3261130^^^#^^^ORQQPL DETAIL^#\r153^*SYNTH CAPTURE HISTORY^A^Invalid
+    Code (not found in the ICD-9-CM system)^3261101^3261130^^^#^^^ORQQPL DETAIL^#\r"
+  sha256: dfa9ea4fc5e3878a83b838928f1b3fd35ad28763b267c3abd44411ce853352fc
+- name: audit_history/2
   rpc: ORQQPL AUDIT HIST
   inputs:
-  - '1'
-  context: 'audit_history of problem 1: NONE'
-  raw_return: "5\0NONE\r"
-  sha256: 6fbbadb534c41f12ad9f579660d641b01f6e60ea980768b1a17abb1ffc0dfabd
+  - '153'
+  context: 'audit_history of the problem setup filed: removed, then placed back'
+  raw_return: "6\02\r11/30/26^PROBLEM removed by PROFILE,MD\r11/30/26^PROBLEM placed
+    back on list by PROFILE,MD\r"
+  sha256: 7150463e46c6e6e6aff4823f3f01468b4c0118b24a4fb4ff515bd7dc8256add2
+- name: audit_history_none/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '4'
+  - ''
+  context: 'audit_history of problem 4 for its patient, DFN 4: NONE'
+  raw_return: "5\04^Type 2 diabetes mellitus ^A^Invalid Code (not found in the ICD-9-CM
+    system)^^3260902.213244^^^#^^^ORQQPL DETAIL^#\r3^Acute bronchitis ^E^Invalid Code
+    (not found in the ICD-9-CM system)^^3260902.213131^^^#^*^^ORQQPL DETAIL^#\r5^Acute
+    urinary tract infection ^E^Invalid Code (not found in the ICD-9-CM system)^^3260902.214632^^^#^*^^ORQQPL
+    DETAIL^#\r6^Coronary atherosclerosis ^E^Invalid Code (not found in the ICD-9-CM
+    system)^^3260903.173526^^^#^*^^ORQQPL DETAIL^#\r"
+  sha256: 1c9f7abdeafc14d5ac44b76e15b66129a7417c33e8937bdb0bf80e9318954806
+- name: audit_history_none/2
+  rpc: ORQQPL AUDIT HIST
+  inputs:
+  - '4'
+  context: 'audit_history of problem 4 for its patient, DFN 4: NONE'
+  raw_return: "6\0NONE\r"
+  sha256: 9a070f2e861214b432747e260e04b0f71f40a11a32fec75de5aa2a6671291bbc
+- name: audit_history_another_patients/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '4'
+  - ''
+  context: audit_history of the problem setup filed, for DFN 4
+  raw_return: "5\04^Type 2 diabetes mellitus ^A^Invalid Code (not found in the ICD-9-CM
+    system)^^3260902.213244^^^#^^^ORQQPL DETAIL^#\r3^Acute bronchitis ^E^Invalid Code
+    (not found in the ICD-9-CM system)^^3260902.213131^^^#^*^^ORQQPL DETAIL^#\r5^Acute
+    urinary tract infection ^E^Invalid Code (not found in the ICD-9-CM system)^^3260902.214632^^^#^*^^ORQQPL
+    DETAIL^#\r6^Coronary atherosclerosis ^E^Invalid Code (not found in the ICD-9-CM
+    system)^^3260903.173526^^^#^*^^ORQQPL DETAIL^#\r"
+  sha256: 1c9f7abdeafc14d5ac44b76e15b66129a7417c33e8937bdb0bf80e9318954806
 - name: comments/1
-  rpc: ORQQPL PROB COMMENTS
+  rpc: ORQQPL LIST
   inputs:
-  - '149'
+  - '990055'
+  - ''
   context: 'comments of the problem setup filed: the removal reason'
-  raw_return: "5\0Entered in error\r"
-  sha256: a0baee6b878c3af259592ea56f81013f4de05a53785eff7eb658375ca9f58d7d
-- name: comments_none/1
+  raw_return: "5\0145^*GENERAL ADULT MEDICAL EXAMINATION^A^Invalid Code (not found
+    in the ICD-9-CM system)^3260601^3261129.231922^^^#^^^ORQQPL DETAIL^#\r151^*SYNTH
+    CAPTURE HISTORY^A^Invalid Code (not found in the ICD-9-CM system)^3261101^3261130^^^#^^^ORQQPL
+    DETAIL^#\r152^*SYNTH CAPTURE HISTORY^A^Invalid Code (not found in the ICD-9-CM
+    system)^3261101^3261130^^^#^^^ORQQPL DETAIL^#\r153^*SYNTH CAPTURE HISTORY^A^Invalid
+    Code (not found in the ICD-9-CM system)^3261101^3261130^^^#^^^ORQQPL DETAIL^#\r"
+  sha256: dfa9ea4fc5e3878a83b838928f1b3fd35ad28763b267c3abd44411ce853352fc
+- name: comments/2
   rpc: ORQQPL PROB COMMENTS
   inputs:
-  - '1'
-  context: 'comments of problem 1: no notes'
-  raw_return: "5\0"
-  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+  - '153'
+  context: 'comments of the problem setup filed: the removal reason'
+  raw_return: "6\0Entered in error\r"
+  sha256: 8a18755e8fb9497dbbb26f6b08d4af87a3c5e1cd5e07a79bfe4eb5288e20c4b9
+- name: comments_none/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '4'
+  - ''
+  context: 'comments of problem 4 for its patient, DFN 4: no notes'
+  raw_return: "5\04^Type 2 diabetes mellitus ^A^Invalid Code (not found in the ICD-9-CM
+    system)^^3260902.213244^^^#^^^ORQQPL DETAIL^#\r3^Acute bronchitis ^E^Invalid Code
+    (not found in the ICD-9-CM system)^^3260902.213131^^^#^*^^ORQQPL DETAIL^#\r5^Acute
+    urinary tract infection ^E^Invalid Code (not found in the ICD-9-CM system)^^3260902.214632^^^#^*^^ORQQPL
+    DETAIL^#\r6^Coronary atherosclerosis ^E^Invalid Code (not found in the ICD-9-CM
+    system)^^3260903.173526^^^#^*^^ORQQPL DETAIL^#\r"
+  sha256: 1c9f7abdeafc14d5ac44b76e15b66129a7417c33e8937bdb0bf80e9318954806
+- name: comments_none/2
+  rpc: ORQQPL PROB COMMENTS
+  inputs:
+  - '4'
+  context: 'comments of problem 4 for its patient, DFN 4: no notes'
+  raw_return: "6\0"
+  sha256: aa4fb8a61cab7db73f42671f2bb987a7291a436929b3d5f17ffe05f96be13371
+- name: comments_another_patients/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '4'
+  - ''
+  context: comments of the problem setup filed, for DFN 4
+  raw_return: "5\04^Type 2 diabetes mellitus ^A^Invalid Code (not found in the ICD-9-CM
+    system)^^3260902.213244^^^#^^^ORQQPL DETAIL^#\r3^Acute bronchitis ^E^Invalid Code
+    (not found in the ICD-9-CM system)^^3260902.213131^^^#^*^^ORQQPL DETAIL^#\r5^Acute
+    urinary tract infection ^E^Invalid Code (not found in the ICD-9-CM system)^^3260902.214632^^^#^*^^ORQQPL
+    DETAIL^#\r6^Coronary atherosclerosis ^E^Invalid Code (not found in the ICD-9-CM
+    system)^^3260903.173526^^^#^*^^ORQQPL DETAIL^#\r"
+  sha256: 1c9f7abdeafc14d5ac44b76e15b66129a7417c33e8937bdb0bf80e9318954806

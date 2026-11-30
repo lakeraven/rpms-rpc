@@ -29,7 +29,7 @@ class ConsultReminderReadsLiveTest < LiveSpec::Test
       assert_empty RpmsRpc::Consult.for_patient(DFN), "#123 is empty, so ORQQCN LIST answers no consult"
       assert_empty RpmsRpc::Consult.for_patient(DFN, start_date: "3000101", end_date: "3991231")
       assert_nil RpmsRpc::Consult.find(DFN, 1), "#123 is empty, so no consult is on the patient's list"
-      assert_equal({ resubmittable: false, reason: "Invalid Consult Number" }, RpmsRpc::Consult.resubmittable(1))
+      assert_nil RpmsRpc::Consult.resubmittable(DFN, 1), "#123 is empty, so no consult is on the patient's list"
       return
     end
 
@@ -39,15 +39,16 @@ class ConsultReminderReadsLiveTest < LiveSpec::Test
       assert_includes RpmsRpc::Consult.for_patient(dfn).map { |c| c[:ien] }, ien, "#123 #{ien} is listed for its patient"
       found = RpmsRpc::Consult.find(dfn, ien)
       assert_equal dfn, found[:patient_dfn], "Consult.find reads #123 #{ien} .02"
-      assert_includes [ true, false ], RpmsRpc::Consult.resubmittable(ien)[:resubmittable]
+      assert_includes [ true, false ], RpmsRpc::Consult.resubmittable(dfn, ien)[:resubmittable]
     end
   end
 
-  # ORQQCN GET CONSULT reads a request by its IEN alone, so Consult.find
-  # lists the patient's requests first and reads only one on that list
-  # (rpms-rpc#919). The demo build files a request for DEMO,PATIENT TWO; each
-  # of its requests, asked for another patient, answers nil.
-  def test_find_does_not_answer_another_patients_consult
+  # ORQQCN GET CONSULT and ORQQCN CANEDIT take a request's IEN alone, so
+  # Consult.find and Consult.resubmittable list the patient's requests first
+  # and read only one on that list (rpms-rpc#919). The demo build files a
+  # request for DEMO,PATIENT TWO; each of its requests, asked for another
+  # patient, answers nil.
+  def test_find_and_resubmittable_do_not_answer_another_patients_consult
     own = RpmsRpc::Consult.for_patient(DFN).map { |c| c[:ien] }
     refute_empty own, "DFN #{DFN} lists no consult: the demo build files one for it"
     other = RpmsRpc::Consult.for_patient(OTHER_DFN).map { |c| c[:ien] }
@@ -55,6 +56,10 @@ class ConsultReminderReadsLiveTest < LiveSpec::Test
     (own - other).each do |ien|
       assert_equal DFN, RpmsRpc::Consult.find(DFN, ien)[:patient_dfn], "Consult.find(#{DFN}, #{ien}) is the patient's own"
       assert_nil RpmsRpc::Consult.find(OTHER_DFN, ien), "Consult.find(#{OTHER_DFN}, #{ien}) answered DFN #{DFN}'s consult"
+      assert_includes [ true, false ], RpmsRpc::Consult.resubmittable(DFN, ien)[:resubmittable],
+                      "Consult.resubmittable(#{DFN}, #{ien}) is the patient's own"
+      assert_nil RpmsRpc::Consult.resubmittable(OTHER_DFN, ien),
+                 "Consult.resubmittable(#{OTHER_DFN}, #{ien}) answered for DFN #{DFN}'s consult"
     end
   end
 

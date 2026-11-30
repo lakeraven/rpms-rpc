@@ -17,8 +17,11 @@ require "rpms_rpc/api/patient"
 # one read that files nothing.
 #
 # What a role holds is its row in RpmsRpc::TestRoles (contexts and
-# XUPROGMODE), the build's seed (SEEDPERS) as observed on
-# bcer-9.0-20261124-60d39b6-ydb, and the provider's LKR FIELD AUDIT as openrpms main
+# XUPROGMODE), the build's seed (SEEDPERS): most rows as observed on
+# bcer-9.0-20261124-60d39b6-ydb, and the bh_provider and care_manager rows
+# as openrpms main seeds them (OR CPRS GUI CHART for bh_provider,
+# openrpms#1343; the care_manager account, openrpms#1401), which no published
+# release carries yet, and the provider's LKR FIELD AUDIT as openrpms main
 # seeds it (openrpms#1264). The operator holds XUPROGMODE, so the broker
 # lets it run any RPC (CANRUN^CIANBACT, CIANBACT.m:141). When a release
 # changes a role's menus this spec fails, and the row moves with the build.

@@ -39,7 +39,9 @@ module RpcCoverage
     "no_context" => "no option's RPC multiple lists it, so no client can bind a context that allows it",
     "context_out_of_order" => "every context that lists it is OUT OF ORDER as shipped; a site can put one back in service",
     "gui_plumbing" => "drives a thick-client GUI (layout, window state); no headless use (ADR-0004 tiers)",
-    "write_needs_fixture" => "a write or side effect that needs a disposable fixture before it can run live"
+    "write_needs_fixture" => "a write or side effect that needs a disposable fixture before it can run live",
+    "legacy_tier" => "its contract presumes a legacy client (the VueCentric shell, the CPRS order-dialog machine, the TIU note editor); " \
+                     "ADR 0004's legacy tier, data/rpc_tiers/legacy.txt"
   }.freeze
   # A release's rpcs.json (openrpms#713, #732) gives each registered RPC one REACH class. The uncallable classes map to an exclusion reason; the callable ones
   # (BuildSurface::CALLABLE: client-callable, broker-exempt) stay in the denominator. A class in
@@ -157,9 +159,25 @@ module RpcCoverage
                     not_in_registry: unreachable.keys.reject { |n| known[n] }.sort)
   end
 
-  # The reasons a person decides and data/rpc_coverage/exclusions.yml records (gui_plumbing,
-  # write_needs_fixture). The reach-derived ones are computed per release, never committed.
+  # The reasons a person decides: gui_plumbing and write_needs_fixture, which data/rpc_coverage/exclusions.yml
+  # records, and legacy_tier, which data/rpc_tiers/legacy.txt records (ADR 0004). The reach-derived ones are
+  # computed per release, never committed.
   REVIEWED_REASONS = (EXCLUSION_REASONS.keys - REACH_REASONS.values).freeze
+  LEGACY_TIER = "data/rpc_tiers/legacy.txt"
+
+  # ADR 0004's legacy tier as reviewed exclusions: name => "legacy_tier" for each RPC data/rpc_tiers/legacy.txt
+  # lists that the gem does not send (sent: declared_names). The tier file is the one place that judgement
+  # lives, so exclusions.yml never repeats it. A legacy RPC a wrapper already sends (TIU TEMPLATE GETBOIL,
+  # GETITEMS, GETTEXT; test/rpms_rpc/rpc_tiers_test.rb) stays out, so it is proven like any other.
+  def legacy_tier_exclusions(root, sent: declared_names(root))
+    names = File.readlines(File.join(root, LEGACY_TIER)).map { |l| l.split("\t").first.to_s.strip }
+    names.reject { |n| n.empty? || n.start_with?("#") || sent.key?(n) }.uniq.sort.to_h { |n| [ n, "legacy_tier" ] }
+  end
+
+  # Every reviewed exclusion: exclusions.yml's, and the legacy tier's for the RPCs exclusions.yml does not name.
+  def reviewed_exclusions(root, sent: declared_names(root))
+    legacy_tier_exclusions(root, sent: sent).merge(load_exclusions(File.join(root, "data/rpc_coverage/exclusions.yml"))).sort.to_h
+  end
 
   # Every exclusion for a release: the REVIEWED ones (exclusions.yml) plus the reach-derived ones its
   # SURFACE computes, for the names REGISTRY registers. A Regenerated (exclusions, not_in_registry).
@@ -171,6 +189,7 @@ module RpcCoverage
   # fact written down, and would go stale on the next release.
   def reviewed_problems(reviewed)
     reviewed.filter_map do |name, reason|
+      next "exclusion #{name.inspect} has reason legacy_tier: the legacy tier is #{LEGACY_TIER}, not exclusions.yml" if reason == "legacy_tier"
       next if REVIEWED_REASONS.include?(reason)
 
       "exclusion #{name.inspect} has reason #{reason.inspect}: exclusions.yml holds only reviewed reasons " \

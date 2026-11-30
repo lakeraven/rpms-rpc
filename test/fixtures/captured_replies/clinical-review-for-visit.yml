@@ -1,0 +1,36 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb clinical-review-for-visit.rb.
+---
+rpc: BGOVUPD GET
+entry_point: GET^BGOVUPD
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T03:41:44Z'
+note: Synthetic demo data; every flow is a read. Setup opens one ambulatory visit
+  for DFN 99902 (Encounter.create) and files ALLERGY LIST REVIEWED on it (ClinicalReview.record).
+captures:
+- name: for_visit/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '122'
+  context: ClinicalReview.for_visit(99902, <the visit setup opened>)
+  raw_return: "5\0^3251130.11^A^99902^^0"
+  sha256: a8c10b8b5f4da58219e03cb20e9163c0444bd85a0bae9bee7681a700fe12800b
+- name: for_visit/2
+  rpc: BGOVUPD GET
+  inputs:
+  - 99902^122
+  context: ClinicalReview.for_visit(99902, <the visit setup opened>)
+  raw_return: "6\07^4~ALLERGY LIST REVIEWED^A^NOV 30, 2025@11:00^NOV 30, 2026@03:41:44^PROFILE,MD^NOV
+    30, 2026@03:41:44^PROFILE,MD\r"
+  sha256: 45e75c71e2f54a0392128c2e1967fd7560e6b2f6fd19af90dabe616d8039111c
+- name: for_visit_another_patients/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '122'
+  context: ClinicalReview.for_visit(4, <DFN 99902's visit>)
+  raw_return: "5\0^3251130.11^A^99902^^0"
+  sha256: a8c10b8b5f4da58219e03cb20e9163c0444bd85a0bae9bee7681a700fe12800b

@@ -29,6 +29,18 @@ class BehavioralHealthTest < Minitest::Test
   end
 
   def replay(flow) = @client = AmhgReplay.flow(SLUG, flow)
+
+  # Each read of one record lists the patient's records first (rpms-rpc#919).
+  # The read's own flow carries the read's reply; the patient's list is the
+  # reply the same container sent for that patient's list flow (visits_pov:
+  # DFN 990035's visit 3; visits: DFN 990034's visit 4; treatment_plans and
+  # suicide_forms: DFN 990035's, which list none).
+  def replay_bound(flow, list_flow)
+    script = CapturedReplies.flow_script(SLUG, list_flow).merge(CapturedReplies.flow_script(SLUG, flow)) { |_, a, b| a + b }
+    @client = AmhgReplay.use(AmhgReplay::Client.new(script))
+  end
+
+  def visits_sent(dfn) = [ "AMHG GET VISITS", [ "2000101|5001231|#{dfn}" ] ]
   def sent = @client.calls.reject { |c| c[:rpc] == :create_context }.map { |c| [ c[:rpc], c[:params] ] }
 
   # -- AMHG GET VISITS -------------------------------------------------------
@@ -105,9 +117,9 @@ class BehavioralHealthTest < Minitest::Test
   # and ApptWi are external-only (AMHGDVF.m:27, :45); AMHGDVF.m:40 blanks the
   # arrival time unconditionally.
   def test_visit_information_splits_ien_name_pairs_and_keeps_external_only_columns
-    replay("visit_information")
+    replay_bound("visit_information", "visits_pov")
 
-    info = BH.visit_information(3)
+    info = BH.visit_information(990_035, 3)
 
     assert_equal({ ien: "200", name: "PROVIDER,TEST" }, info[:primary_provider])
     assert_equal({ ien: "63", name: "ALCOHOL AND SUBSTANCE" }, info[:clinic])
@@ -116,29 +128,16 @@ class BehavioralHealthTest < Minitest::Test
     assert_equal({ ien: "7421", name: "11-MILE CORN" }, info[:community_of_service])
     assert_equal [ "MENTAL HEALTH", "WALK-IN" ], info.values_at(:program, :appointment_with)
     assert_nil info[:arrival_time]
-    assert_equal [ [ "AMHG GET VISIT INFORMATION", [ "3" ] ] ], sent
+    assert_equal [ visits_sent(990_035), [ "AMHG GET VISIT INFORMATION", [ "3" ] ] ], sent
   end
 
-  # The build's row for a visit not on file: the IEN, the signed-on user as
-  # provider and the empty date "1700,,,12,0" (#882).
-  def test_visit_information_is_nil_for_a_visit_not_on_file
-    replay("visit_information_none")
+  # A visit not on the patient's list, one not on file included, answers nil
+  # with only the list sent (rpms-rpc#919).
+  def test_visit_information_is_nil_for_a_visit_not_on_the_patients_list
+    replay_bound("visit_information_none", "visits_pov")
 
-    assert_nil BH.visit_information(999_999)
-    assert_equal [ [ "AMHG GET VISIT INFORMATION", [ "999999" ] ] ], sent
-  end
-
-  # For an IEN not on file the detail reads echo it in a row of blanks (#882).
-  def test_treatment_plan_is_nil_when_the_row_echoes_only_the_ien
-    replay("treatment_plan")
-
-    assert_nil BH.treatment_plan(1)
-  end
-
-  def test_substances_for_a_form_not_on_file_are_empty
-    replay("suicide_form_substances")
-
-    assert_empty BH.suicide_form_substances(1)
+    assert_nil BH.visit_information(990_035, 999_999)
+    assert_equal [ visits_sent(990_035) ], sent
   end
 
   # -- visit detail tabs -----------------------------------------------------
@@ -146,9 +145,9 @@ class BehavioralHealthTest < Minitest::Test
   # ACT^AMHGDVF (AMHGDVF.m:291): the build's visits carry no activity type or
   # site (openrpms#1272); a blank interpreter flag reads false.
   def test_visit_activity_reports_a_blank_interpreter_flag_as_false
-    replay("visit_activity")
+    replay_bound("visit_activity", "visits_pov")
 
-    act = BH.visit_activity(3)
+    act = BH.visit_activity(990_035, 3)
 
     assert_equal "3", act[:ien]
     assert_nil act[:activity_type]
@@ -158,59 +157,64 @@ class BehavioralHealthTest < Minitest::Test
   # AMHGDVF.m:67 — the column called BMXIEN is field .01's INTERNAL value, a
   # pointer to the code file, not the subfile IEN.
   def test_axis_ii_and_iv_first_column_is_a_code_pointer_not_a_record_ien
-    replay("visit_axis_ii")
-    povs = BH.visit_axis_ii(3)
+    replay_bound("visit_axis_ii", "visits_pov")
+    povs = BH.visit_axis_ii(990_035, 3)
     assert_equal 1, povs.length
     pov = povs.first
     assert_equal({ code_pointer: "2", code: "2", narrative: "SYNTH POV NARR C" }, pov)
     refute pov.key?(:ien), "the subfile IEN is never emitted (AMHGDVF.m:64)"
 
-    replay("visit_axis_iv")
-    assert_equal({ code_pointer: "3", code: "3", narrative: "EDUCATIONAL PROBLEMS" }, BH.visit_axis_iv(3).first)
+    replay_bound("visit_axis_iv", "visits_pov")
+    assert_equal({ code_pointer: "3", code: "3", narrative: "EDUCATIONAL PROBLEMS" }, BH.visit_axis_iv(990_035, 3).first)
   end
 
   def test_axis_iii_returns_raw_lines
-    replay("visit_axis_iii")
+    replay_bound("visit_axis_iii", "visits_pov")
 
-    assert_equal [ "SYNTH AXIS III LINE" ], BH.visit_axis_iii(3)
+    assert_equal [ "SYNTH AXIS III LINE" ], BH.visit_axis_iii(990_035, 3)
   end
 
   # AXIS5 always emits exactly one row — there is no loop (AMHGDVF.m:123).
   def test_axis_v_returns_one_row_with_its_gaf_column
-    replay("visit_axis_v")
+    replay_bound("visit_axis_v", "visits_pov")
 
-    assert_equal({ axis_v: "70", gaf: nil }, BH.visit_axis_v(3))
+    assert_equal({ axis_v: "70", gaf: nil }, BH.visit_axis_v(990_035, 3))
   end
 
   def test_chief_complaint_is_the_text_and_nil_when_the_single_row_is_blank
-    replay("visit_chief_complaint")
-    assert_equal "SYNTH CC", BH.visit_chief_complaint(4)
+    replay_bound("visit_chief_complaint", "visits")
+    assert_equal "SYNTH CC", BH.visit_chief_complaint(990_034, 4)
 
-    replay("visit_chief_complaint_none")
-    assert_nil BH.visit_chief_complaint(3)
+    replay_bound("visit_chief_complaint_none", "visits_pov")
+    assert_nil BH.visit_chief_complaint(990_035, 3)
+    assert_equal [ visits_sent(990_035), [ "AMHG GET VISIT CC", [ "3" ] ] ], sent
   end
 
   def test_soap_and_comment_return_raw_lines
-    replay("visit_soap")
-    assert_equal [ "SYNTH note after blank comment." ], BH.visit_soap(4)
+    replay_bound("visit_soap", "visits")
+    assert_equal [ "SYNTH note after blank comment." ], BH.visit_soap(990_034, 4)
 
-    replay("visit_comment_appointment")
-    assert_equal [ "SYNTH comment line A\n", "SYNTH comment line B" ], BH.visit_comment_appointment(4)
-  end
-
-  # AMHGDINT.m:114 walks ^AMHRINTK(ien,41) — the parameter is an INTAKE IEN
-  # despite the RPC being named GET VISIT ASSESSMENT.
-  def test_assessment_is_keyed_by_intake_ien
-    replay("visit_assessment")
-
-    assert_equal [], BH.visit_assessment(intake_ien: 1)
-    assert_equal [ [ "AMHG GET VISIT ASSESSMENT", [ "1" ] ] ], sent
+    replay_bound("visit_comment_appointment", "visits")
+    assert_equal [ "SYNTH comment line A\n", "SYNTH comment line B" ], BH.visit_comment_appointment(990_034, 4)
   end
 
   def test_screening_is_empty_when_no_screening_has_a_result
-    replay("visit_screenings")
+    replay_bound("visit_screenings", "visits_pov")
 
-    assert_empty BH.visit_screenings(3)
+    assert_empty BH.visit_screenings(990_035, 3)
+  end
+
+  # A plan or form not on the patient's list answers nil with only the list
+  # sent: DFN 990035 lists none, so record 1 is not hers (rpms-rpc#919).
+  { treatment_plan: "treatment_plans", treatment_plan_reviews: "treatment_plans",
+    treatment_plan_participants: "treatment_plans", treatment_plan_narrative: "treatment_plans",
+    suicide_form: "suicide_forms", suicide_form_methods: "suicide_forms", suicide_form_substances: "suicide_forms",
+    suicide_form_contributing_factors: "suicide_forms" }.each do |method, list|
+    define_method("test_#{method}_of_a_record_not_on_the_patients_list_is_nil") do
+      replay_bound(method.to_s, list)
+      assert_nil BH.public_send(method, 990_035, 1)
+      assert_equal [ [ "AMHG GET #{list.tr('_', ' ').upcase}", [ "2000101|5001231|990035" ] ] ], sent
+    end
   end
 
   # -- lists the build has no rows for (openrpms#1272) -----------------------
@@ -220,15 +224,6 @@ class BehavioralHealthTest < Minitest::Test
     define_method("test_#{flow}_header_only_is_empty") do
       replay(flow.to_s)
       assert_empty BH.public_send(method, *args, **RANGE)
-    end
-  end
-
-  { treatment_plan_reviews: 1, treatment_plan_participants: 1, treatment_plan_narrative: 1,
-    suicide_form_methods: 1, suicide_form_contributing_factors: 1 }.each do |method, ien|
-    define_method("test_#{method}_header_only_is_empty") do
-      replay(method.to_s)
-      assert_empty BH.public_send(method, ien)
-      assert_equal [ [ ien.to_s ] ], sent.map(&:last)
     end
   end
 
@@ -248,7 +243,7 @@ class BehavioralHealthTest < Minitest::Test
   AMHG_CALLS = {
     BH => {
       visits: [ 100, { from: "3250101", to: "3251231" } ],
-      visit_information: [ 8801 ],
+      visit_information: [ 100, 8801 ],
       save_visit: [ {
         provider: "412", encounter_date: "3251031", patient: "100",
         program: "MENTAL HEALTH", clinic: "17", type_of_contact: "3",
@@ -269,42 +264,42 @@ class BehavioralHealthTest < Minitest::Test
         record_ien: "8801", patient: "100", mode: :edit,
         health_factors: [ { name: "SYN FACTOR A", level: "MINIMAL", quantity: "1", comment: "SYN CTX" } ]
       } ],
-      visit_activity: [ 8801 ],
-      visit_axis_ii: [ 8801 ],
-      visit_axis_iv: [ 8801 ],
-      visit_axis_iii: [ 8801 ],
-      visit_axis_v: [ 8801 ],
-      visit_chief_complaint: [ 8801 ],
-      visit_soap: [ 8801 ],
-      visit_comment_appointment: [ 8801 ],
-      visit_assessment: [ { intake_ien: 12 } ],
-      visit_screenings: [ 8801 ],
+      visit_activity: [ 100, 8801 ],
+      visit_axis_ii: [ 100, 8801 ],
+      visit_axis_iv: [ 100, 8801 ],
+      visit_axis_iii: [ 100, 8801 ],
+      visit_axis_v: [ 100, 8801 ],
+      visit_chief_complaint: [ 100, 8801 ],
+      visit_soap: [ 100, 8801 ],
+      visit_comment_appointment: [ 100, 8801 ],
+      visit_assessment: [ 100, { intake_ien: 12 } ],
+      visit_screenings: [ 100, 8801 ],
       treatment_plans: [ 100, { from: "3250101", to: "3251231" } ],
-      treatment_plan: [ 55 ],
-      treatment_plan_reviews: [ 55 ],
-      treatment_plan_participants: [ 55 ],
-      treatment_plan_narrative: [ 55 ],
+      treatment_plan: [ 100, 55 ],
+      treatment_plan_reviews: [ 100, 55 ],
+      treatment_plan_participants: [ 100, 55 ],
+      treatment_plan_narrative: [ 100, 55 ],
       suicide_forms: [ 100, { from: "3250101", to: "3251231" } ],
-      suicide_form: [ 31 ],
-      suicide_form_methods: [ 31 ],
-      suicide_form_substances: [ 31 ],
-      suicide_form_contributing_factors: [ 31 ]
+      suicide_form: [ 100, 31 ],
+      suicide_form_methods: [ 100, 31 ],
+      suicide_form_substances: [ 100, 31 ],
+      suicide_form_contributing_factors: [ 100, 31 ]
     },
     BH::CaseManagement => {
       case_dates: [ 100, { from: "3250101", to: "3251231" } ],
-      case_management: [ 9 ],
+      case_management: [ 100, 9 ],
       community_activities: [ 412, { from: "3250101", to: "3251231" } ],
       community_activity: [ 9 ]
     },
     BH::Groups => {
       groups: [ 412, { from: "3250101", to: "3251231" } ],
-      group_information: [ 5 ],
-      group_patients: [ 5 ],
-      group_cpt: [ 5 ],
-      group_edu: [ 5 ],
-      group_pov: [ 5 ],
-      group_soap: [ 5 ],
-      group_secondary_providers: [ 5 ]
+      group_information: [ 100, 5 ],
+      group_patients: [ 100, 5 ],
+      group_cpt: [ 100, 5 ],
+      group_edu: [ 100, 5 ],
+      group_pov: [ 100, 5 ],
+      group_soap: [ 100, 5 ],
+      group_secondary_providers: [ 100, 5 ]
     },
     BH::Intake => {
       intakes: [ 100, { from: "3250101", to: "3251231" } ],
@@ -331,20 +326,25 @@ class BehavioralHealthTest < Minitest::Test
       visit_list: [ "990017", { from: "3000101", to: "3271231" } ],
       visits_all_patients: [ { from: "3000101", to: "3271231" } ],
       suicide_forms_all_patients: [ { from: "3000101", to: "3271231" } ],
-      pcc_visit_choices: [ "1" ],
-      mhss_record_display: [ "1" ],
-      pcc_visit_display: [ "120" ],
-      mhss_record_summary: [ "1" ],
+      pcc_visit_choices: [ "990017", "1" ],
+      mhss_record_display: [ "990017", "1" ],
+      pcc_visit_display: [ "990017", "120" ],
+      mhss_record_summary: [ "990017", "1" ],
       screening_history: [ "990017", { from: "3000101", to: "3271231" } ],
       wellness_activities: [ "990017", { from: "3000101", to: "3271231" } ],
-      signature_status: [ "2" ],
-      pcc_visit?: [ "1" ],
-      suicide_form_other_information: [ "1" ],
+      signature_status: [ "990017", "2" ],
+      pcc_visit?: [ "990017", "1" ],
+      suicide_form_other_information: [ "990017", "1" ],
       pcc_problems: [ "990017" ],
       demographics: [ "990017", { facility: "7819" } ],
       next_pcc_problem_number: [ "990017", { facility: "7819" } ],
       tiu_field: [ 3101 ],
-      tiu_document: [ "2", { tiu_field: 1108 } ]
+      tiu_document: [ "990017", "2", { tiu_field: 1108 } ],
+      encounter_form: [ "990017", "1" ],
+      suicide_form_display: [ "990017", "1" ],
+      pcc_problem_display: [ "990017", "47" ],
+      health_summary: [ "990017", { type: "ADULT REGULAR" } ],
+      face_sheet: [ "990017" ]
     }
   }.freeze
 
@@ -354,6 +354,10 @@ class BehavioralHealthTest < Minitest::Test
   ENCOUNTERS_SLUG = "amhg-encounters"
   ENCOUNTERS_FLOWS = Hash.new { |_, method| method.to_s.delete_suffix("?").delete_prefix("mhss_") }
                          .merge(signature_status: "signature_signed", measurement_validation: "measurement_valid").freeze
+  # The print displays replay bh-print-displays.yml (test/rpms_rpc/api/bh_print_displays_test.rb).
+  PRINT_SLUG = "bh-print-displays"
+  PRINT_DISPLAYS = %i[health_summary face_sheet].freeze
+
   def encounters_call?(mod, method)
     mod == BH::Encounters || (mod == BH::Reference && !%i[clinics patients site_parameters admin_records].include?(method))
   end
@@ -371,21 +375,29 @@ class BehavioralHealthTest < Minitest::Test
   # The flow of amhg-reads.yml each read replays, and the arguments that flow used.
   READ_FLOWS = Hash.new { |_, method| method.to_s }.merge(visits: "visits_pov").freeze
   READ_ARGS = {
-    visits: [ 990_035, RANGE ], visit_information: [ 3 ], visit_assessment: [ { intake_ien: 1 } ], visit_activity: [ 3 ], visit_axis_ii: [ 3 ],
-    visit_axis_iv: [ 3 ], visit_axis_iii: [ 3 ], visit_axis_v: [ 3 ], visit_chief_complaint: [ 4 ],
-    visit_soap: [ 4 ], visit_comment_appointment: [ 4 ], visit_screenings: [ 3 ],
+    visits: [ 990_035, RANGE ],
     treatment_plans: [ 990_035, RANGE ], suicide_forms: [ 990_035, RANGE ], case_dates: [ 990_035, RANGE ],
     community_activities: [ 200, RANGE ], groups: [ 200, RANGE ], intakes: [ 990_035, RANGE ],
     intake_documents: [ 990_035, { program: "MENTAL HEALTH", **RANGE } ], patients: [ "IVORY" ],
     admin_records: [ 200, RANGE ]
   }.freeze
 
+  # A read of one patient record (its path names the patient and the record)
+  # binds the record to the patient first; its binds and contexts are proven
+  # on its own flows in behavioral_health/patient_records_test.rb (rpms-rpc#919).
+  BOUND_READ_PATH = %r{\A/patients/\{dfn\}/behavioral-health/.*\{(visit|record|form|plan|case|group|intake|problem)_ien\}}
+  def bound_read?(mod, method) = RpmsRpc::Shape.all[[ mod, method ]]&.dig(:path).to_s.match?(BOUND_READ_PATH)
+
   def test_every_amhg_read_runs_under_amhgrpc_and_restores_the_callers_context
     AMHG_CALLS.each do |mod, table|
       table.each_key do |method|
         next if mod == BH && SAVES.include?(method)
+        next if bound_read?(mod, method)
 
-        slug, flow = encounters_call?(mod, method) ? [ ENCOUNTERS_SLUG, ENCOUNTERS_FLOWS[method] ] : [ SLUG, READ_FLOWS[method] ]
+        slug, flow = if mod == BH::Encounters && PRINT_DISPLAYS.include?(method) then [ PRINT_SLUG, method.to_s ]
+        elsif encounters_call?(mod, method) then [ ENCOUNTERS_SLUG, ENCOUNTERS_FLOWS[method] ]
+        else [ SLUG, READ_FLOWS[method] ]
+        end
         client = AmhgReplay.flow(slug, flow)
         args = if encounters_call?(mod, method)
           table.fetch(method)
@@ -425,7 +437,7 @@ class BehavioralHealthTest < Minitest::Test
   def test_an_amhgrpc_that_will_not_bind_raises_before_any_rpc_is_sent
     client = AmhgReplay.flow(SLUG, "visit_soap").refuse_bind("AMHGRPC")
 
-    assert_raises(RpmsRpc::Client::RpcError) { BH.visit_soap(4) }
+    assert_raises(RpmsRpc::Client::RpcError) { BH.visit_soap(990_034, 4) }
     assert_empty client.calls.reject { |c| c[:rpc] == :create_context }
   end
 end

@@ -133,11 +133,12 @@ class RpcInventoryTest < Minitest::Test
   # Only the reviewed reasons fill the column: an RPC the release's reach classes rule out (ADE APPT ADD has no
   # routine) is blank, since reach_* already says so.
   def test_excluded_carries_the_reviewed_reasons_only
-    assert_equal 29, rows.count { |r| r["excluded"] == "gui_plumbing" }
-    assert_equal [ "", "gui_plumbing" ], rows.map { |r| r["excluded"] }.uniq.sort
-    assert_equal %w[gui_plumbing write_needs_fixture], I::REVIEWED
+    assert_equal 33, rows.count { |r| r["excluded"] == "gui_plumbing" }
+    assert_equal 40, rows.count { |r| r["excluded"] == "legacy_tier" }
+    assert_equal [ "", "gui_plumbing", "legacy_tier" ], rows.map { |r| r["excluded"] }.uniq.sort
+    assert_equal %w[gui_plumbing write_needs_fixture legacy_tier], I::REVIEWED
     assert_equal "", row("ADE APPT ADD")["excluded"]
-    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 29; sent by a wrapper anyway: none."
+    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 33, legacy_tier 40; sent by a wrapper anyway: none."
   end
 
   # Every RPC a release registers has exactly one disposition there, the first that holds: excluded by review,
@@ -149,8 +150,8 @@ class RpcInventoryTest < Minitest::Test
       assert registered.all? { |r| I::DISPOSITIONS.key?(r["disposition_#{e}"]) }, "#{e}: an RPC it registers has no disposition"
       assert_equal registered.size, I.tally_dispositions(rows, e).values.sum, "#{e}: the dispositions do not sum to the registered total"
     end
-    assert_equal({ "proven" => 45, "excluded" => 29, "unreachable" => 604, "unaccounted" => 4914 }, I.tally_dispositions(rows, "iris"))
-    assert_equal({ "proven" => 44, "excluded" => 29, "unreachable" => 604, "unaccounted" => 4915 }, I.tally_dispositions(rows, "ydb"))
+    assert_equal({ "proven" => 45, "excluded" => 73, "unreachable" => 604, "unaccounted" => 4870 }, I.tally_dispositions(rows, "iris"))
+    assert_equal({ "proven" => 44, "excluded" => 73, "unreachable" => 604, "unaccounted" => 4871 }, I.tally_dispositions(rows, "ydb"))
     assert_equal %w[proven proven], row("ORWU USERINFO").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[excluded excluded], row("CIAVMRPC GETPAR").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[unreachable unreachable], row("ADE APPT ADD").values_at("disposition_iris", "disposition_ydb")
@@ -158,9 +159,9 @@ class RpcInventoryTest < Minitest::Test
     assert_equal %w[proven unaccounted], row("ORWRP REPORT TEXT").values_at("disposition_iris", "disposition_ydb")
     assert_empty I.problems(rows, releases, I.context_clients(ROOT))
     md = files["rpc-inventory.md"]
-    assert_includes md, "| **not yet accounted for** | 4914 | 4915 |"
+    assert_includes md, "| **not yet accounted for** | 4870 | 4871 |"
     assert_includes md, "| registered (the sum) | 5592 | 5592 |"
-    assert_includes md, "**Not yet accounted for** on either release (4915), VueCentric-observed first, with the recorded calls: `ORWDX DGNM` (64),"
+    assert_includes md, "**Not yet accounted for** on either release (4871), VueCentric-observed first, with the recorded calls: `BEHOUSCX HASKEYS` (33),"
   end
 
   # An RPC lakeraven-ehr calls is never excluded: excluding one fails the inventory, naming it.
@@ -171,6 +172,27 @@ class RpcInventoryTest < Minitest::Test
     assert_equal [ "XUS GET USER INFO is excluded (write_needs_fixture) and lakeraven-ehr calls it: " \
                    "take it out of #{I::EXCLUSIONS} and prove it" ], I.problems(rs, releases, I.context_clients(ROOT))
     assert_equal %w[excluded excluded], rs.find { |r| r["rpc"] == "XUS GET USER INFO" }.values_at("disposition_iris", "disposition_ydb")
+  end
+
+  # ADR 0004's legacy tier (data/rpc_tiers/legacy.txt) is a reviewed exclusion, legacy_tier, for each RPC in it
+  # that no wrapper sends; exclusions.yml's own reason wins where it names one too, and a legacy RPC a wrapper
+  # sends is proven like any other (rpms-rpc#957).
+  def test_a_legacy_tier_rpc_no_wrapper_sends_is_excluded
+    assert_equal %w[legacy_tier excluded excluded], row("ORWDX DGNM").values_at("excluded", "disposition_iris", "disposition_ydb")
+    assert_equal "gui_plumbing", row("ORWCH SAVESIZ")["excluded"], "exclusions.yml names it too"
+    getboil = row("TIU TEMPLATE GETBOIL")
+    assert_equal "", getboil["excluded"]
+    assert_includes getboil["wrappers"], "NoteTemplate.boilerplate"
+    refute I.reviewed_exclusions(ROOT).key?("TIU TEMPLATE GETBOIL")
+    assert_equal "legacy_tier", RpcCoverage.legacy_tier_exclusions(ROOT, sent: {})["TIU TEMPLATE GETBOIL"], "in the tier, kept out only because a wrapper sends it"
+  end
+
+  # A legacy-tier RPC lakeraven-ehr calls fails the inventory, naming the tier file to take it out of.
+  def test_a_legacy_tier_rpc_lakeraven_ehr_calls_fails_the_inventory
+    excluded = I.reviewed_exclusions(ROOT).merge("XUS GET USER INFO" => "legacy_tier")
+    rs = I.rows(releases, coverage, I.clients(ROOT), excluded)
+    assert_equal [ "XUS GET USER INFO is excluded (legacy_tier) and lakeraven-ehr calls it: " \
+                   "take it out of the legacy tier (data/rpc_tiers/legacy.txt) and prove it" ], I.problems(rs, releases, I.context_clients(ROOT))
   end
 
   # A reviewed exclusion on an RPC a wrapper sends stays in the row and is named in the summary.

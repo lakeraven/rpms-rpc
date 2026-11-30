@@ -66,7 +66,7 @@ class ProgressNoteSignLiveTest < LiveSpec::Test
                  "note #{note} status after a refused sign: #{fields['.05'].inspect}"
     assert_equal "", fields.dig("1502", :internal).to_s, "a refused sign must leave SIGNED BY empty"
     assert_equal "", fields.dig("1501", :internal).to_s, "a refused sign must leave SIGNATURE DATE/TIME empty"
-    assert_equal :sign, RpmsRpc::ESignature.which_action(note, client.duz),
+    assert_equal :sign, RpmsRpc::ESignature.which_action(DFN, note, client.duz),
                  "the author can still sign the note after a refused code"
 
     puts "\n#{role}: wrong code on note #{note} refused (#{raw}); note stays UNSIGNED"

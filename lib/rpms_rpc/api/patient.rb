@@ -162,10 +162,9 @@ module RpmsRpc
     # would land on ALL or INAC and silently widen the search instead of
     # narrowing it, so it is refused rather than accepted and ignored.
     #
-    # SSN is masked on the wire to "XXX-XX-nnnn" when the caller lacks the
-    # AGZVIEWSSN security key (AGGPTLKP.m:124). That is a redaction, not an
-    # identifier — it is returned as ssn: nil with ssn_masked: true so a
-    # caller cannot persist it as though it were an SSN.
+    # The gem gives an SSN only as its last four digits, ssn_last4, whether
+    # the reply carries the whole number or a masked one. ssn is always nil,
+    # and ssn_masked is true when the reply carried an SSN.
     # require_response: registration needs a complete header and valid rows;
     # an unreadable reply must never look like permission to create a patient.
     def lookup(text, type: "", all_divisions: false, include_inactive: false, require_response: false, **opts)
@@ -376,6 +375,38 @@ module RpmsRpc
       end
     end
     shape :postings, resource: "patients", verb: "GET", path: "/patients/{dfn}/postings"
+
+    # The patient's remote treating facilities, as VueCentric's remote data
+    # list shows them: ORWCIRN FACLIST (FACLIST^ORWCIRN), in OR CPRS GUI
+    # CHART.
+    #
+    #   remote_facilities(dfn) => { facilities: [{ station:, name: }, ...], unavailable: nil }
+    #
+    # When there is no remote data to offer the routine answers one
+    # -1^reason row (no CIRN MPI, no remote data view, the ORWRP CIRN REMOTE
+    # DATA ALLOW parameter off, or only local data): { facilities: [],
+    # unavailable: reason }. nil, with nothing sent, for a DFN that is not a
+    # positive integer. A row that is neither raises Client::RpcError.
+    def remote_facilities(dfn)
+      return nil unless dfn.to_s.match?(/\A[1-9]\d*\z/)
+
+      mapping = DataMapper.patient_remote_facilities
+      client = RpmsRpc.client
+      reply = mapping.in_context(client) { client.call_rpc(mapping.rpc_name, dfn.to_s) }
+      lines = Array(reply.is_a?(String) ? reply.split(/\r\n|\r|\n/) : reply).map(&:to_s).reject(&:empty?)
+      if (reason = lines.first.to_s[/\A-1\^(.+)\z/, 1])
+        return { facilities: [], unavailable: reason }
+      end
+
+      facilities = lines.map do |line|
+        station, name = line.split("^", -1)
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORWCIRN FACLIST answered #{line.inspect}, not a facility row") if station.to_s.empty? || name.to_s.empty?
+
+        { station: station, name: name }
+      end
+      { facilities: facilities, unavailable: nil }
+    end
+    shape :remote_facilities, resource: "patients", verb: "GET", path: "/patients/{dfn}/remote-facilities"
 
     shape :brief_header, resource: "patients", verb: "POST", path: "/patients/{dfn}/brief-header"
 
@@ -661,11 +692,6 @@ module RpmsRpc
       end
     end
 
-    # Masked-SSN shape from AGGPTLKP.m:124 (LST) and :194 (LST2). LST2 omits
-    # LST's SSN'="" guard, so a patient with no SSN comes back as the bare
-    # prefix "XXX-XX-" with no digits — both forms are redactions.
-    MASKED_SSN = /\AXXX-XX-\d*\z/
-
     def normalize_lookup_row(row)
       dfn = row[:dfn_raw].to_s.strip
       unless dfn.match?(/\A\d+\z/)
@@ -675,14 +701,16 @@ module RpmsRpc
       end
 
       ssn = row[:ssn_raw].to_s.strip
-      masked = ssn.match?(MASKED_SSN)
 
       {
         dfn: dfn.to_i,
         name: row[:name],
         hrn: row[:hrn],
-        ssn: (masked || ssn.empty?) ? nil : ssn,
-        ssn_masked: masked,
+        # Never the whole number: the last four digits, from the whole number or
+        # the masked form, and nil when the reply carries none.
+        ssn: nil,
+        ssn_masked: !ssn.empty?,
+        ssn_last4: ssn[/(\d{4})\z/, 1],
         dob: row[:dob],
         dod: row[:dod],
         sens_flag: row[:sens_flag],

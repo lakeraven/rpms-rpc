@@ -87,9 +87,13 @@ class LabVitalMedicationReadsTest < Minitest::Test
     assert_equal "-1", @client.calls.last[1][2]
   end
 
+  # With no from:, specimen first reads the server's today with ORWU DT
+  # (rpms-rpc#741); the reply is the one test/fixtures/captured_replies/
+  # lab-results.yml recorded.
   def test_no_lab_data_is_nil_and_bad_input_sends_nothing
-    use("ORWLRR INTERIMG" => [])
+    use("ORWU DT" => [ "3261130.065029" ], "ORWLRR INTERIMG" => [])
     assert_nil RpmsRpc::Lab.specimen(2)
+    assert_equal [ [ "ORWU DT", %w[NOW TS] ], [ "ORWLRR INTERIMG", %w[2 3261201 1 1] ] ], @client.calls
     calls = @client.calls.size
     assert_nil RpmsRpc::Lab.specimen(2, direction: :sideways)
     assert_nil RpmsRpc::Lab.specimen("2^1")

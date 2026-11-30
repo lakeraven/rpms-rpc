@@ -196,33 +196,21 @@ class ESignatureTest < Minitest::Test
   end
 
   # -- which_action (TIU WHICH SIGNATURE ACTION) ----------------------------
-
-  def test_which_action_is_sign_for_the_unsigned_note
-    client = replay(WHICH => [ capture("which_action_unsigned") ])
-
-    assert_equal :sign, RpmsRpc::ESignature.which_action(signed_note, USER_DUZ)
-    assert_equal [ { rpc: WHICH, params: [ signed_note ] } ], client.calls,
-                 "WHATACT(TIUY,TIUDA)^TIUSRVA: one wire param; DUZ rides the session"
-  end
-
-  # Once its author has signed it, the build answers COSIGNATURE for the note.
-  def test_which_action_is_cosign_once_the_note_is_signed
-    replay(WHICH => [ capture("which_action_signed") ])
-
-    assert_equal :cosign, RpmsRpc::ESignature.which_action(signed_note, USER_DUZ)
-  end
+  # The answers on the patient's own notes, and on another patient's, are
+  # note_reads_patient_test.rb's: which_action reads the note's patient first.
 
   def test_which_action_returns_nil_for_a_nil_reply
     stub_broker_response(nil)
 
-    assert_nil RpmsRpc::ESignature.which_action(signed_note, USER_DUZ)
+    assert_nil RpmsRpc::ESignature.which_action(4, signed_note, USER_DUZ)
   end
 
   def test_which_action_returns_nil_for_invalid_ids_without_a_call
     client = replay({})
 
-    assert_nil RpmsRpc::ESignature.which_action(nil, USER_DUZ)
-    assert_nil RpmsRpc::ESignature.which_action(signed_note, "0")
+    assert_nil RpmsRpc::ESignature.which_action(4, nil, USER_DUZ)
+    assert_nil RpmsRpc::ESignature.which_action(4, signed_note, "0")
+    assert_nil RpmsRpc::ESignature.which_action(nil, signed_note, USER_DUZ)
     assert_empty client.calls
   end
 end

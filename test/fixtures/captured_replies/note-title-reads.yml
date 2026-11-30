@@ -1,0 +1,86 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb note-title-reads.rb.
+---
+rpc: TIU GET DOCUMENT TITLE
+entry_point: GETTITLE^TIUSRVA
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T03:41:46Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: title_of_note/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: ProgressNote.title_ien(4, 1)
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
+- name: title_of_note/2
+  rpc: TIU GET DOCUMENT TITLE
+  inputs:
+  - '1'
+  context: ProgressNote.title_ien(4, 1)
+  raw_return: "6\015"
+  sha256: 00df10956d220a79c5172cf039c805c47a578f03ee62b91f8d8269949ff35d0a
+- name: title_of_missing_note/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 999999
+  context: ProgressNote.title_ien(4, 999999)
+  raw_return: "5\0-1"
+  sha256: 32c99b62a5c79fad3400bb1766ba9c77419f5b379c3fc5a42730a7d3c713edb7
+- name: title_of_another_patients_note/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: 'ProgressNote.title_ien(99902, 1): DFN 4''s note'
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
+- name: print_name/1
+  rpc: TIU GET PRINT NAME
+  inputs:
+  - '251'
+  context: ProgressNote.title_print_name(251)
+  raw_return: "5\0Cardiology Consult"
+  sha256: 60b73b1e85b479f2e5e531a4a1ecd82bd91d8fb453a883ce0af4bceea1db04d7
+- name: print_name_missing/1
+  rpc: TIU GET PRINT NAME
+  inputs:
+  - '999999'
+  context: ProgressNote.title_print_name(999999)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: consult_title/1
+  rpc: TIU IS THIS A CONSULT?
+  inputs:
+  - '251'
+  context: ProgressNote.consult_title?(251)
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: not_consult_title/1
+  rpc: TIU IS THIS A CONSULT?
+  inputs:
+  - '15'
+  context: ProgressNote.consult_title?(15)
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: record_flag_title/1
+  rpc: TIU ISPRF
+  inputs:
+  - '15'
+  context: ProgressNote.record_flag_title?(15)
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: requires_cosignature/1
+  rpc: TIU REQUIRES COSIGNATURE
+  inputs:
+  - '251'
+  - ''
+  - '206'
+  - ''
+  context: 'ProgressNote.requires_cosignature?(251, user_duz: 206)'
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415

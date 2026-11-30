@@ -372,7 +372,7 @@ BMC_CALLS = {
   cancel: [ [ "2" ], "cancel" ],
   add: [ CapturedReplies.flow_calls(SLUG, "add").first.last, "add" ],
   update: [ [ "1", UPDATE ], "update" ],
-  print: [ [ "1" ], "print" ],
+  print: [ [ "990002", "1" ], "print" ],
   update_status: [ [ "1", "A1" ], "update_status" ],
   update_consultation_status: [ [ "1", REVIEW ], "update_consultation_status" ],
   purposes: [ [], "purposes" ],
@@ -391,7 +391,8 @@ BMC_CALLS = {
 }.freeze
 
 def test_the_bind_table_names_every_public_method_that_reaches_the_wire
-  # follow_up_state sends only stock DDR reads, in the caller's option, and
+  # follow_up_state lists the patient's referrals under BMCRPC, then sends
+  # stock DDR reads in the caller's option, and
   # record_follow_up reaches BMC UPDATE REFERRAL only after those reads
   # answer: referral_follow_up_test.rb proves both binds. record_status
   # likewise reads .15 in the caller's option around BMC REFERRAL STATUS
@@ -427,8 +428,9 @@ def test_every_bmc_call_runs_under_bmcrpc_and_restores_the_callers_context
     end
     assert_equal caller_context, client.current_context, "#{method} left the session on #{client.current_context.inspect}"
     # find binds BMCRPC for the patient's list (#919), reads the entry under
-    # the caller's option, then binds BMCRPC again for BMC GET REFERRAL.
-    expected = method == :find ? [ "BMCRPC", caller_context ] * 2 : [ "BMCRPC", caller_context ]
+    # the caller's option, then binds BMCRPC again for BMC GET REFERRAL; print
+    # binds it for the list, then again for BMC PRINT REFERRAL.
+    expected = %i[find print].include?(method) ? [ "BMCRPC", caller_context ] * 2 : [ "BMCRPC", caller_context ]
     assert_equal expected, client.binds, "#{method}: expected each bind to be restored"
   end
 end

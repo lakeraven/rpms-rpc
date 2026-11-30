@@ -1,0 +1,80 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb patient-visit-setup-reads.rb.
+---
+rpc: ORIMO IMOLOC
+entry_point: IMOLOC^ORIMO
+release_tag: br1434-fea7e657-ydb
+image: openrpms@sha256:b74154adc165eab9be6394aa7a4c804d31cdb7dfcd60c9dab8e91463a9b58609
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T18:30:35Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: imo_clinic/1
+  rpc: ORIMO IMOLOC
+  inputs:
+  - '3'
+  - '4'
+  context: Location.imo_authorized?(4, 3)
+  raw_return: "5\0-3"
+  sha256: 3b496e1a7546bbde4766a51760005c295ed120fe430cbb78340926586e7d880d
+- name: imo_ward/1
+  rpc: ORIMO IMOLOC
+  inputs:
+  - '16'
+  - '4'
+  context: Location.imo_authorized?(4, 16)
+  raw_return: "5\0-3"
+  sha256: 3b496e1a7546bbde4766a51760005c295ed120fe430cbb78340926586e7d880d
+- name: means_test/1
+  rpc: DG CHK PAT/DIV MEANS TEST
+  inputs:
+  - '4'
+  context: DgPatientSelect.means_test_message(4)
+  raw_return: "5\00\r"
+  sha256: ec00f62b1fdeedd39a9f96b76974d1fb2fbb5bb4f7b4507ab24164ac96761e84
+- name: visit_types/1
+  rpc: ORWPCE VISIT
+  inputs:
+  - '3'
+  context: Encounter.visit_types(3)
+  raw_return: "5\00\r"
+  sha256: ec00f62b1fdeedd39a9f96b76974d1fb2fbb5bb4f7b4507ab24164ac96761e84
+- name: remote_facilities/1
+  rpc: ORWCIRN FACLIST
+  inputs:
+  - '4'
+  context: Patient.remote_facilities(4)
+  raw_return: "5\0-1^CIRN MPI not installed.\r"
+  sha256: eb25adeb09a128d5a92d44742dd979639dbaafdcf8404290b3d5ece00c3459a9
+- name: one_visit_note/1
+  rpc: TIU ONE VISIT NOTE?
+  inputs:
+  - '3'
+  - '4'
+  - 3;3261130.08;A
+  context: ProgressNote.one_visit_note_exists?(4, 3, 3;3261130.08;A)
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: saved_state/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: ProgressNote.saved_state(4, 1)
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
+- name: saved_state/2
+  rpc: TIU WAS THIS SAVED?
+  inputs:
+  - '1'
+  context: ProgressNote.saved_state(4, 1)
+  raw_return: "6\01"
+  sha256: 6eff1937e808320fe4b7c06e5d01df487ff1857993cce09081dd27095cfc672a
+- name: saved_state_other_patient/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: ProgressNote.saved_state(99902, 1), a note of another patient
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31

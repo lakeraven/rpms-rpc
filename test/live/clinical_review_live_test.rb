@@ -11,7 +11,9 @@ require "rpms_rpc/fileman_date_parser"
 # in CIAV VUECENTRIC. The spec opens an ambulatory visit, files ALLERGY LIST
 # REVIEWED on it, reads it back through BGOVUPD GET and through V
 # UPDATED/REVIEWED (#9000010.54) with DDR, and checks that a visit of another
-# patient is refused with nothing filed and no visit created.
+# patient is refused with nothing filed and no visit created. for_visit reads
+# only the requested patient's visit: asked for another patient, it answers
+# nil (rpms-rpc#919).
 #
 # WRITES against a disposable local container only.
 class ClinicalReviewLiveTest < LiveSpec::Test
@@ -36,6 +38,8 @@ class ClinicalReviewLiveTest < LiveSpec::Test
     refute_nil entry, "BGOVUPD GET on visit #{visit} lists #{ien}: #{listed.inspect}"
     assert_equal "ALLERGY LIST REVIEWED", entry[:action].split("~", 2).last
     assert_equal "A", entry[:kind]
+    assert_nil RpmsRpc::ClinicalReview.for_visit(OTHER_DFN, visit),
+               "ClinicalReview.for_visit(#{OTHER_DFN}, #{visit}) read DFN #{DFN}'s visit"
 
     fields = RpmsRpc::DdrFileman.gets_entry(file: REVIEW_FILE, iens: "#{ien},", fields: ".01;.02;.03;1.02;1204", flags: "IE")[:fields]
     assert_equal "ALLERGY LIST REVIEWED", fields.dig(".01", :external), "V UPDATED/REVIEWED #{ien} action"

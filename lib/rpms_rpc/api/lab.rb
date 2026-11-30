@@ -4,6 +4,7 @@ require "time"
 require_relative "../shape"
 require_relative "../mappings"
 require_relative "../fileman_date_parser"
+require_relative "../server_clock"
 
 module RpmsRpc
   # A patient's laboratory results (LAB DATA, #63) and lab orders, read the
@@ -33,7 +34,10 @@ module RpmsRpc
     # ORWLRR INTERIMG (INTERIMG^LR7OGM, FORMAT 1). With no +from+, :older
     # sends tomorrow, so the default is the most recent specimen:
     # SELECT^LR7OGM reads a blank DATE1 as inverse date 9999999 and $Os
-    # older from there, which finds nothing (rpms-rpc#840).
+    # older from there, which finds nothing (rpms-rpc#840). Tomorrow is the
+    # server's (ServerClock, one ORWU DT call first): a specimen collected
+    # on the server's today is newer than this process's tomorrow when this
+    # process's date is behind the server's (rpms-rpc#741).
     #
     #   specimen(dfn, from: nil, direction: :older)
     #   => { area:, collected_at:, specimen_ien:, specimen:, accession:, provider:,
@@ -49,7 +53,7 @@ module RpmsRpc
     def specimen(dfn, from: nil, direction: :older)
       return nil unless positive_id?(dfn) && %i[older newer].include?(direction)
 
-      from = Date.today + 1 if from.nil? && direction == :older
+      from = ServerClock.today + 1 if from.nil? && direction == :older
       lines = DataMapper.lab_specimen.lines!(dfn.to_s, fileman(from), direction == :older ? "1" : "-1", "1")
       return nil if lines.empty?
 
@@ -58,8 +62,9 @@ module RpmsRpc
     shape :specimen, resource: "labs", verb: "GET", path: "/patients/{dfn}/labs/specimen"
 
     # The patient's resulted specimens collected from +from+ through +to+
-    # (each a Date or Time; +to+ defaults to today, and a Date covers its
-    # whole day), newest first: each is a #specimen hash plus released_at
+    # (each a Date or Time; +to+ defaults to the server's today, read with
+    # ORWU DT (ServerClock, rpms-rpc#741), and a Date covers its whole day),
+    # newest first: each is a #specimen hash plus released_at
     # (the "Report Released Date/Time:" line, a Time, midnight when it has
     # the date alone) and status (:final once released, else :pending).
     # Steps ORWLRR INTERIMG older one
@@ -69,9 +74,12 @@ module RpmsRpc
     # COMPLETED (#63.04 .03) is set, so an unverified one is never listed.
     # [] for a bad dfn or range, sending nothing. A header that does not
     # step older raises Client::RpcError rather than loop.
-    def results(dfn, from:, to: Date.today)
+    def results(dfn, from:, to: nil)
       floor = instant(from)
-      return [] unless positive_id?(dfn) && floor && instant(to) && instant(to) >= floor
+      return [] unless positive_id?(dfn) && floor
+
+      to ||= ServerClock.today
+      return [] unless instant(to) && instant(to) >= floor
 
       cursor = to.is_a?(Time) ? fileman(to) : fileman(to + 1)
       previous = nil

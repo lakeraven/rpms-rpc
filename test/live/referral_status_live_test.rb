@@ -134,7 +134,13 @@ class ReferralStatusLiveTest < LiveSpec::Test
   private
 
   def status_of(ien)
-    RpmsRpc::Referral.follow_up_state(ien)&.fetch(:status)
+    RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)&.fetch(:status)
+  end
+
+  # The referral's patient (.03), as find, print and follow_up_state take it.
+  def patient_of(ien)
+    entry = RpmsRpc::DdrFileman.gets_entry(file: REFERRAL_FILE, iens: "#{ien},", fields: ".03", flags: "I")
+    entry && !entry[:error] ? entry[:fields].dig(".03", :internal) : nil
   end
 
   # ACTIVE again, with the raw writer, checked by the read-back alone.

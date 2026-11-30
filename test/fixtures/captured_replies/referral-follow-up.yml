@@ -3,12 +3,12 @@
 ---
 rpc: BMC UPDATE REFERRAL
 entry_point: UPDREFRL^BMCRPC2
-release_tag: bcer-9.0-20261124-60d39b6-ydb
-image: ghcr.io/lakeraven/openrpms@sha256:b5608b5a40caff337eaabc1ce8d1bc8b8a9c0354488aa9557493e2ed3c2edf77
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-24T05:34:50Z'
+captured_at: '2026-11-30T03:51:54Z'
 note: Run on a fresh throwaway container. Setup files referrals 1 (A), 2 (A, .34 =
   1) and 3 (cancelled, X) for DFN 990001.
 captures:
@@ -124,8 +124,8 @@ captures:
     XREF: AD
     SCREEN: I $P(^(0),U,3)=1,$P(^(0),U,5)="C"
   context: 'record_follow_up of referral 1: 12/4/2026 09:30 and a case note'
-  raw_return: "3\0[Data]\r1^3261124^1^C\r"
-  sha256: cfee7e4a35e8e55e2f18bbfffc235f572bb2dbc95a306189e0a89146103f76f9
+  raw_return: "3\0[Data]\r1^3261130^1^C\r"
+  sha256: 3737e08b5c6127392b2935b6e3506c768f183de88cd8909b08b5b3b90046165e
 - name: follow_up/9
   rpc: DDR GETS ENTRY DATA
   inputs:
@@ -186,8 +186,8 @@ captures:
     SCREEN: I $P(^(0),U,3)=1,$P(^(0),U,5)="C"
   context: 'record_follow_up of referral 1, a case note only: the date of service
     stays'
-  raw_return: "8\0[Data]\r1^3261124^1^C\r"
-  sha256: 40872f47322cebca9a9cb11fd0227f1a9b5d2ca514d36ab915f1e494b36a9c5b
+  raw_return: "8\0[Data]\r1^3261130^1^C\r"
+  sha256: 2620dc4713a93ef4d3dc17a98a4b0b43b69468e4364becc08dd087c30f782fb7
 - name: note_only/5
   rpc: DDR GETS ENTRY DATA
   inputs:
@@ -274,8 +274,8 @@ captures:
     SCREEN: I $P(^(0),U,3)=1,$P(^(0),U,5)="C"
   context: 'record_follow_up of referral 1, a case note only: the date of service
     stays'
-  raw_return: "4\0[Data]\r1^3261124^1^C\r2^3261124^1^C\r"
-  sha256: 4d4627aa5b70f8485c270ca1c132e2f59c6b626a5ead7d65a7f63efa5835786e
+  raw_return: "4\0[Data]\r1^3261130^1^C\r2^3261130^1^C\r"
+  sha256: 3dae647b2ec815b1b24699fba71c41f2136240db837283c8a567ff3e6b1c32fd
 - name: note_only/10
   rpc: DDR GETS ENTRY DATA
   inputs:
@@ -307,16 +307,31 @@ captures:
   raw_return: "7\01"
   sha256: bf99417d3ac903676812876c10750f047bfa6ef30ad12e44d647d604de94967b
 - name: state/1
+  rpc: BMC SEARCH REFERRAL
+  inputs:
+  - '990001'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  context: follow_up_state of referral 1 of 990001 after both
+  raw_return: "5\0~`1^NOV 29, 2026^^990001^ALPHA,CASEY^^^<UNKNOWN>^12/4/26 9:30 am^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/26/1952^^~`2^NOV 29, 2026^^990001^ALPHA,CASEY^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/26/1952^^~`3^NOV 29, 2026^^990001^ALPHA,CASEY^^^<UNKNOWN>^^CLOSED-NOT
+    COMPLETED^^^DIRECT ONLY^^^^^^^^^^05/26/1952^^"
+  sha256: fd78557361ee71c2b7b067d679df306213716fca2d92291ca9b096d03d3ab588
+- name: state/2
   rpc: DDR GETS ENTRY DATA
   inputs:
   - FILE: '90001'
     IENS: 1,
     FIELDS: ".15;1106"
     FLAGS: I
-  context: follow_up_state of referral 1 after both
-  raw_return: "5\0[Data]\r90001^1^.15^A^\r90001^1^1106^3261204.093^\r"
-  sha256: 4f9c131b46efc31ab78d6046fc8a7d076ed8cf789262111b962b4d91b03bbfc0
-- name: state/2
+  context: follow_up_state of referral 1 of 990001 after both
+  raw_return: "6\0[Data]\r90001^1^.15^A^\r90001^1^1106^3261204.093^\r"
+  sha256: 40c4d2e3e17f14696e318cd282a39590d7c0d9a9b20ec352e7f50df27c39f77e
+- name: state/3
   rpc: DDR LISTER
   inputs:
   - FILE: '90001.03'
@@ -325,29 +340,41 @@ captures:
     PART: '1'
     XREF: AD
     SCREEN: I $P(^(0),U,3)=1,$P(^(0),U,5)="C"
-  context: follow_up_state of referral 1 after both
-  raw_return: "6\0[Data]\r1^3261124^1^C\r2^3261124^1^C\r"
-  sha256: ce2a5609f042470af021b847e81dfde4596f4d397ee84701d3ed4f610089c91c
-- name: state/3
+  context: follow_up_state of referral 1 of 990001 after both
+  raw_return: "7\0[Data]\r1^3261130^1^C\r2^3261130^1^C\r"
+  sha256: 5d838d0573d2874464a69a7e32fba01e7d8e3117cb8d9079c309c7715ea18c9e
+- name: state/4
   rpc: DDR GETS ENTRY DATA
   inputs:
   - FILE: '90001.03'
     IENS: 1,
     FIELDS: '1'
     FLAGS: I
-  context: follow_up_state of referral 1 after both
-  raw_return: "7\0[Data]\r90001.03^1^1^[WORD PROCESSING]\rSeen by cardiology\r$$END$$\r"
-  sha256: f6337e01521a2cf64c86ead00762d4ec1254ecfec8df497dcc470dd6fd8eb8f6
-- name: state/4
+  context: follow_up_state of referral 1 of 990001 after both
+  raw_return: "8\0[Data]\r90001.03^1^1^[WORD PROCESSING]\rSeen by cardiology\r$$END$$\r"
+  sha256: ea14ed86d4713eedccabff2288b6a67104e987df2d93415cbf13075bfebd42c7
+- name: state/5
   rpc: DDR GETS ENTRY DATA
   inputs:
   - FILE: '90001.03'
     IENS: 2,
     FIELDS: '1'
     FLAGS: I
-  context: follow_up_state of referral 1 after both
-  raw_return: "8\0[Data]\r90001.03^2^1^[WORD PROCESSING]\rCalled the patient\r$$END$$\r"
-  sha256: dbf28ee6d26437795af2cd839b4322ca43d77b3f811049dee31ebe375d6760a4
+  context: follow_up_state of referral 1 of 990001 after both
+  raw_return: "9\0[Data]\r90001.03^2^1^[WORD PROCESSING]\rCalled the patient\r$$END$$\r"
+  sha256: c75a02039656795cf286df135c66dea2709ca0732aaf2dc64d6986b24657c8f9
+- name: state_another_patients/1
+  rpc: BMC SEARCH REFERRAL
+  inputs:
+  - '990002'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'follow_up_state of referral 1 asked for 990002: it is 990001''s'
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
 - name: additional_info/1
   rpc: DDR LOCK/UNLOCK NODE
   inputs:

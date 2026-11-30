@@ -3,9 +3,11 @@
 require "rpms_rpc/api/problem"
 
 # ORQQPL DETAIL (DETAIL^ORQQPL) through Problem.details, as the clinician
-# PROVIDER,TEST, on the seeded problem 1 (PROBLEM #9000011, seed patient
-# DFN 2) asked for its own patient and for DFN 4, and the raw call for a
-# problem not on file, which dies in M. Nothing is filed. rpms-rpc#821.
+# PROVIDER,TEST, on the seeded problem 4 (PROBLEM #9000011, DEMO,PATIENT
+# ONE, DFN 4) asked for its own patient and for DEMO,PATIENT TWO (DFN
+# 99902), and a problem not on file.
+# details lists the patient's problems first (ORQQPL LIST) and reads only
+# one on that list. Nothing is filed. rpms-rpc#821, #919.
 Problem = RpmsRpc::Problem
 
 CAPTURE = {
@@ -13,12 +15,10 @@ CAPTURE = {
   signed_on_as: "PROVIDER,TEST (PROV123, a published demo pair; DUZ 200)",
   access: "PROV123", verify: "PROV123!!",
   note: "Run on a throwaway container; every call reads.",
-  calls: [
-    { name: "unknown_problem", inputs: [ "2", "999999999" ], expect_error: true,
-      about: "problem 999999999, not on file: DETAIL^GMPLUTL2 leaves ORGMPL(\"NARRATIVE\") undefined" }
-  ],
   flows: {
-    "details_seed" => { about: "details of problem 1 for its patient, DFN 2", run: -> { Problem.details(2, 1) } },
-    "details_other_patient" => { about: "details of problem 1 for DFN 4, not its patient", run: -> { Problem.details(4, 1) } }
+    "details_seed" => { about: "details of problem 4 for its patient, DFN 4", run: -> { Problem.details(4, 4) } },
+    "details_another_patients" => { about: "details of problem 4 for DFN 99902, not on DFN 99902's list",
+                                    run: -> { Problem.details(99_902, 4) } },
+    "details_unknown" => { about: "details of problem 999999999, on no list", run: -> { Problem.details(4, 999_999_999) } }
   }
 }.freeze

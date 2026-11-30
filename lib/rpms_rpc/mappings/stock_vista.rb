@@ -677,6 +677,54 @@ module RpmsRpc
       m.scalar :answer
     end
 
+    # The consult dialog's reads, in OR CPRS GUI CHART.
+    # DETAIL^ORQQCN -> DT^GMRCSLM2 with GMRCOER=2: the request's detail as
+    # the Consults tab shows it, one text line per row; nothing for an IEN
+    # not on file.
+    DataMapper.define(:consult_detail) do |m|
+      m.rpc "ORQQCN DETAIL"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # SVCSYN^ORQQCN2 -> GUI^GMRCASV1: the REQUEST SERVICES (#123.5) tree from
+    # a service, IEN^NAME^PARENT^"+" when it has children^SERVICE USAGE,
+    # then a synonym row per synonym (IEN^SYNONYM  <NAME>^^^S); each row
+    # gains ^ORDERABLE ITEM (#101.43) when the service has one.
+    # "-1^No services found" when the start is not on file.
+    DataMapper.define(:consult_services) do |m|
+      m.rpc "ORQQCN SVC W/SYNONYMS"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # PROVDX^ORQQCN2 -> $$PROVDX^GMRCUTL1: the service's PROVISIONAL DX
+    # PROMPT (#123.5, 1.01) ^ PROVISIONAL DX INPUT (1.02), R and F when
+    # unset; "^" for a service not on file.
+    DataMapper.define(:consult_provisional_dx) do |m|
+      m.rpc "ORQQCN PROVDX"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # PREREQ^ORQQCN2 -> PREREQ^GMRCUTL1: the service's PREREQUISITE
+    # (#123.5, 125) text with its objects resolved for the patient
+    # (BLRPLT^TIUSRVD); nothing when the service has none.
+    DataMapper.define(:consult_prerequisites) do |m|
+      m.rpc "ORQQCN2 GET PREREQUISITE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # UNRSLVD^ORQQCN2: $$ANYPENDG^GMRCTIU (1 when the user may complete one
+    # of the patient's unresolved requests) ^ the ORWOR SHOW CONSULTS
+    # parameter.
+    DataMapper.define(:consult_unresolved) do |m|
+      m.rpc "ORQQCN UNRESOLVED"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
     # ========================================================================
     # LABORATORY (ORWLRR*)
     # ========================================================================
@@ -902,6 +950,389 @@ module RpmsRpc
     DataMapper.define(:tiu_authorization) do |m|
       m.rpc "TIU AUTHORIZATION"
       m.scalar :result
+    end
+
+    # The note-title reads the note editor makes, in OR CPRS GUI CHART only.
+    # GETTITLE^TIUSRVA: piece 1 of the note's zero node, a #8925.1 IEN, 0 for
+    # a note not on file.
+    DataMapper.define(:tiu_document_title) do |m|
+      m.rpc "TIU GET DOCUMENT TITLE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :title_ien
+    end
+
+    # GETPNAME^TIUSRVP1 -> $$PNAME^TIULC1: the title's print name, empty for
+    # a title not on file.
+    DataMapper.define(:tiu_title_print_name) do |m|
+      m.rpc "TIU GET PRINT NAME"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :print_name
+    end
+
+    # ISCNSLT^TIUCNSLT: 1 when the title is under the CONSULTS class, else 0.
+    DataMapper.define(:tiu_title_is_consult) do |m|
+      m.rpc "TIU IS THIS A CONSULT?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :consult
+    end
+
+    # ISPRFTTL^TIUPRF2: 1 when the title's parent is PATIENT RECORD FLAG CAT I
+    # or CAT II, else 0.
+    DataMapper.define(:tiu_title_is_record_flag) do |m|
+      m.rpc "TIU ISPRF"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :record_flag
+    end
+
+    # REQCOS(TIUY,TIUTYP,TIUDA,TIUSER,TIUDT)^TIUSRVA -> $$REQCOSIG^TIULP: 1
+    # when a note of the title needs a cosigner for the user on the date,
+    # else 0. A blank TIUSER is the signed-on DUZ; a blank date is today.
+    DataMapper.define(:tiu_requires_cosignature) do |m|
+      m.rpc "TIU REQUIRES COSIGNATURE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :required
+    end
+
+    # The checks the note editor makes before it signs a note, in OR CPRS GUI
+    # CHART only. CHKTXT^ORWTIU (ORWTIU.m:79-81): '$$EMPTYDOC^TIULF, 1 when
+    # the note has text, 0 when it has none or is not on file.
+    DataMapper.define(:tiu_note_has_text) do |m|
+      m.rpc "ORWTIU CHKTXT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :has_text
+    end
+
+    # GET1405^TIUSRVR (TIUSRVR.m:85-96): the note's (or its parent's)
+    # REQUEST (#1405), a variable pointer such as "12;GMR(123,", or
+    # "-1^reason" when there is none or the note is not on file.
+    DataMapper.define(:tiu_note_request) do |m|
+      m.rpc "TIU GET REQUEST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :request
+    end
+
+    # CANATTCH^TIUSRVA (TIUSRVA.m:101-117): 1 when the note may be attached
+    # to an interdisciplinary note, else "0^reason" or "-1^reason".
+    DataMapper.define(:tiu_id_can_attach) do |m|
+      m.rpc "TIU ID CAN ATTACH"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # CANRCV^TIUSRVA (TIUSRVA.m:118-120) -> $$CANDO^TIULP(TIUDA,"ATTACH ID
+    # ENTRY"): 1 when the note may receive an interdisciplinary entry, else
+    # "0^reason".
+    DataMapper.define(:tiu_id_can_receive) do |m|
+      m.rpc "TIU ID CAN RECEIVE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # LONGLIST^TIUSRVD (TIUSRVD.m:166-176): up to 44 titles of a class from
+    # the "ACL" index, IEN^NAME, each one the user may enter and pick.
+    DataMapper.define(:tiu_long_list_of_titles) do |m|
+      m.rpc "TIU LONG LIST OF TITLES"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :ien, :integer
+      m.field 1, :name
+    end
+
+    # The date, name and site reads VueCentric makes around a chart and an
+    # order, in OR CPRS GUI CHART. DT^ORWD (ORWD.m:4-6): ^%DT with %DT "TS";
+    # -1 for a string it rejects.
+    DataMapper.define(:orwd_datetime) do |m|
+      m.rpc "ORWD DT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :datetime
+    end
+
+    # VALDT^ORWU (ORWU.m:9-11): ^%DT with the caller's %DT, "TX" when none; -1
+    # for a string it rejects.
+    DataMapper.define(:orwu_valid_datetime) do |m|
+      m.rpc "ORWU VALDT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :datetime
+    end
+
+    # EXTNAME^ORWU (ORWU.m:163-167): piece 1 of the entry's zero node, through
+    # the file's global root (^DIC(file,0,"GL")); empty when there is none.
+    DataMapper.define(:orwu_external_name) do |m|
+      m.rpc "ORWU EXTNAME"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :name
+    end
+
+    # ANYTIME^ORWPCE2 (ORWPCE2.m:126-131): the ORWPCE ANYTIME ENCOUNTERS
+    # parameter for the user, service, division or system; 1 when set, else
+    # the parameter's value (0, or empty when unset).
+    DataMapper.define(:pce_anytime_encounters) do |m|
+      m.rpc "ORWPCE ANYTIME"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :anytime
+    end
+
+    # PKIUSE(RETURN,PRV)^ORWOR, as the IHS EPCS change carries it: 1 when the
+    # provider (DUZ when none is sent) is on #100.7's C index and has a
+    # certificate thumbprint (#200 9999999.2), else 0.
+    DataMapper.define(:orwor_pki_use) do |m|
+      m.rpc "ORWOR PKIUSE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :pki_use
+    end
+
+    # PKISITE^ORWOR, as the IHS EPCS change carries it: 1 when Kernel and
+    # Pharmacy carry PKI and the site's #100.7 entry has piece 2 set, else 0.
+    DataMapper.define(:orwor_pki_site) do |m|
+      m.rpc "ORWOR PKISITE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :pki_site
+    end
+
+    # PFSSACTV^ORWPFSS (ORWPFSS.m:9-): 1 when PFSS is active and an order
+    # carries its visit string, else 0. The IHS build answers 0 whenever IB
+    # patch 286 is in (an IHS/MSC change in the routine).
+    DataMapper.define(:orwpfss_active) do |m|
+      m.rpc "ORWPFSS IS PFSS ACTIVE?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :active
+    end
+
+    # The checks VueCentric's medication dialog makes while a provider writes a
+    # prescription, in OR CPRS GUI CHART. VALSCH^ORWDPS33: 1 when the pharmacy
+    # accepts the schedule for the package type (I inpatient, O outpatient), 0
+    # when not, -1 when the pharmacy routine is not there.
+    DataMapper.define(:medication_valid_schedule) do |m|
+      m.rpc "ORWDPS32 VALSCH"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :valid
+    end
+
+    # VALQTY^ORWDPS33 (the IHS input transform of #52 field 7): 1 when the
+    # quantity is a positive number of at most 8 digits and 3 decimals, else 0.
+    DataMapper.define(:medication_valid_quantity) do |m|
+      m.rpc "ORWDPS32 VALQTY"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :valid
+    end
+
+    # AUTH^ORWDPS32: 0 when the provider may write medication orders, else
+    # "1^reason" (not authorized in NEW PERSON's PS node, or an OREMAS key
+    # holder the site does not let order medications).
+    DataMapper.define(:medication_prescriber_authorization) do |m|
+      m.rpc "ORWDPS32 AUTH"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # FAILDEA^ORWDPS1: 1 when the DEA check fails for the provider and the
+    # orderable item, else 0 (0 at once for an item that is not a pharmacy
+    # one, or a site without PKI).
+    DataMapper.define(:medication_dea_check) do |m|
+      m.rpc "ORWDPS1 FAILDEA"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :fails
+    end
+
+    # MAXREF^ORWDPS2 -> MAX^PSOSIGDS: the maximum number of refills for the
+    # patient, drug, days supply and item.
+    DataMapper.define(:medication_max_refills) do |m|
+      m.rpc "ORWDPS2 MAXREF"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :max
+    end
+
+    # ISACTOI^ORWDXA: nothing for an orderable item (#101.43) that may be
+    # ordered, "<name> has been inactivated and may not be ordered anymore."
+    # for one past its INACTIVATED date.
+    DataMapper.define(:order_orderable_item_inactive) do |m|
+      m.rpc "ORWDXA ISACTOI"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :message
+    end
+
+    # DLGIEN^OREVNTX1: an ORDER DIALOG (#101.41) IEN from its B index; nothing
+    # for a name not on file.
+    DataMapper.define(:order_dialog_ien) do |m|
+      m.rpc "OREVNTX1 DLGIEN"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :ien
+    end
+
+    # ISIVQO^ORIMO: 1 when the dialog is a quick order (TYPE Q) of the IV RX
+    # display group, else 0.
+    DataMapper.define(:order_dialog_iv_quick_order) do |m|
+      m.rpc "ORIMO ISIVQO"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :iv
+    end
+
+    # SCHALL^ORWDPS1 -> SCHED^PSS51P1: the ADMINISTRATION SCHEDULE (#51.1)
+    # entries for the location's ward, NAME^OUTPATIENT EXPANSION^TYPE^...
+    DataMapper.define(:medication_schedules) do |m|
+      m.rpc "ORWDPS1 SCHALL"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :name
+      m.field 1, :expansion
+      m.field 2, :type
+    end
+
+    # The encounter, dosing, order and note-title reads VueCentric makes
+    # around a visit, a prescription and a note, in OR CPRS GUI CHART.
+    # HASCPT^ORWPCE2: ITEM=0 or ITEM=1, one row per item sent, 1 when the
+    # item's PCE CODE MAPPING (#811.1) names a CPT.
+    DataMapper.define(:pce_has_cpt) do |m|
+      m.rpc "ORWPCE HASCPT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # GETSET^ORWPCE2 -> FIELD^DID: a field's set of codes, CODE^Text, with
+    # "@^(None selected)" first when asked for.
+    DataMapper.define(:pce_set_of_codes) do |m|
+      m.rpc "ORWPCE GET SET OF CODES"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :code
+      m.field 1, :text
+    end
+
+    # DFLTSPLY^ORWDPS1 -> DSUP^PSOSIGDS: the default days supply for the
+    # doses; nothing when the pharmacy names none.
+    DataMapper.define(:medication_default_days_supply) do |m|
+      m.rpc "ORWDPS1 DFLTSPLY"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :days
+    end
+
+    # DAY2QTY^ORWDPS2 -> QTYX^PSOSIG: the quantity a days supply of the doses
+    # takes; nothing when the pharmacy cannot work it out.
+    DataMapper.define(:medication_quantity_for_days) do |m|
+      m.rpc "ORWDPS2 DAY2QTY"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :quantity
+    end
+
+    # CSVALUE^ORDEA: 1 when the order's orderable item is a controlled
+    # substance for its pharmacy package, else 0.
+    DataMapper.define(:order_controlled_substance) do |m|
+      m.rpc "ORDEA CSVALUE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :controlled
+    end
+
+    # The order signing and event reads, in OR CPRS GUI CHART.
+    # DEATEXT^ORDEA: the OR DEA TEXT parameter (SYS), one line each.
+    DataMapper.define(:order_dea_text) do |m|
+      m.rpc "ORDEA DEATEXT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # SIGINFO^ORDEA: what the signature dialog shows for controlled
+    # substance orders: the patient's name, "Date of Issuance: ", "Provider: ",
+    # the user's institution's address lines, then "DEA: " (and "  DEA X: ").
+    DataMapper.define(:order_dea_signing_info) do |m|
+      m.rpc "ORDEA SIGINFO"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # GETBYIFN^ORWORR: one order's "~IFN;ACT^..." header and "t" text lines,
+    # as GET4LST answers each order.
+    DataMapper.define(:order_by_ifn) do |m|
+      m.rpc "ORWORR GETBYIFN"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # ODPTEVID^OREVNTX1: the order's PATIENT EVENT (#100.2), its #100 piece
+    # 17; nothing when it has none.
+    DataMapper.define(:order_patient_event) do |m|
+      m.rpc "OREVNTX1 ODPTEVID"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :event
+    end
+
+    # GTEVT^OREVNTX1: a PATIENT EVENT's OE/RR RELEASE EVENT (#100.5), as
+    # TYPE^EVENT^NAME^DISPLAY TEXT^DIALOG; nothing for an event not on file.
+    DataMapper.define(:order_event) do |m|
+      m.rpc "OREVNTX1 GTEVT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # PERSLIST^TIUSRVD: the user's PERSONAL DOCUMENT TYPE LIST (#8925.98) for
+    # a class, iTITLE^NAME rows, then dTITLE^NAME for the user's default.
+    DataMapper.define(:tiu_personal_title_list) do |m|
+      m.rpc "TIU PERSONAL TITLE LIST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # DOCPARM^TIUSRVP1 -> DOCPRM^TIULC1: the TIU DOCUMENT PARAMETERS
+    # (#8925.95) zero node the title inherits, then its USERS REQUIRING
+    # COSIGNATURE (#8925.955) as USR CLASS (#8930) IENs joined by ^.
+    DataMapper.define(:tiu_document_parameters) do |m|
+      m.rpc "TIU GET DOCUMENT PARAMETERS"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # The patient and visit setup reads VueCentric makes as it opens a chart,
+    # an encounter or a note, in OR CPRS GUI CHART.
+    # IMOLOC^ORIMO: 0 or more when the location is authorized for inpatient
+    # medications in a clinic (IMO); -1 without PSJ*5.0*111; -3 otherwise
+    # (the IHS change reads a clinic's ADMINISTER INPATIENT MEDS?, #44 2802).
+    DataMapper.define(:location_imo_authorized) do |m|
+      m.rpc "ORIMO IMOLOC"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # GUIMTD^DPTLK6: 1, MEANS TEST REQUIRED and the division's message when
+    # the patient needs a means test and the user's division displays it;
+    # 0 when not; -1 for no patient or a user division with no MEDICAL
+    # CENTER DIVISION (#40.8).
+    DataMapper.define(:dg_means_test_message) do |m|
+      m.rpc "DG CHK PAT/DIV MEANS TEST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # VISIT^ORWPCE -> GETLST^IBDF18A, DG SELECT VISIT TYPE CPT PROCEDURES:
+    # the count, then ^GROUP header rows and CPT^TEXT rows from the clinic's
+    # encounter form selection list.
+    DataMapper.define(:encounter_visit_types) do |m|
+      m.rpc "ORWPCE VISIT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # FACLIST^ORWCIRN: the patient's remote treating facilities,
+    # STATION^NAME^^LAST SEEN^1 rows, or one -1^reason row when remote data
+    # is not available (no CIRN MPI, no remote data view, or the ORWRP CIRN
+    # REMOTE DATA ALLOW parameter off).
+    DataMapper.define(:patient_remote_facilities) do |m|
+      m.rpc "ORWCIRN FACLIST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # TIUVISIT^TIUSRVA: 1 when the title allows one note per visit (TIU
+    # DOCUMENT PARAMETERS .1 is 0) and the patient has one on the visit,
+    # else 0.
+    DataMapper.define(:tiu_one_visit_note) do |m|
+      m.rpc "TIU ONE VISIT NOTE?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # SAVED^TIUSRVP1: 1 when the note was committed, or 0^reason when its
+    # author, transcriber or expected cosigner was disconnected while
+    # editing it (the "ASAVE" index of #8925).
+    DataMapper.define(:tiu_was_saved) do |m|
+      m.rpc "TIU WAS THIS SAVED?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
     end
 
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,

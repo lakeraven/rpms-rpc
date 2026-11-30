@@ -19,6 +19,7 @@ require "rpms_rpc/api/pov"
 class PccVfileReadsLiveTest < LiveSpec::Test
   runs_as :provider
   DFN = 4 # the build's demo patient, who carries exams, health factors and education
+  OTHER_DFN = 99_902 # DEMO,PATIENT TWO
 
   def test_exams_read_back_against_v_exam
     read = RpmsRpc::ExamComponent.for_patient(DFN)
@@ -59,7 +60,7 @@ class PccVfileReadsLiveTest < LiveSpec::Test
 
   def test_a_visits_diagnoses_read_back_against_v_pov
     visit = RpmsRpc::Pov.for_patient(DFN).first&.dig(:visit_ien) || first_pov_visit
-    read = RpmsRpc::Pov.for_visit(visit)
+    read = RpmsRpc::Pov.for_visit(DFN, visit)
     refute_empty read, "BGOVPOV GET answered no diagnoses for visit #{visit}"
     read.each do |pov|
       fields = entry("9000010.07", pov[:ien], ".01;.03;.04")
@@ -68,7 +69,8 @@ class PccVfileReadsLiveTest < LiveSpec::Test
       assert_equal pov[:narrative], fields.dig(".04", :external)
       assert_equal visit.to_i, pov[:visit_ien]
     end
-    assert_empty RpmsRpc::Pov.for_visit(999_999_999)
+    assert_nil RpmsRpc::Pov.for_visit(DFN, 999_999_999), "no visit holds IEN 999999999"
+    assert_nil RpmsRpc::Pov.for_visit(OTHER_DFN, visit), "Pov.for_visit(#{OTHER_DFN}, #{visit}) answered DFN #{DFN}'s visit"
   end
 
   private

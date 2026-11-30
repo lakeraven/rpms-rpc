@@ -3,30 +3,30 @@
 ---
 rpc: BGOVMSR GET
 entry_point: GET^BGOVMSR
-release_tag: main-969143e3-ydb
-image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, a published demo pair; DUZ 206)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-29T22:52:27Z'
+captured_at: '2026-11-30T02:25:46Z'
 note: Run on a throwaway container. Setup marks measurement 7 entered in error with
   BEHOVM2 EIE; nothing else is filed. Every visit on the build with a measurement
   is ambulatory (A), so no capture holds a reported (T, E) visit.
 captures:
 - name: for_visit/1
-  rpc: BGOVMSR GET
-  inputs:
-  - 6^0
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
-  raw_return: "5\0TMP^98^09/11/2026@21:34^5^6^MANAGER,SYSTEM^1\rPU^50^09/11/2026@21:34^6^6^MANAGER,SYSTEM^1\rRS^20^09/11/2026@21:34^7^6^MANAGER,SYSTEM^1\rBP^117/81^09/11/2026@21:34^8^6^MANAGER,SYSTEM^1\rO2^98^09/11/2026@21:34^9^6^MANAGER,SYSTEM^1\rPA^0^09/11/2026@21:34^10^6^MANAGER,SYSTEM^1\r"
-  sha256: c180c37455ccb92892fe613ae0fe738d9105630268c2ac7d5a6cf4240daec04f
-- name: for_visit/2
   rpc: BEHOENCX GETVISIT
   inputs:
   - '6'
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
-  raw_return: "6\03^3260911.1947^A^4^^1"
-  sha256: 68cf607db87af6284513eb34adcb34b7a6bb9e78e21befb8df80a02c0d44d1b7
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
+  raw_return: "5\03^3260911.1947^A^4^^1"
+  sha256: e0d94ce6a9ab6c41160c070dd702ac0ff0ca7e48fb46008faf100d8f5e81a337
+- name: for_visit/2
+  rpc: BGOVMSR GET
+  inputs:
+  - 6^0
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
+  raw_return: "6\0TMP^98^09/11/2026@21:34^5^6^MANAGER,SYSTEM^1\rPU^50^09/11/2026@21:34^6^6^MANAGER,SYSTEM^1\rRS^20^09/11/2026@21:34^7^6^MANAGER,SYSTEM^1\rBP^117/81^09/11/2026@21:34^8^6^MANAGER,SYSTEM^1\rO2^98^09/11/2026@21:34^9^6^MANAGER,SYSTEM^1\rPA^0^09/11/2026@21:34^10^6^MANAGER,SYSTEM^1\r"
+  sha256: e79a4819030995bcba91dbe5bee039568549b8d5f3e763b65bfa89f0d30d49bd
 - name: for_visit/3
   rpc: DDR GETS ENTRY DATA
   inputs:
@@ -34,7 +34,7 @@ captures:
     IENS: 5,
     FIELDS: 2;.07;1201
     FLAGS: IE
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "7\0[Data]\r9000010.01^5^.07^3260911.213436^SEP 11, 2026@21:34:36\r9000010.01^5^2^^\r9000010.01^5^1201^3260911.2134^SEP
     11, 2026@21:34\r"
   sha256: bd5996f1f6c93350fe6b8008222277f2c4f025d2e09b2e9be325535a6bb22a09
@@ -42,7 +42,7 @@ captures:
   rpc: BEHOVM2 VUNITS
   inputs:
   - TMP
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "8\0F^^^C^^"
   sha256: fe219ea0adcc82d753112894b7183fa4279ff1050fbd827927e8cd011d3341bd
 - name: for_visit/5
@@ -52,7 +52,7 @@ captures:
     IENS: 6,
     FIELDS: 2;.07;1201
     FLAGS: IE
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "9\0[Data]\r9000010.01^6^.07^3260911.213436^SEP 11, 2026@21:34:36\r9000010.01^6^2^^\r9000010.01^6^1201^3260911.2134^SEP
     11, 2026@21:34\r"
   sha256: a990855a79a371d3a0ecdd945c0f7123403101927bae86e16184d3b9a527b997
@@ -60,7 +60,7 @@ captures:
   rpc: BEHOVM2 VUNITS
   inputs:
   - PU
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "1\0/min^60^100^/min^60^100"
   sha256: d16150f2d7920b51c393b5ee65c468638a92dba477b136a5bf06ba90788b98fa
 - name: for_visit/7
@@ -70,7 +70,7 @@ captures:
     IENS: 7,
     FIELDS: 2;.07;1201
     FLAGS: IE
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "2\0[Data]\r9000010.01^7^.07^3260911.213436^SEP 11, 2026@21:34:36\r9000010.01^7^2^1^YES\r9000010.01^7^1201^3260911.2134^SEP
     11, 2026@21:34\r"
   sha256: 2d508ce3c6519fd235966a9f7ba39cfcdcfd0fad7c0ab60f309972be33f3730b
@@ -78,7 +78,7 @@ captures:
   rpc: BEHOVM2 VUNITS
   inputs:
   - RS
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "3\0/min^^^/min^^"
   sha256: 8c819c628d0ff0ad34f581b4247f13d2b3bc363915317b6ffff0aaf9a1770f36
 - name: for_visit/9
@@ -88,7 +88,7 @@ captures:
     IENS: 8,
     FIELDS: 2;.07;1201
     FLAGS: IE
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "4\0[Data]\r9000010.01^8^.07^3260911.213436^SEP 11, 2026@21:34:36\r9000010.01^8^2^^\r9000010.01^8^1201^3260911.2134^SEP
     11, 2026@21:34\r"
   sha256: 18467aac34f789581bc02d1848721e3a6e7f3baeea077bb1ce11d7eaf5f9260a
@@ -96,7 +96,7 @@ captures:
   rpc: BEHOVM2 VUNITS
   inputs:
   - BP
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "5\0mmHg^90^150^mmHg^90^150"
   sha256: 053f447349e0309c67ba4ad9cfedc51fc17966df7afe6e7bae0e6bdb3c3d919a
 - name: for_visit/11
@@ -106,7 +106,7 @@ captures:
     IENS: 9,
     FIELDS: 2;.07;1201
     FLAGS: IE
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "6\0[Data]\r9000010.01^9^.07^3260911.213436^SEP 11, 2026@21:34:36\r9000010.01^9^2^^\r9000010.01^9^1201^3260911.2134^SEP
     11, 2026@21:34\r"
   sha256: '08d764d8072f107c9a2fea7cd157fd0ba63688c1181dc5fb2b4893e08fb73a95'
@@ -114,7 +114,7 @@ captures:
   rpc: BEHOVM2 VUNITS
   inputs:
   - O2
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "7\0%^^^%^^"
   sha256: d0cb16826276433dea10a1dbc90ef446b9dd930609b00679ef217bbc394577d8
 - name: for_visit/13
@@ -124,7 +124,7 @@ captures:
     IENS: 10,
     FIELDS: 2;.07;1201
     FLAGS: IE
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "8\0[Data]\r9000010.01^10^.07^3260911.213436^SEP 11, 2026@21:34:36\r9000010.01^10^2^^\r9000010.01^10^1201^3260911.2134^SEP
     11, 2026@21:34\r"
   sha256: cab3661ccfcc55b12ddc18979d225d2d9eda8febcf5b585336d5cfafe39b4263
@@ -132,16 +132,23 @@ captures:
   rpc: BEHOVM2 VUNITS
   inputs:
   - PA
-  context: 'for_visit(6): demo patient 4''s vitals and their provenance'
+  context: 'for_visit(4, 6): demo patient 4''s vitals and their provenance'
   raw_return: "9\0^^^^^"
   sha256: 63c5bebf7f89e799f5d64d21446afc15e253a0533ff04e3d577034f20882da31
 - name: for_visit_none/1
-  rpc: BGOVMSR GET
+  rpc: BEHOENCX GETVISIT
   inputs:
-  - 999999^0
+  - '999999'
   context: for_visit of a visit IEN no visit holds
   raw_return: "5\0"
   sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: for_visit_another_patients/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '6'
+  context: 'for_visit(99902, 6): visit 6 is demo patient 4''s'
+  raw_return: "5\03^3260911.1947^A^4^^1"
+  sha256: e0d94ce6a9ab6c41160c070dd702ac0ff0ca7e48fb46008faf100d8f5e81a337
 - name: latest/1
   rpc: BGOVMSR LAST
   inputs:
@@ -344,9 +351,9 @@ captures:
     FLAGS: IE
   context: 'find(990001, 13): a height with no EVENT DATE/TIME'
   raw_return: "6\0[Data]\r9000010.01^13^.01^1^HT\r9000010.01^13^.02^990001^ALPHA,CASEY\r9000010.01^13^.03^14^JUL
-    16, 2026@09:00\r9000010.01^13^.04^63^63\r9000010.01^13^.07^3261129.213008^NOV
-    29, 2026@21:30:08\r9000010.01^13^2^^\r9000010.01^13^1201^^\r"
-  sha256: 5da6a687e080f4c898d4cbe8d32316bd16df28fbcbb2227c46fc20c7b6c759ac
+    16, 2026@09:00\r9000010.01^13^.04^63^63\r9000010.01^13^.07^3261129.231919^NOV
+    29, 2026@23:19:19\r9000010.01^13^2^^\r9000010.01^13^1201^^\r"
+  sha256: 71808c134dc3d5115a7c8c6961ee44841fbf73c578969ce56cf190e53cac740e
 - name: find_visit_date/3
   rpc: BEHOENCX GETVISIT
   inputs:

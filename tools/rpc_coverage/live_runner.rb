@@ -39,6 +39,7 @@ require "rpms_rpc/version"
 require "rpms_rpc/cia_client"
 require "rpms_rpc/mappings"
 Dir[File.join(LIB, "rpms_rpc/api/*.rb")].each { |f| require f }
+require "rpms_rpc/api/behavioral_health/encounters"
 require_relative "rpc_coverage"
 require_relative "wire_trace"
 
@@ -208,16 +209,71 @@ puts "using DFN=#{ctx[:dfn]}"
 
 visits = run.call("Encounter.for_patient") { RpmsRpc::Encounter.for_patient(ctx[:dfn]) }
 ctx[:visit] = first_ien(visits, :visit_ien, :ien, :id)
+ctx[:visit_dfn] = ctx[:dfn] if ctx[:visit]
 # Encounter.for_patient lists no visit for the demo patients, so the visit-scoped reads take the first VISIT (#9000010)
-# on file, which may be another patient's.
+# on file and its patient (.05): each visit read answers only for a visit of the patient it is asked about.
 unless ctx[:visit]
   on_file = run.call("DdrFileman.lister(VISIT)") { RpmsRpc::DdrFileman.lister(file: "9000010", fields: ".05", flags: "IP", max: "1") }
-  ctx[:visit] = first_ien(on_file && on_file[:entries], :ien)
+  entry = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
+  ctx[:visit], ctx[:visit_dfn] = entry[:ien], entry[:pieces].first if entry
 end
+# VueCentric's visit list (BEHOENCX VISITLST) gives the discovered patient's own visit, for the read of its providers.
+own_visits = run.call("Encounter.visits") { RpmsRpc::Encounter.visits(ctx[:dfn]) }
+ctx[:own_visit] = first_ien(own_visits, :visit_ien)
+# The signed-on user's first alert, for the read of its message.
+alerts = run.call("Notifications.inbox") { RpmsRpc::Notifications.inbox }
+ctx[:alert] = Array(alerts).map { |a| a[:alert_id].to_s }.find { |id| !id.empty? }
 notes = run.call("ProgressNote.list") { RpmsRpc::ProgressNote.list(ctx[:dfn]) }
 ctx[:note] = first_ien(notes, :ien, :note_ien, :id)
+ctx[:note_dfn] = ctx[:dfn] if ctx[:note]
+# The discovered demo patient has no signed note, so then the note reads take the first TIU DOCUMENT (#8925) on file and its
+# patient (.02): the PCE reads answer only for a note of the patient they are asked about.
+unless ctx[:note]
+  on_file = run.call("DdrFileman.lister(TIU DOCUMENT)") { RpmsRpc::DdrFileman.lister(file: "8925", fields: ".02", flags: "IP", max: "1") }
+  document = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
+  ctx[:note], ctx[:note_dfn] = document[:ien], document[:pieces].first if document
+end
+# The note's title, for the title reads the note editor makes.
+ctx[:title] = run.call("ProgressNote.title_ien") { RpmsRpc::ProgressNote.title_ien(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
 orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
+# Order.summaries takes ORDER (#100) ids: the discovered patient's first order, or when it has none the first order on file.
+ctx[:any_order] = ctx[:order]
+ctx[:any_order_dfn] = ctx[:dfn] if ctx[:any_order]
+# Each order read answers only for an order on its patient's list, so the first order on file comes with its patient (.02).
+unless ctx[:any_order]
+  on_file = run.call("DdrFileman.lister(ORDER)") { RpmsRpc::DdrFileman.lister(file: "100", fields: ".02", flags: "IP", max: "1") }
+  entry = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.end_with?(";DPT(") }
+  ctx[:any_order], ctx[:any_order_dfn] = entry[:ien], entry[:pieces].first.split(";").first if entry
+end
+# The release-event read takes the first delayed event of the order's patient.
+if ctx[:any_order]
+  events = run.call("Order.delayed_events(any order's patient)") { RpmsRpc::Order.delayed_events(ctx[:any_order_dfn]) }
+  ctx[:patient_event] = Array(events).first&.dig(:event_ien)
+end
+# Consult.find reads a request only when its patient's list gives it. The discovered demo patient has no consult, so then
+# the consult reads take the first REQUEST/CONSULTATION (#123) on file and its patient (.02).
+consults = run.call("Consult.for_patient") { RpmsRpc::Consult.for_patient(ctx[:dfn]) }
+ctx[:consult] = first_ien(consults, :ien)
+ctx[:consult_dfn] = ctx[:dfn] if ctx[:consult]
+unless ctx[:consult]
+  on_file = run.call("DdrFileman.lister(REQUEST/CONSULTATION)") { RpmsRpc::DdrFileman.lister(file: "123", fields: ".02", flags: "IP", max: "1") }
+  request = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
+  ctx[:consult], ctx[:consult_dfn] = request[:ien], request[:pieces].first if request
+end
+# The consult dialog's service reads take the first service the tree lists under ALL SERVICES.
+services = run.call("Consult.services") { RpmsRpc::Consult.services }
+ctx[:consult_service] = Array(services).find { |s| s[:parent_ien] }&.dig(:ien)
+# The lab reads take the discovered patient when it has LAB DATA (#63). The demo patient it finds has none, so then they
+# take the patient of the first #63 entry on file whose parent file (.02) is PATIENT (#2).
+lab_range = run.call("Lab.result_date_range") { RpmsRpc::Lab.result_date_range(ctx[:dfn]) }
+ctx[:lab_dfn] = ctx[:dfn] if lab_range && lab_range[:newest]
+unless ctx[:lab_dfn]
+  on_file = run.call("DdrFileman.lister(LAB DATA)") do
+    RpmsRpc::DdrFileman.lister(file: "63", fields: ".02;.03", flags: "IP", max: "1", screen: "I $P($G(^LR(Y,0)),U,2)=2")
+  end
+  ctx[:lab_dfn] = Array(on_file && on_file[:entries]).map { |e| e[:pieces][1].to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+end
 probs = run.call("Problem.for_patient") { RpmsRpc::Problem.for_patient(ctx[:dfn]) }
 ctx[:problem] = first_ien(probs, :ien, :id)
 # The duplicate check takes a SNOMED CT concept the patient's integrated list (BGOPROB GET) holds. When it holds none
@@ -230,6 +286,25 @@ unless ctx[:snomed]
   end
   ctx[:snomed] = Array(coded && coded[:entries]).map { |e| e[:pieces].first.to_s }.find { |c| c.match?(/\A[1-9]\d{5,17}\z/) }
 end
+# An outpatient pharmacy orderable item (#101.43, ID ending 99PSP) and a dispense drug (#50) of it, for the medication
+# dialog's checks.
+pharmacy_items = run.call("DdrFileman.lister(ORDERABLE ITEMS)") do
+  RpmsRpc::DdrFileman.lister(file: "101.43", fields: "2", flags: "IP", max: "1", screen: "I $P($G(^ORD(101.43,Y,0)),U,2)[\"99PSP\"")
+end
+pharmacy_item = Array(pharmacy_items && pharmacy_items[:entries]).first
+ctx[:orderable] = pharmacy_item && pharmacy_item[:ien]
+pharmacy_oi = pharmacy_item && pharmacy_item[:pieces].first.to_i
+if pharmacy_oi.to_i.positive?
+  drugs = run.call("DdrFileman.lister(DRUG)") do
+    RpmsRpc::DdrFileman.lister(file: "50", fields: ".01", flags: "IP", max: "1", screen: "I +$G(^PSDRUG(Y,2))=#{pharmacy_oi}")
+  end
+  ctx[:drug] = first_ien(drugs && drugs[:entries], :ien)
+end
+# The outpatient medication dialog (#101.41), for the read that asks whether a dialog is an IV quick order.
+ctx[:dialog] = run.call("Order.dialog_ien") { RpmsRpc::Order.dialog_ien("PSO OERR") }
+# An education topic (#9999999.09), for the read that asks whether a PCE item maps to a CPT.
+topics = run.call("DdrFileman.lister(EDUCATION TOPICS)") { RpmsRpc::DdrFileman.lister(file: "9999999.09", fields: ".01", max: "1") }
+ctx[:education_topic] = first_ien(topics && topics[:entries], :ien)
 roots = run.call("NoteTemplate.roots") { RpmsRpc::NoteTemplate.roots(duz) }
 ctx[:template] = first_ien(roots, :ien, :id)
 hlocs = run.call("Scheduling.hospital_locations") { RpmsRpc::Scheduling.hospital_locations }
@@ -250,8 +325,17 @@ cases = {
   "UserManagement.find" => -> { RpmsRpc::UserManagement.find(duz) },
   "Practitioner.search(\"PROV\")" => -> { RpmsRpc::Practitioner.search("PROV") },
   "Practitioner.find" => -> { RpmsRpc::Practitioner.find(duz) },
-  "Notifications.inbox" => -> { RpmsRpc::Notifications.inbox },
-  "Order.expired_search_start" => -> { RpmsRpc::Order.expired_search_start },
+"Order.expired_search_start" => -> { RpmsRpc::Order.expired_search_start },
+"Orwu.dialog_datetime(\"T\")" => -> { RpmsRpc::Orwu.dialog_datetime("T") },
+"Orwu.valid_datetime(\"T-7\")" => -> { RpmsRpc::Orwu.valid_datetime("T-7") },
+"Orwu.external_name" => -> { RpmsRpc::Orwu.external_name(duz, "200") },
+"Encounter.anytime_encounters?" => -> { RpmsRpc::Encounter.anytime_encounters? },
+"ESignature.pki_user?" => -> { RpmsRpc::ESignature.pki_user? },
+"ESignature.pki_site?" => -> { RpmsRpc::ESignature.pki_site? },
+"Order.pfss_active?" => -> { RpmsRpc::Order.pfss_active? },
+  "Authentication.has_security_key?(\"PROVIDER\")" => -> { RpmsRpc::Authentication.has_security_key?(duz, "PROVIDER") },
+  "Agg.available?" => -> { RpmsRpc::Agg.available? },
+  "PatientSelection.find(\"X\")" => -> { RpmsRpc::PatientSelection.find("X") },
   # patient chart
   "Patient.find" => -> { RpmsRpc::Patient.find(d) },
   "Patient.brief_header" => -> { RpmsRpc::Patient.brief_header(d) },
@@ -285,6 +369,9 @@ cases = {
   "Phr.counts" => -> { RpmsRpc::Phr.counts(d) },
   "Order.sheets_for_patient" => -> { RpmsRpc::Order.sheets_for_patient(d) },
   "Order.unsigned_for_patient" => -> { RpmsRpc::Order.unsigned_for_patient(d) },
+  # the Orders tab's VueCentric-only reads (ADR 0011)
+  "Order.delayed_events" => -> { RpmsRpc::Order.delayed_events(d) },
+  "Order.clinical_indications" => -> { RpmsRpc::Order.clinical_indications(d) },
   "Problem.provider_list" => -> { RpmsRpc::Problem.provider_list(d) },
   "Problem.coded_active" => -> { RpmsRpc::Problem.coded_active(d) },
   "Reminders.categories" => -> { RpmsRpc::Reminders.categories(d, ctx[:location]) },
@@ -310,23 +397,113 @@ cases = {
 # sends no RPC, so it is an argument here, not a case (#795).
 cases["Vital.template"] = -> { RpmsRpc::Vital.template(d, RpmsRpc::Encounter.visit_string(ctx[:location], today, "A")) } if ctx[:location]
 cases["Reminders.applicable"] = -> { RpmsRpc::Reminders.applicable(d, ctx[:location]) } # location optional: sent empty when unknown (#238)
-cases["BehavioralHealth.visit_information"] = -> { RpmsRpc::BehavioralHealth.visit_information(ctx[:visit]) } if ctx[:visit]
-cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit]) } if ctx[:visit]
-cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit]) } if ctx[:visit]
-cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit]) } if ctx[:visit]
-cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit], duz) } if ctx[:visit]
-cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note]) } if ctx[:note]
+cases["DgPatientSelect.means_test_message"] = -> { RpmsRpc::DgPatientSelect.means_test_message(d) }
+cases["Patient.remote_facilities"] = -> { RpmsRpc::Patient.remote_facilities(d) }
+if ctx[:location]
+  cases["Location.imo_authorized?"] = -> { RpmsRpc::Location.imo_authorized?(d, ctx[:location]) }
+  cases["Encounter.visit_types"] = -> { RpmsRpc::Encounter.visit_types(ctx[:location]) }
+end
+if ctx[:title] && ctx[:location]
+  cases["ProgressNote.one_visit_note_exists?"] = lambda {
+    RpmsRpc::ProgressNote.one_visit_note_exists?(d, ctx[:title], RpmsRpc::Encounter.visit_string(ctx[:location], today, "A"))
+  }
+end
+cases["ProgressNote.saved_state"] = -> { RpmsRpc::ProgressNote.saved_state(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["BehavioralHealth.visit_information"] = -> { RpmsRpc::BehavioralHealth.visit_information(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit_dfn], ctx[:visit], duz) } if ctx[:visit]
+cases["Encounter.providers"] = -> { RpmsRpc::Encounter.providers(d, ctx[:own_visit]) } if ctx[:own_visit]
+cases["Notifications.message"] = -> { RpmsRpc::Notifications.message(ctx[:alert]) } if ctx[:alert]
+cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+# what VueCentric asks before it edits or signs a note, and the PCE reads that find the note's visit
+cases["ProgressNote.authorize"] = -> { RpmsRpc::ProgressNote.authorize(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ESignature.which_action"] = -> { RpmsRpc::ESignature.which_action(ctx[:note_dfn], ctx[:note], duz) } if ctx[:note]
+cases["ClinicalEvent.visit_for_note"] = -> { RpmsRpc::ClinicalEvent.visit_for_note(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
+cases["ClinicalEvent.visit_status"] = -> { RpmsRpc::ClinicalEvent.visit_status(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
+cases["ClinicalEvent.note_visit_string"] = -> { RpmsRpc::ClinicalEvent.note_visit_string(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
+cases["ProgressNote.title_print_name"] = -> { RpmsRpc::ProgressNote.title_print_name(ctx[:title]) } if ctx[:title]
+cases["ProgressNote.consult_title?"] = -> { RpmsRpc::ProgressNote.consult_title?(ctx[:title]) } if ctx[:title]
+cases["ProgressNote.record_flag_title?"] = -> { RpmsRpc::ProgressNote.record_flag_title?(ctx[:title]) } if ctx[:title]
+cases["ProgressNote.requires_cosignature?"] = -> { RpmsRpc::ProgressNote.requires_cosignature?(ctx[:title]) } if ctx[:title]
+cases["ProgressNote.has_text?"] = -> { RpmsRpc::ProgressNote.has_text?(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ProgressNote.request_reference"] = -> { RpmsRpc::ProgressNote.request_reference(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ProgressNote.interdisciplinary_attachable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_attachable(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ProgressNote.interdisciplinary_receivable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_receivable(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ProgressNote.titles"] = -> { RpmsRpc::ProgressNote.titles }
+cases["Medication.valid_schedule?(\"Q2H\")"] = -> { RpmsRpc::Medication.valid_schedule?("Q2H") }
+cases["Medication.valid_quantity?(90)"] = -> { RpmsRpc::Medication.valid_quantity?(90) }
+cases["Medication.prescriber_authorization"] = -> { RpmsRpc::Medication.prescriber_authorization(duz) }
+cases["RefillRequest.queue"] = -> { RpmsRpc::RefillRequest.queue }
+cases["RefillRequest.queue_count"] = -> { RpmsRpc::RefillRequest.queue_count(d) }
+cases["Medication.schedules"] = -> { RpmsRpc::Medication.schedules(d) }
+cases["Order.iv_quick_order?"] = -> { RpmsRpc::Order.iv_quick_order?(ctx[:dialog]) } if ctx[:dialog]
+cases["Encounter.cpt_mappings"] = -> { RpmsRpc::Encounter.cpt_mappings([ "#{ctx[:education_topic]};AUTTEDT(" ]) } if ctx[:education_topic]
+cases["Encounter.field_codes"] = -> { RpmsRpc::Encounter.field_codes("9000010.16", ".06") }
+if ctx[:orderable] && ctx[:drug]
+  q2h = [ { units: "1", schedule: "Q2H" } ]
+  cases["Medication.default_days_supply"] = -> { RpmsRpc::Medication.default_days_supply(d, drug_ien: ctx[:drug], orderable_ien: ctx[:orderable], doses: q2h) }
+  cases["Medication.quantity_for_days"] = -> { RpmsRpc::Medication.quantity_for_days(d, drug_ien: ctx[:drug], days_supply: 30, doses: q2h) }
+end
+cases["Order.controlled_substance?"] = -> { RpmsRpc::Order.controlled_substance?(ctx[:any_order_dfn], ctx[:any_order]) } if ctx[:any_order]
+cases["Order.dea_text"] = -> { RpmsRpc::Order.dea_text }
+cases["Order.dea_signing_info"] = -> { RpmsRpc::Order.dea_signing_info(d) }
+if ctx[:any_order]
+  cases["Order.find"] = -> { RpmsRpc::Order.find(ctx[:any_order_dfn], ctx[:any_order]) }
+  cases["Order.patient_event_ien"] = -> { RpmsRpc::Order.patient_event_ien(ctx[:any_order_dfn], ctx[:any_order]) }
+end
+cases["Order.event"] = -> { RpmsRpc::Order.event(ctx[:any_order_dfn], ctx[:patient_event]) } if ctx[:patient_event]
+cases["ProgressNote.personal_titles"] = -> { RpmsRpc::ProgressNote.personal_titles }
+cases["ProgressNote.document_parameters"] = -> { RpmsRpc::ProgressNote.document_parameters(ctx[:title] || RpmsRpc::ProgressNote::PROGRESS_NOTES_CLASS) }
+cases["Medication.dea_check_fails?"] = -> { RpmsRpc::Medication.dea_check_fails?(ctx[:orderable], duz) } if ctx[:orderable]
+cases["Order.orderable_inactive_message"] = -> { RpmsRpc::Order.orderable_inactive_message(ctx[:orderable]) } if ctx[:orderable]
+if ctx[:orderable] && ctx[:drug]
+  cases["Medication.max_refills"] = lambda {
+    RpmsRpc::Medication.max_refills(d, drug_ien: ctx[:drug], days_supply: 90, orderable_ien: ctx[:orderable])
+  }
+end
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
+cases["Order.summaries"] = -> { RpmsRpc::Order.summaries(ctx[:any_order_dfn], [ ctx[:any_order] ]) } if ctx[:any_order]
+cases["Consult.find"] = -> { RpmsRpc::Consult.find(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
+cases["Consult.resubmittable"] = -> { RpmsRpc::Consult.resubmittable(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
+cases["Consult.fetch_text"] = -> { RpmsRpc::Consult.fetch_text(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
+cases["Consult.unresolved"] = -> { RpmsRpc::Consult.unresolved(d) }
+if ctx[:consult_service]
+  cases["Consult.provisional_diagnosis_prompt"] = -> { RpmsRpc::Consult.provisional_diagnosis_prompt(ctx[:consult_service]) }
+  cases["Consult.prerequisites"] = -> { RpmsRpc::Consult.prerequisites(d, ctx[:consult_service]) }
+end
+cases["Lab.specimen"] = -> { RpmsRpc::Lab.specimen(ctx[:lab_dfn]) } if ctx[:lab_dfn]
 cases["Problem.details"] = -> { RpmsRpc::Problem.details(d, ctx[:problem]) } if ctx[:problem]
-cases["Problem.audit_history"] = -> { RpmsRpc::Problem.audit_history(ctx[:problem]) } if ctx[:problem]
-cases["Problem.integrated_entry"] = -> { RpmsRpc::Problem.integrated_entry(ctx[:problem]) } if ctx[:problem]
+cases["Problem.audit_history"] = -> { RpmsRpc::Problem.audit_history(d, ctx[:problem]) } if ctx[:problem]
+cases["Problem.integrated_entry"] = -> { RpmsRpc::Problem.integrated_entry(d, ctx[:problem]) } if ctx[:problem]
 cases["Problem.duplicate_check"] = -> { RpmsRpc::Problem.duplicate_check(d, ctx[:snomed]) } if ctx[:snomed]
 cases["Reminders.education_topics"] = -> { RpmsRpc::Reminders.education_topics(ctx[:reminder]) } if ctx[:reminder]
 cases["Reminders.web_references"] = -> { RpmsRpc::Reminders.web_references(ctx[:reminder]) } if ctx[:reminder]
 cases["NoteTemplate.items"] = -> { RpmsRpc::NoteTemplate.items(ctx[:template]) } if ctx[:template]
 cases["NoteTemplate.boilerplate"] = -> { RpmsRpc::NoteTemplate.boilerplate(ctx[:template]) } if ctx[:template]
+cases["NoteTemplate.access_level"] = -> { RpmsRpc::NoteTemplate.access_level(ctx[:template], duz) } if ctx[:template]
 cases["NoteTemplate.text"] = -> { RpmsRpc::NoteTemplate.text([ "|PATIENT NAME|" ], dfn: ctx[:dfn]) }
+# The Behavioral Health print displays take a patient with BH records: the first MHSS RECORD (#9002011) on file and its
+# patient (.08), that record's patient's first suicide form and PCC problem. The PCC problem display is queued first of
+# these (see the maintainer's note).
+if ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)
+  bh_on_file = run.call("DdrFileman.lister(MHSS RECORD)") { RpmsRpc::DdrFileman.lister(file: "9002011", fields: ".08", flags: "IP", max: "1") }
+  bh_record = Array(bh_on_file && bh_on_file[:entries]).first
+  if bh_record
+    bh, bh_dfn = RpmsRpc::BehavioralHealth::Encounters, bh_record[:pieces].first
+    bh_problem = Array(run.call("BehavioralHealth::Encounters.pcc_problems") { bh.pcc_problems(bh_dfn) }).first
+    bh_form = Array(run.call("BehavioralHealth.suicide_forms(MHSS RECORD's patient)") do
+      RpmsRpc::BehavioralHealth.suicide_forms(bh_dfn, from: "2000101", to: "5001231")
+    end).first
+    cases["BehavioralHealth::Encounters.pcc_problem_display"] = -> { bh.pcc_problem_display(bh_dfn, bh_problem[:ien]) } if bh_problem
+    cases["BehavioralHealth::Encounters.encounter_form"] = -> { bh.encounter_form(bh_dfn, bh_record[:ien]) }
+    cases["BehavioralHealth::Encounters.suicide_form_display"] = -> { bh.suicide_form_display(bh_dfn, bh_form[:ien]) } if bh_form
+    cases["BehavioralHealth::Encounters.health_summary"] = -> { bh.health_summary(bh_dfn, type: "ADULT REGULAR") }
+    cases["BehavioralHealth::Encounters.face_sheet"] = -> { bh.face_sheet(bh_dfn) }
+  end
+end
 # The Behavioral Health reads run under AMHGRPC, which IHS gives only to BH staff: a role without it (the provider, since
 # openrpms#1299) is refused them by design, so they run only as a role that holds it (README, Test roles).
 unless ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)

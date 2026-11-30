@@ -53,12 +53,7 @@ module RpmsRpc
       reply = lines(call(:ddr_filer, *filer_params(mode: mode, rows: rows, iens: iens, flags: flags)))
       return nil if reply.nil?
 
-      resolved = reply.filter_map { |l| l.match(/\A\+(\d+),\^(.*)\z/) }
-                      .to_h { |md| [ md[1].to_i, md[2] ] }
-      errors = error_block(reply)
-      data = reply.any? { |line| line.include?("[Data]") }
-      errors = [ "no [Data] marker in DDR FILER reply: #{reply.first}" ] + errors unless data
-      { success: data && errors.empty?, iens: resolved, errors: errors }
+      parse_filer_reply(reply)
     rescue RpmsRpc::Client::FrameTooLongError => e
       # A value the wire would mis-frame is refused before anything is sent
       # (#472): nothing was filed, and the errors array says why.
@@ -394,6 +389,18 @@ module RpmsRpc
     end
 
     public
+
+    # The #filer result for the lines of a DDR FILER reply (from #lines).
+    # Public for the reason #parse_lister_reply is: a caller holding its own
+    # client parses its FILER reply with the grammar #filer uses.
+    def parse_filer_reply(reply)
+      resolved = reply.filter_map { |l| l.match(/\A\+(\d+),\^(.*)\z/) }
+                      .to_h { |md| [ md[1].to_i, md[2] ] }
+      errors = error_block(reply)
+      data = reply.any? { |line| line.include?("[Data]") }
+      errors = [ "no [Data] marker in DDR FILER reply: #{reply.first}" ] + errors unless data
+      { success: data && errors.empty?, iens: resolved, errors: errors }
+    end
 
     # Parse the lines from #lines. Public so a caller that read DDR LISTER
     # on its own client uses the same grammar as #lister. #lister always

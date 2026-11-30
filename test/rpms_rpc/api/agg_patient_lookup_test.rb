@@ -182,29 +182,32 @@ class AggPatientLookupTest < Minitest::Test
     assert_equal "Y", RpmsRpc::Patient.lookup("BEACON").first[:sens_flag]
   end
 
-  # -- SSN masking is a wire behaviour, not patient data ---------------------
+  # -- The gem gives an SSN only as its last four digits ----------------------
 
-  # AGGPTLKP.m:124 — without the AGZVIEWSSN security key the routine returns
-  # "XXX-XX-" _ $E(SSN,6,9) in a division search. That is a redaction, not an
-  # identifier, and a caller that stores it has stored a fake SSN.
-  def test_masked_ssn_is_not_surfaced_as_an_ssn
+  # A reply that carries a masked SSN ("XXX-XX-" and four digits) keeps the
+  # four digits and nothing else.
+  def test_a_masked_ssn_in_a_reply_keeps_its_last_four_digits
     replay("by_name")
 
     row = RpmsRpc::Patient.lookup("ALPHA").first
 
     assert_nil row[:ssn]
     assert_equal true, row[:ssn_masked]
+    assert_match(/\A\d{4}\z/, row[:ssn_last4])
   end
 
-  # The same line skips the mask when ALL=1, so an all-divisions search sends
-  # the whole SSN to a user without AGZVIEWSSN.
-  def test_unmasked_ssn_is_surfaced
+  # The gem masks a whole SSN in a reply to its last four digits.
+  def test_the_gem_masks_a_whole_ssn_in_a_reply_to_its_last_four_digits
     replay("all_divisions")
+    reply = CapturedReplies.flow_script(SLUG, "all_divisions").fetch("AGG LOOKUP PATIENTS").first
+    assert_includes reply, "666021001", "the recorded reply holds the whole number"
 
     row = RpmsRpc::Patient.lookup("ALPHA", all_divisions: true).last
 
-    assert_equal "666021001", row[:ssn]
-    assert_equal false, row[:ssn_masked]
+    assert_nil row[:ssn]
+    assert_equal true, row[:ssn_masked]
+    assert_equal "1001", row[:ssn_last4]
+    refute(row.values.any? { |v| v.to_s.include?("666021001") }, "no field carries the whole number")
   end
 
   def test_a_patient_with_no_ssn_has_none
@@ -214,6 +217,7 @@ class AggPatientLookupTest < Minitest::Test
 
     assert_nil row[:ssn]
     assert_equal false, row[:ssn_masked]
+    assert_nil row[:ssn_last4]
   end
 
   # -- Wire framing: this RPC returns a GLOBAL ARRAY, not a printable string --

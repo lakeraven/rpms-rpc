@@ -115,8 +115,8 @@ class EncounterSaveBehoenpcLiveTest < LiveSpec::Test
 
     # BGOVPOV GET carries the concept's description in piece 21, not its ID
     # (rpms-rpc#927): Pov.for_visit names it snomed_description.
-    got = RpmsRpc::Pov.for_visit(visit).find { |row| row[:ien].to_s == pov_ien }
-    refute_nil got, "Pov.for_visit(#{visit}) does not list V POV #{pov_ien}"
+    got = RpmsRpc::Pov.for_visit(dfn, visit).find { |row| row[:ien].to_s == pov_ien }
+    refute_nil got, "Pov.for_visit(#{dfn}, #{visit}) does not list V POV #{pov_ien}"
     assert_equal PREFERRED_TERM, got[:snomed_description], "BGOVPOV GET piece 21 for V POV #{pov_ien}"
 
     assert_equal 1, result[:procedures].size, result[:procedures].inspect

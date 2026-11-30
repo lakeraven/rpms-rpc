@@ -98,10 +98,16 @@ module RpmsRpc
     # that LEGL files as asked. Not RIEN or DFN: PARS's S @NAME=VALUE would
     # overwrite the verified ones. Not AGGLNEBY: its EXEC files DUZ whatever
     # the value. Not ALIASCK: it has no field and no EXEC. Both would answer
-    # success while filing nothing the caller asked. Not AGGLNPRF: .04 is a
-    # screened pointer to #9000030 that LEGL files unchecked; a later slice
-    # can add an existence read.
-    LEGAL_NAME_PARMS = %w[AGGLNDTC AGGLNMC AGGLGDOC].freeze
+    # success while filing nothing the caller asked. AGGLNPRF (.04 PROOF
+    # PROVIDED) is a pointer to #9000030 screened to an entry whose TYPE (.02)
+    # holds "N" (^DD(9000033,.04,0)), which LEGL files unchecked, so it is
+    # sent only after a read of that entry passes the screen.
+    LEGAL_NAME_PARMS = %w[AGGLNDTC AGGLNMC AGGLGDOC AGGLNPRF].freeze
+    # An add files the date (.01), the name (.03) and the proof (.04), and the
+    # document number (.05) when given. The name and the proof are the file's
+    # identifiers (^DD(9000033,0,"ID")), and UPDATE^DIE refuses a new row
+    # without them ("lacks some required identifiers").
+    LEGAL_NAME_ADD_REQUIRED = %w[AGGLNDTC AGGLNMC AGGLNPRF].freeze
     # LEGL files with FILE^DIE flags "" (internal, no input transform), so each
     # value is checked here: [what it must be, check of the value bytes].
     # AGGLNDTC goes through DATE^AGGUL1, which turns a %DT failure into "";
@@ -110,11 +116,14 @@ module RpmsRpc
     LEGAL_NAME_RULES = {
       "AGGLNDTC" => [ "an absolute MM/DD/YYYY day in 1800-2699", ->(text) { legal_name_absolute_date?(text) } ],
       "AGGLNMC" => [ "3 to 45 bytes", ->(text) { (3..45).cover?(text.bytesize) } ],
-      "AGGLGDOC" => [ "3 to 20 bytes", ->(text) { (3..20).cover?(text.bytesize) } ]
+      "AGGLGDOC" => [ "3 to 20 bytes", ->(text) { (3..20).cover?(text.bytesize) } ],
+      "AGGLNPRF" => [ "a #9000030 entry number of 1 to 15 digits", ->(text) { text.match?(LEGAL_NAME_RIEN) } ]
     }.freeze
     LEGAL_NAME_YEARS = (1800..2699) # %DT's year range (DIDT.m:76)
     LEGAL_NAME_FILE = "9000033"                       # LEGAL NAME (^AUPNNAMC)
-    LEGAL_NAME_CONTEXT = "CIAV VUECENTRIC"            # the ownership read's option
+    LEGAL_NAME_PROOF_FILE = "9000030"                 # PROOF PROVIDED's file (^AUPNELM)
+    LEGAL_NAME_PROOF_TYPE = "N"                       # the .04 screen: $P(^(0),U,2)["N"
+    LEGAL_NAME_CONTEXT = "CIAV VUECENTRIC"            # the DDR reads' and the add's option
     LEGAL_NAME_RIEN = /\A[1-9]\d{0,14}\z/             # 1 to 15 digits, no leading zero
     UPDATE_SPECIAL_MULTIPLES_RPC = "AGG UPDATE SPECIAL MULTIPLES" # UPD^AGGPOTH
     UPDATE_MULTIPLE_RECORD_RPC = "AGG UPDATE A MULTIPLE RECORD" # UPD^AGGMLUPD
@@ -244,6 +253,11 @@ module RpmsRpc
     # chart. Send all name pieces, including empty ones, to clear server
     # locals left by an earlier call. Candidates require review, not a Ruby
     # guess that a different DOB/sex makes a name collision safe (#407).
+    #
+    # Each candidate is a Patient.lookup row, so it carries the last four
+    # digits of an SSN (ssn_last4) and never the whole number: a person
+    # reviewing candidates tells them apart by name, birth date, HRN and those
+    # four digits, and a public client holds no more than that.
     def registration_candidates(params)
       require_relative "patient"
 
@@ -367,21 +381,24 @@ module RpmsRpc
     end
     shape :update_aliases, resource: "agg", verb: "PUT", path: "/patients/{dfn}/agg/aliases"
 
-    # LEGL^AGGPTNAM (AGGPTNAM.m:57-109): edit ("A" or "" with a RIEN) or delete
-    # ("D") one existing LEGAL NAME row (#9000033) of the patient. A delete runs
+    # LEGL^AGGPTNAM (AGGPTNAM.m:57-109): add, edit ("A" or "" with a RIEN) or
+    # delete ("D") one LEGAL NAME row (#9000033) of the patient. A delete runs
     # ^DIK on ^AUPNNAMC( and ignores PARMS (:70-72). An edit runs PARS (:111+),
-    # re-points the row's .02 to this DFN (:83) and files the window's fields.
+    # re-points the row's .02 to this DFN (:83), files ENTERED BY (.06) and
+    # the patient's last update (#9000001 .03, .12) (:84-85), files the
+    # window's fields, and flags the patient for export (EDIT^AGGEXPRT, :106).
     #
-    # A blank-RIEN add (^DIC DIC(0)="L", :76-79) is refused as :invalid_rien:
-    # it is not supported in this slice. DFN and RIEN are an Integer or a
-    # String, proc a String; each is copied once to a plain String of its
-    # bytes, and that copy is checked and sent (never the caller's to_s).
-    # RIEN is 1-15 digits. RIEN and DFN are not accepted as parameters. An
-    # edit carries exactly one parameter, one of LEGAL_NAME_PARMS (AGGLNPRF is
-    # left for a later slice). Both PARMS loops (:87, PARS :112) quit after
-    # the entry that set BMXSEC, which LEGL sets only for a name not on the
-    # window (:91, :116), so never for a call this wrapper sends. LEGL does not
-    # NEW BMXSEC (:58-59). The BMX broker clears it (BMXMBRK.m:152,
+    # An add is proc "A" with a blank RIEN (nil, "" or spaces). It always
+    # creates a new row of the patient's own, and LEGL is sent only as an edit
+    # of that row, by its RIEN; see the add below. A blank RIEN with proc "D"
+    # or "" is :invalid_rien. DFN and RIEN are an Integer or a String, proc a
+    # String; each is copied once to a plain String of its bytes, and that
+    # copy is checked and sent (never the caller's to_s). RIEN is 1-15 digits.
+    # RIEN and DFN are not accepted as parameters. An edit carries exactly one
+    # parameter, one of LEGAL_NAME_PARMS. Both PARMS loops (:87, PARS :112)
+    # quit after the entry that set BMXSEC, which LEGL sets only for a name not
+    # on the window (:91, :116), so never for a call this wrapper sends. LEGL
+    # does not NEW BMXSEC (:58-59). The BMX broker clears it (BMXMBRK.m:152,
     # BMXMON.m:244), but no CIA or XWB routine references it, so over CIA
     # (which this gem uses) one left set by an earlier AGG call stays and the
     # loops stop after the first entry. With one entry per edit LEGL files the
@@ -396,6 +413,10 @@ module RpmsRpc
     # absolute MM/DD/YYYY day in years 1800-2699: DATE^AGGUL1 resolves a
     # relative date against DT, which is set at sign-on and can be stale, and
     # turns a date %DT refuses into "", which deletes the row (DIEF.m:56).
+    # AGGLNPRF is the #9000030 entry number of the proof; before it is sent
+    # that entry's TYPE (.02) is read (DDR GETS ENTRY DATA, flags "I") and must
+    # hold "N", the .04 field's screen; else :proof_unverified, with nothing
+    # filed.
     #
     # Ownership: before LEGL the row's .02 is read (DDR GETS ENTRY DATA, flags
     # "I", under CIAV VUECENTRIC). GETSC^DDR2 cuts the IENS's trailing comma
@@ -412,6 +433,26 @@ module RpmsRpc
     # written: :unknown: AGGDATA is filed before AGGDATAI and ERR^AGGPTUPD
     # only appends $C(31), so a partial write may stand. A success row naming
     # another RIEN is :legal_name_unverified with written: true.
+    #
+    # The add takes AGGLNDTC, AGGLNMC and AGGLNPRF, and AGGLGDOC optionally
+    # (LEGAL_NAME_ADD_REQUIRED): the date comes from the caller, never from the
+    # server's day. It runs inside AG's edit lock on the patient (Agg.editing,
+    # AGG LOCK PATIENT; a patient AG does not know is :invalid_dfn there), and
+    # each DDR call runs under CIAV VUECENTRIC:
+    # 1. the proof's TYPE is read, as for an edit (:proof_unverified);
+    # 2. DDR LISTER lists the patient's rows on the "C" index (.02). A row of
+    #    this patient with the same date and name is :legal_name_exists, with
+    #    its ien:, and nothing is filed: a retry or a second submit adds no
+    #    second row. A read that fails is :lookup_failed, with nothing filed;
+    # 3. DDR FILER mode ADD at IENS "+1," files .01 (the FileMan date), .02
+    #    (the DFN), .03, .04 and .05 when given: a new row, every time. A
+    #    refusal is :filer_failed; no reply is nil (the outcome is unknown);
+    # 4. the edit above runs on the new RIEN with AGGLNMC set to the same
+    #    name, so AG files ENTERED BY, stamps the patient's last update and
+    #    flags the export. When that edit does not answer success for the RIEN,
+    #    the row stands: { success: false, error: :legal_name_unstamped,
+    #    written: true, ien: }, and proc "D" on that RIEN removes it.
+    # Returns { success: true, ien: } for the new row.
     def update_legal_names(dfn:, proc:, rien:, params: {}, client: RpmsRpc.client)
       dfn_bytes = legal_name_bytes(dfn)
       dfn_text = dfn_bytes && canonical_dfn(dfn_bytes)
@@ -424,7 +465,9 @@ module RpmsRpc
 
       rien_text = legal_name_bytes(rien)
       if rien.nil? || rien_text&.strip&.empty?
-        return legal_name_failure(:invalid_rien, "a RIEN is required: a blank-RIEN add is not supported")
+        return add_legal_name(legal_name_wire(dfn_text), params, client) if proc_text == "A"
+
+        return legal_name_failure(:invalid_rien, "a RIEN is required for an edit or a delete; an add is proc A")
       end
       unless rien_text&.match?(LEGAL_NAME_RIEN)
         return legal_name_failure(:invalid_rien, "RIEN must be a positive integer of at most 15 digits")
@@ -439,13 +482,11 @@ module RpmsRpc
       return refusal if refusal
 
       parms = pairs.map { |name, value| "#{legal_name_wire(name)}=#{legal_name_wire(value)}" }.join(PARM_DELIM)
+      proof = pairs.to_h["AGGLNPRF"]
       legal_name_on_wire(client) do
-        owner = legal_name_patient(client, rien_text)
-        next legal_name_failure(:rien_unverified, "file 9000033 RIEN #{rien_text} .02 did not verify") if owner.nil?
-        next legal_name_failure(:rien_not_for_dfn, "file 9000033 RIEN #{rien_text} is not DFN #{dfn_text}") if owner != dfn_text
+        next legal_name_proof_refusal(proof) if proof && !legal_name_proof?(client, legal_name_wire(proof))
 
-        reply = in_context(client) { call_array(client, UPDATE_LEGAL_NAMES_RPC, dfn_text, proc_text, rien_text, parms) }
-        legal_name_result(reply, rien_text)
+        legal_name_send(client, dfn_text, proc_text, rien_text, parms)
       end
     end
     shape :update_legal_names, resource: "agg", verb: "PUT", path: "/patients/{dfn}/agg/legal-names"
@@ -864,12 +905,31 @@ module RpmsRpc
     end
 
     # The row's internal .02 as canonical DFN text, or nil when the read does
-    # not prove one: a stray, altered, error or malformed reply, or lines that
-    # are not exactly "[Data]" and "9000033^RIEN^.02^OWNER^" (GETSC^DDR2 cuts
-    # the IENS's comma, DDR2.m:32) with a canonical OWNER. A broker error
-    # raised by the read propagates.
+    # not prove one (legal_name_field) or the value is not a canonical DFN.
     def legal_name_patient(client, rien_text)
-      param = DdrFileman.gets_entry_param(file: LEGAL_NAME_FILE, iens: "#{rien_text},", fields: ".02", flags: "I")
+      owner = legal_name_field(client, LEGAL_NAME_FILE, rien_text, ".02")
+      owner&.match?(/\A[1-9]\d*\z/) ? legal_name_wire(owner) : nil
+    end
+
+    # Whether #9000030 entry +proof_text+ passes the .04 screen: its TYPE (.02)
+    # holds "N". False for an entry not on file and for a read that proves nothing.
+    def legal_name_proof?(client, proof_text)
+      type = legal_name_field(client, LEGAL_NAME_PROOF_FILE, proof_text, ".02")
+      !type.nil? && type.include?(LEGAL_NAME_PROOF_TYPE)
+    end
+
+    def legal_name_proof_refusal(proof)
+      legal_name_failure(:proof_unverified, "AGGLNPRF #{legal_name_wire(proof)} is not a file 9000030 entry " \
+                                            "whose TYPE holds #{LEGAL_NAME_PROOF_TYPE}")
+    end
+
+    # One field's internal value (binary) from DDR GETS ENTRY DATA, flags "I",
+    # under CIAV VUECENTRIC, or nil when the read does not prove it: a stray,
+    # altered, error or malformed reply, or lines that are not exactly
+    # "[Data]" and "FILE^IEN^FIELD^VALUE^" (GETSC^DDR2 cuts the IENS's comma,
+    # DDR2.m:32). A broker error raised by the read propagates.
+    def legal_name_field(client, file, ien_text, field)
+      param = DdrFileman.gets_entry_param(file: file, iens: "#{ien_text},", fields: field, flags: "I")
       raw = ContextScope.scoped(client, LEGAL_NAME_CONTEXT) do
         client.call_rpc(DataMapper[:ddr_gets_entry_data].rpc_name, param)
       end
@@ -879,10 +939,129 @@ module RpmsRpc
       header, row, *rest = DdrFileman.lines(raw).map(&:b)
       return nil unless header == "[Data]" && row && rest.empty?
 
-      file, iens, field, owner, external, *extra = row.split("^", -1)
-      return nil unless [ file, iens, field, external ] == [ LEGAL_NAME_FILE, rien_text, ".02", "" ] && extra.empty?
+      got_file, iens, got_field, value, external, *extra = row.split("^", -1)
+      return nil unless [ got_file, iens, got_field, external ] == [ file, ien_text, field, "" ] && extra.empty?
 
-      owner.match?(/\A[1-9]\d*\z/) ? legal_name_wire(owner) : nil
+      value
+    end
+
+    # The ownership read, then LEGL: an edit or delete of the row +rien_text+.
+    def legal_name_send(client, dfn_text, proc_text, rien_text, parms)
+      owner = legal_name_patient(client, rien_text)
+      return legal_name_failure(:rien_unverified, "file 9000033 RIEN #{rien_text} .02 did not verify") if owner.nil?
+      return legal_name_failure(:rien_not_for_dfn, "file 9000033 RIEN #{rien_text} is not DFN #{dfn_text}") if owner != dfn_text
+
+      reply = in_context(client) { call_array(client, UPDATE_LEGAL_NAMES_RPC, dfn_text, proc_text, rien_text, parms) }
+      legal_name_result(reply, rien_text)
+    end
+
+    # The add (see update_legal_names): checks, then the lock, the proof read,
+    # the patient's rows, DDR FILER ADD and the edit of the new row.
+    def add_legal_name(dfn_text, params, client)
+      pairs = legal_name_pairs(params)
+      return pairs if pairs.is_a?(Hash)
+
+      refusal = legal_name_add_refusal(pairs)
+      return refusal if refusal
+
+      values = pairs.to_h { |name, value| [ legal_name_wire(name), legal_name_wire(value) ] }
+      legal_name_on_wire(client) do
+        editing(dfn: dfn_text, client: client) { file_legal_name(client, dfn_text, values) }
+      end
+    end
+
+    # nil when an add may be sent: allowlisted names, each once, the required
+    # three present, every value one LEGL would file as asked.
+    def legal_name_add_refusal(pairs)
+      names = pairs.map(&:first)
+      return legal_name_failure(:invalid_param, "a parameter is named more than once") if names.uniq.size != names.size
+
+      unknown = names.find { |name| !LEGAL_NAME_PARMS.include?(name) }
+      return legal_name_failure(:invalid_param, "#{unknown.inspect} is not a Legal Names parameter") if unknown
+      unless (LEGAL_NAME_ADD_REQUIRED - names).empty?
+        return legal_name_failure(:invalid_param, "an add needs #{LEGAL_NAME_ADD_REQUIRED.join(', ')}")
+      end
+
+      pairs.each do |name, value|
+        problem = legal_name_value_problem(name, value)
+        return legal_name_failure(:invalid_param, "#{name} #{problem}") if problem
+      end
+      nil
+    end
+
+    def file_legal_name(client, dfn, values)
+      return legal_name_proof_refusal(values.fetch("AGGLNPRF")) unless legal_name_proof?(client, values.fetch("AGGLNPRF"))
+
+      rows = legal_name_rows(client, dfn)
+      return legal_name_failure(:lookup_failed, "file 9000033 rows of DFN #{dfn} did not read") if rows.nil?
+
+      day = legal_name_fm_date(values.fetch("AGGLNDTC"))
+      name = values.fetch("AGGLNMC")
+      same = rows.find { |row| row[:pieces][0, 3].map(&:b) == [ day, dfn, name ].map(&:b) }
+      if same
+        return { success: false, error: :legal_name_exists, ien: same[:ien].to_i,
+                 message: "DFN #{dfn} already has the legal name #{name} on #{values.fetch('AGGLNDTC')}" }
+      end
+
+      filed = legal_name_add_row(client, dfn, day, values)
+      return nil if filed.nil?
+      return legal_name_failure(:filer_failed, filed[:errors].join("\n")) unless filed[:success]
+
+      legal_name_stamp(client, dfn, filed[:iens][1].to_s, name)
+    end
+
+    # The rows the "C" index (.02) lists for the DFN, as LISTER entries
+    # (pieces .01, .02, .03; a partial match can list another DFN, which the
+    # caller compares), or nil for a read that cannot be had whole: no reply,
+    # a reply the client had to repair, an error, no data section, or a
+    # continuation.
+    def legal_name_rows(client, dfn)
+      param = DdrFileman.lister_param(file: LEGAL_NAME_FILE, fields: "@;.01;.02;.03", flags: "IP", xref: "C", part: dfn)
+      raw = ContextScope.scoped(client, LEGAL_NAME_CONTEXT) { client.call_rpc(DataMapper[:ddr_lister].rpc_name, param) }
+      return nil if raw.respond_to?(:altered?) && raw.altered?
+
+      lines = DdrFileman.lines(raw)
+      listed = lines && DdrFileman.parse_lister_reply(lines)
+      return nil if listed.nil? || listed[:error] || !listed[:data] || listed[:more]
+
+      listed[:entries]
+    end
+
+    # DDR FILER mode ADD of one new row at "+1,": the DdrFileman#filer result,
+    # or nil for no reply.
+    def legal_name_add_row(client, dfn, day, values)
+      fields = { ".01" => day, ".02" => dfn, ".03" => values.fetch("AGGLNMC"), ".04" => values.fetch("AGGLNPRF") }
+      fields[".05"] = values["AGGLGDOC"] if values.key?("AGGLGDOC")
+      rows = fields.map { |field, value| { file: LEGAL_NAME_FILE, field: field, iens: "+1,", value: value } }
+      params = DdrFileman.filer_params(mode: "ADD", rows: rows)
+      raw = ContextScope.scoped(client, LEGAL_NAME_CONTEXT) { client.call_rpc(DataMapper[:ddr_filer].rpc_name, *params) }
+      lines = DdrFileman.lines(raw)
+      lines && DdrFileman.parse_filer_reply(lines)
+    end
+
+    # The edit of the new row that has AG file ENTERED BY, stamp the patient
+    # and flag the export: { success: true, ien: } when it answers success for
+    # the row, else :legal_name_unstamped with written: true.
+    def legal_name_stamp(client, dfn, ien_text, name)
+      unless ien_text.match?(LEGAL_NAME_RIEN)
+        return { success: false, error: :legal_name_unverified, written: :unknown,
+                 message: "DDR FILER answered success without the new RIEN (#{ien_text.inspect})" }
+      end
+
+      ien_text = legal_name_wire(ien_text.b)
+      stamped = legal_name_send(client, dfn, "", ien_text, "AGGLNMC=#{name}")
+      return stamped if stamped == { success: true, ien: ien_text.to_i }
+
+      { success: false, error: :legal_name_unstamped, written: true, ien: ien_text.to_i,
+        message: "file 9000033 row #{ien_text} was added, but the edit that files ENTERED BY and stamps the " \
+                 "patient did not answer success (#{stamped ? stamped[:error] : 'no reply'}); " \
+                 "proc D on that RIEN removes the row" }
+    end
+
+    # An absolute MM/DD/YYYY day (already checked) as its FileMan date.
+    def legal_name_fm_date(text)
+      month, day, year = text.split("/").map { |part| Integer(part, 10) }
+      format("%<y>d%<m>02d%<d>02d", y: year - 1700, m: month, d: day)
     end
 
     # interpret_entry_write, plus: a success row must name the requested RIEN.

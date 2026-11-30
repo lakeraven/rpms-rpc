@@ -119,11 +119,28 @@ class LabResultsTest < Minitest::Test
     assert_raises(RpmsRpc::Client::RpcError) { RpmsRpc::Lab.results(990_031, from: FROM, to: TO) }
   end
 
+  # Lab.results with no to: walks from the day after the server's today,
+  # read with ORWU DT, not this process's (rpms-rpc#741). The capture's
+  # server answered 3261130.065028 while the capturing workstation's date
+  # was 2026-11-29, so the walk started at 3261201.
+  def test_results_with_no_to_walks_from_the_day_after_the_servers_today
+    replay("results_default_to")
+
+    got = RpmsRpc::Lab.results(990_031, from: FROM)
+
+    assert_equal [ "CH 1110 2", "CH 1107 2", "CH 1103 1" ], got.map { |s| s[:accession] }
+    assert_equal [ "ORWU DT", [ "NOW", "TS" ] ], sent.first
+    assert_equal [ "990031", "3261201", "1", "1" ], sent[1][1]
+    assert_equal CapturedReplies.flow_calls(SLUG, "results_default_to"), sent
+  end
+
   # Lab.specimen with no from: asks from tomorrow (rpms-rpc#840): a blank
   # DATE1 is inverse date 9999999 to SELECT^LR7OGM, and nothing is older
-  # than that. The capture sent 3261120 (the day after it ran); the gem
-  # sends the day after today, and the routine answers the same newest
-  # specimen for any day after it.
+  # than that. Tomorrow is the day after the server's today, read with ORWU
+  # DT (rpms-rpc#741): a workstation whose date is behind the server's
+  # would miss a specimen collected on the server's today. The capture's
+  # server answered 3261130.065029 on a workstation dated 2026-11-29, so
+  # the gem sent 3261201.
   def test_specimen_with_no_from_reads_the_newest_specimen
     replay("specimen_default")
 
@@ -131,15 +148,15 @@ class LabResultsTest < Minitest::Test
 
     assert_equal [ "CH", Time.new(2026, 11, 10, 9, 15), "CH 1110 2" ], got.values_at(:area, :collected_at, :accession)
     assert_equal [ "COVID-19 Negative", "96" ], got[:tests].map { |t| t[:value] }
-    tomorrow = RpmsRpc::FilemanDateParser.format_date(Date.today + 1)
-    assert_equal [ [ "ORWLRR INTERIMG", [ "990031", tomorrow, "1", "1" ] ] ], sent
+    assert_equal [ [ "ORWU DT", [ "NOW", "TS" ] ], [ "ORWLRR INTERIMG", [ "990031", "3261201", "1", "1" ] ] ], sent
+    assert_equal CapturedReplies.flow_calls(SLUG, "specimen_default"), sent
   end
 
   def test_specimen_with_no_from_is_nil_for_a_patient_with_no_lab_data
     replay("specimen_no_lab_data")
 
     assert_nil RpmsRpc::Lab.specimen(4)
-    assert_equal [ "ORWLRR INTERIMG" ], sent.map(&:first)
+    assert_equal [ "ORWU DT", "ORWLRR INTERIMG" ], sent.map(&:first)
   end
 
   # The newest specimen answered twice: a reply that does not step older

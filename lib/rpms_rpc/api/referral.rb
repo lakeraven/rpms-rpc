@@ -147,7 +147,7 @@ module RpmsRpc
     # reply at all, find reads as it did before it.
     def find(dfn, ien)
       return nil unless positive_id?(dfn) && positive_id?(ien)
-      return nil unless for_patient(dfn).any? { |row| row[:ien].to_s == ien.to_s }
+      return nil unless patients?(dfn, ien)
       return nil if numbered?(ien) == false
 
       record = in_context { DataMapper.referral_detail.fetch_one(ien.to_s) }
@@ -274,11 +274,23 @@ module RpmsRpc
     end
     shape :update, resource: "referrals", verb: "PUT", path: "/referrals/{ien}"
 
-    # The STANDARD IHS REFERRAL LETTER as text (PRINT^BMCRPC5, BMCRPC5.m:50-64).
-    def print(ien, *params)
+    # The STANDARD IHS REFERRAL LETTER for one of the patient's referrals, as
+    # text (PRINT^BMCRPC5, BMCRPC5.m:50-64).
+    #
+    #   print(dfn, ien) => "..."
+    #
+    # BMC PRINT REFERRAL takes the referral alone, so print takes the patient
+    # too and prints only a referral on the patient's list (for_patient, BMC
+    # SEARCH REFERRAL with no filters, as find does; rpms-rpc#919): nil for a
+    # referral the list does not give, with only the list sent; nil, with
+    # nothing sent, for a DFN or an IEN that is not a positive integer.
+    def print(dfn, ien, *params)
+      return nil unless positive_id?(dfn) && positive_id?(ien)
+      return nil unless patients?(dfn, ien)
+
       bmc_text(:bmc_print_referral, ien.to_s, *params)
     end
-    shape :print, resource: "referrals", verb: "POST", path: "/referrals/{ien}/print"
+    shape :print, resource: "referrals", verb: "POST", path: "/patients/{dfn}/referrals/{ien}/print"
 
     def update_status(ien, status, *params)
       bmc_scalar_result(:bmc_referral_status_update, ien.to_s, status.to_s, *params)
@@ -521,16 +533,26 @@ module RpmsRpc
     end
     private :follow_up_params
 
-    # What record_follow_up reads back: STATUS OF REFERRAL (.15, internal),
-    # the date of service it files (1106, FileMan internal, e.g.
-    # "3261204.093"), and the referral's CASE notes (#90001.03, type C),
-    # oldest first, as { ien:, date:, text: }, or nil when DDR LISTER cannot
-    # list them all. Read with DDR GETS ENTRY DATA and DDR LISTER, in the
-    # caller's option. Nil, with nothing sent, for a non-IEN; nil when the
-    # referral is not on file.
-    def follow_up_state(ien)
+    # What record_follow_up reads back, for one of the patient's referrals:
+    # STATUS OF REFERRAL (.15, internal), the date of service it files (1106,
+    # FileMan internal, e.g. "3261204.093"), and the referral's CASE notes
+    # (#90001.03, type C), oldest first, as { ien:, date:, text: }, or nil
+    # when DDR LISTER cannot list them all. Read with DDR GETS ENTRY DATA and
+    # DDR LISTER, in the caller's option.
+    #
+    #   follow_up_state(dfn, ien) => { status:, appointment:, case_notes: }
+    #
+    # DDR GETS ENTRY DATA reads the referral by its IEN alone, so
+    # follow_up_state takes the patient too and reads only a referral on the
+    # patient's list (for_patient, BMC SEARCH REFERRAL with no filters, under
+    # BMCRPC, as find does; rpms-rpc#919): nil for a referral the list does
+    # not give, a referral not on file included, with only the list sent;
+    # nil, with nothing sent, for a DFN or an IEN that is not a positive
+    # integer.
+    def follow_up_state(dfn, ien)
       id = referral_ien(ien)
-      return nil unless id
+      return nil unless id && positive_id?(dfn)
+      return nil unless patients?(dfn, id)
 
       entry = DdrFileman.gets_entry(file: REFERRAL_FILE, iens: "#{id},", fields: ".15;1106", flags: "I")
       return nil if entry.nil? || entry[:error]
@@ -542,7 +564,7 @@ module RpmsRpc
         case_notes: case_notes(id)
       }
     end
-    shape :follow_up_state, resource: "referrals", verb: "GET", path: "/referrals/{ien}/follow-up-state"
+    shape :follow_up_state, resource: "referrals", verb: "GET", path: "/patients/{dfn}/referrals/{ien}/follow-up-state"
 
     # CONSULTATION STATUS (1306) codes.
     CONSULTATION_STATUSES = { "P" => "PENDING", "R" => "REVIEWED" }.freeze
@@ -984,6 +1006,13 @@ module RpmsRpc
 
     def positive_id?(value)
       value.to_s.match?(/\A[1-9]\d*\z/)
+    end
+
+    # Whether the referral is on the patient's list (for_patient, BMC SEARCH
+    # REFERRAL with no filters): the binding find, print and follow_up_state
+    # make before they read the referral (rpms-rpc#919).
+    def patients?(dfn, ien)
+      for_patient(dfn).any? { |row| row[:ien].to_s == ien.to_s }
     end
 
     # Bind BMCRPC for the duration of the block and restore the caller's

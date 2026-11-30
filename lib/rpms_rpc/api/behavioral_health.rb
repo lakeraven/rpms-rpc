@@ -3,6 +3,7 @@
 require_relative "behavioral_health/wire"
 require_relative "behavioral_health/save_error"
 require_relative "behavioral_health/save_guard"
+require_relative "../behavioral_health_patient_records"
 require_relative "ddr_fileman"
 require_relative "../shape"
 
@@ -357,8 +358,22 @@ module RpmsRpc
 
     EMPTY_ENCOUNTER_DATE = "1700,,,12,0"
 
-    # Detail for one visit, or nil when the visit is not on file.
-    def visit_information(visit_ien)
+    # Detail for one of the patient's visits, or nil when the visit is not on
+    # file or not the patient's.
+    #
+    # Each read of one visit, plan, form or intake answers only the requested
+    # patient's record (rpms-rpc#919): it asks the patient's own list first
+    # (PatientRecords: AMHG GET VISITS, TREATMENT PLANS, SUICIDE FORMS or
+    # INTAKE DOCUMENTS) and reads only an id on it. Any other id answers nil
+    # with only the list sent; a DFN or id that is not a positive integer
+    # answers nil with nothing sent.
+    def visit_information(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { visit_information_row(visit_ien) }
+    end
+    shape :visit_information, resource: "behavioral-health", verb: "GET",
+                              path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/information"
+
+    def visit_information_row(visit_ien)
       mapping = DataMapper[:amhg_visit_information]
       response = call_amhg(mapping, visit_ien)
       row = mapping.parse_many(frame_rows(response)).first
@@ -384,7 +399,7 @@ module RpmsRpc
         ehr:                  flag?(row[:ehr_flag])
       }
     end
-    shape :visit_information, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/information"
+    private :visit_information_row
 
     # Add or edit one BH VISIT (#9002011) through AMHG SAVE VISIT
     # (VISIT^AMHGSVF, AMHGSVF.m:11-45). One pipe-delimited AMHSTR. The
@@ -1069,8 +1084,12 @@ module RpmsRpc
     # -- visit detail tabs ---------------------------------------------------
 
     # Activity tab. One row (AMHGDVF.m:291).
-    def visit_activity(visit_ien)
-      row = first_row(:amhg_visit_activity, visit_ien)
+    def visit_activity(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { visit_activity_row(first_row(:amhg_visit_activity, visit_ien)) }
+    end
+    shape :visit_activity, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/activity"
+
+    def visit_activity_row(row)
       return nil if row.nil?
 
       {
@@ -1084,66 +1103,70 @@ module RpmsRpc
         interpreter_utilized: flag?(row[:interpreter_utilized])
       }
     end
-    shape :visit_activity, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/activity"
+    private :visit_activity_row
 
     # POV / diagnosis list. :code_pointer is a pointer into the POV code file,
     # NOT a record address — the subfile IEN is never emitted (AMHGDVF.m:64).
-    def visit_axis_ii(visit_ien)
-      code_rows(:amhg_visit_axis_ii, visit_ien)
+    def visit_axis_ii(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { code_rows(:amhg_visit_axis_ii, visit_ien) }
     end
-    shape :visit_axis_ii, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/axis-ii"
+    shape :visit_axis_ii, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/axis-ii"
 
     # Psychosocial stressors. Same pointer caveat as {visit_axis_ii}.
-    def visit_axis_iv(visit_ien)
-      code_rows(:amhg_visit_axis_iv, visit_ien)
+    def visit_axis_iv(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { code_rows(:amhg_visit_axis_iv, visit_ien) }
     end
-    shape :visit_axis_iv, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/axis-iv"
+    shape :visit_axis_iv, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/axis-iv"
 
     # Free-text Axis III lines. Carets were translated to spaces upstream
     # (AMHGDVF.m:88), so nothing here can contain one.
-    def visit_axis_iii(visit_ien)
-      text_lines(:amhg_visit_axis_iii, visit_ien)
+    def visit_axis_iii(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { text_lines(:amhg_visit_axis_iii, visit_ien) }
     end
-    shape :visit_axis_iii, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/axis-iii"
+    shape :visit_axis_iii, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/axis-iii"
 
     # Axis V and GAF. Always one row on the wire, even when both are empty
     # (AMHGDVF.m:123) — we return the pair with nils rather than nil, because
-    # "asked and both blank" is a real answer here.
-    def visit_axis_v(visit_ien)
-      row = first_row(:amhg_visit_axis_v, visit_ien)
-      return { axis_v: nil, gaf: nil } if row.nil?
-
-      { axis_v: presence(row[:axis_v]), gaf: presence(row[:gaf]) }
+    # "asked and both blank" is a real answer here. nil for a visit that is
+    # not the patient's.
+    def visit_axis_v(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) do
+        row = first_row(:amhg_visit_axis_v, visit_ien)
+        row.nil? ? { axis_v: nil, gaf: nil } : { axis_v: presence(row[:axis_v]), gaf: presence(row[:gaf]) }
+      end
     end
-    shape :visit_axis_v, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/axis-v"
+    shape :visit_axis_v, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/axis-v"
 
     # Chief complaint. The wire sends the raw node with no caret sanitisation
     # (AMHGDVF.m:140), so this is read as a whole line — caret-splitting it
     # would invent columns out of the clinician's punctuation.
-    def visit_chief_complaint(visit_ien)
-      text_lines(:amhg_visit_chief_complaint, visit_ien).first
+    def visit_chief_complaint(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { text_lines(:amhg_visit_chief_complaint, visit_ien).first }
     end
-    shape :visit_chief_complaint, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/chief-complaint"
+    shape :visit_chief_complaint, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/chief-complaint"
 
     # SOAP text. Two sources, one shape: a TIU-backed note is served by
     # TIU^AMHGDVF2 (AMHGDVF.m:153) with the same header and row layout.
-    def visit_soap(visit_ien)
-      text_lines(:amhg_visit_soap, visit_ien)
+    def visit_soap(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { text_lines(:amhg_visit_soap, visit_ien) }
     end
-    shape :visit_soap, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/soap"
+    shape :visit_soap, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/soap"
 
-    def visit_comment_appointment(visit_ien)
-      text_lines(:amhg_visit_comment_appointment, visit_ien)
+    def visit_comment_appointment(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { text_lines(:amhg_visit_comment_appointment, visit_ien) }
     end
-    shape :visit_comment_appointment, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/comment-appointment"
+    shape :visit_comment_appointment, resource: "behavioral-health", verb: "GET",
+                                      path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/comment-appointment"
 
     # Assessment text. Keyed by INTAKE IEN, not visit IEN, despite the RPC
     # name — AMHGDINT.m:114 walks ^AMHRINTK. The keyword argument exists so a
-    # caller cannot pass a visit IEN by habit and silently get [].
-    def visit_assessment(intake_ien:)
-      text_lines(:amhg_visit_assessment, intake_ien)
+    # caller cannot pass a visit IEN by habit and silently get []. Bound
+    # through the patient's intake documents (PatientRecords.intake?).
+    def visit_assessment(dfn, intake_ien:)
+      PatientRecords.bound(:intake?, dfn, intake_ien) { text_lines(:amhg_visit_assessment, intake_ien) }
     end
-    shape :visit_assessment, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/intakes/{intake_ien}/visit-assessment"
+    shape :visit_assessment, resource: "behavioral-health", verb: "GET",
+                             path: "/patients/{dfn}/behavioral-health/intakes/{intake_ien}/visit-assessment"
 
     # Screenings recorded on a visit.
     #
@@ -1156,7 +1179,12 @@ module RpmsRpc
     # This returns a collection because the wire says it is one, and because
     # the defect is upstream and may be patched. Callers MUST NOT present the
     # result as a complete screening list.
-    def visit_screenings(visit_ien)
+    def visit_screenings(dfn, visit_ien)
+      PatientRecords.bound(:visit?, dfn, visit_ien) { screening_rows(visit_ien) }
+    end
+    shape :visit_screenings, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/visits/{visit_ien}/screenings"
+
+    def screening_rows(visit_ien)
       mapping = DataMapper[:amhg_visit_screening]
       mapping.parse_many(frame_rows(call(mapping, visit_ien))).map do |row|
         {
@@ -1168,7 +1196,7 @@ module RpmsRpc
         }
       end
     end
-    shape :visit_screenings, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/visits/{visit_ien}/screenings"
+    private :screening_rows
 
     # -- treatment plans -----------------------------------------------------
 
@@ -1210,10 +1238,15 @@ module RpmsRpc
     end
     shape :treatment_plans, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/treatment-plans"
 
-    # One treatment plan, or nil. Dates are INTERNAL FileMan here — see the
-    # note on {treatment_plans}.
-    def treatment_plan(plan_ien)
-      row = on_file_row(:amhg_treatment_plan, plan_ien)
+    # One of the patient's treatment plans, or nil. Dates are INTERNAL
+    # FileMan here — see the note on {treatment_plans}. Each plan read is
+    # bound through the patient's plans (PatientRecords.treatment_plan?).
+    def treatment_plan(dfn, plan_ien)
+      PatientRecords.bound(:treatment_plan?, dfn, plan_ien) { treatment_plan_row(on_file_row(:amhg_treatment_plan, plan_ien)) }
+    end
+    shape :treatment_plan, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/treatment-plans/{plan_ien}"
+
+    def treatment_plan_row(row)
       return nil if row.nil?
 
       {
@@ -1231,7 +1264,7 @@ module RpmsRpc
         dsm4:                flag?(row[:dsm4])
       }
     end
-    shape :treatment_plan, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/treatment-plans/{plan_ien}"
+    private :treatment_plan_row
 
     # Reviews recorded against a plan.
     #
@@ -1242,38 +1275,45 @@ module RpmsRpc
     # IEN~name pairs, not completion status (AMHGDTP.m:193-194). We surface
     # them as :review_provider / :review_supervisor identities and expose no
     # "complete" key at all, so the misnomer cannot propagate.
-    def treatment_plan_reviews(plan_ien)
-      mapping = DataMapper[:amhg_treatment_plan_reviews]
-      mapping.parse_many(frame_rows(call(mapping, plan_ien))).map do |row|
-        {
-          ien: row[:ien],
-          plan_ien:           row[:plan_ien],
-          review_date:        presence(row[:review_date]),
-          next_review_date:   presence(row[:next_review_date]),
-          review_provider:    split_ien_name(row[:review_provider_raw]),
-          review_supervisor:  split_ien_name(row[:review_supervisor_raw])
-        }
+    def treatment_plan_reviews(dfn, plan_ien)
+      PatientRecords.bound(:treatment_plan?, dfn, plan_ien) do
+        mapping = DataMapper[:amhg_treatment_plan_reviews]
+        mapping.parse_many(frame_rows(call(mapping, plan_ien))).map do |row|
+          {
+            ien: row[:ien],
+            plan_ien:           row[:plan_ien],
+            review_date:        presence(row[:review_date]),
+            next_review_date:   presence(row[:next_review_date]),
+            review_provider:    split_ien_name(row[:review_provider_raw]),
+            review_supervisor:  split_ien_name(row[:review_supervisor_raw])
+          }
+        end
       end
     end
-    shape :treatment_plan_reviews, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/treatment-plans/{plan_ien}/reviews"
+    shape :treatment_plan_reviews, resource: "behavioral-health", verb: "GET",
+                                   path: "/patients/{dfn}/behavioral-health/treatment-plans/{plan_ien}/reviews"
 
     # Plan participants. No per-row identifier: AMHGDTP.m:215 emits the plan
     # IEN and never the subfile IEN, so these cannot be addressed for edit.
-    def treatment_plan_participants(plan_ien)
-      mapping = DataMapper[:amhg_treatment_plan_participants]
-      mapping.parse_many(frame_rows(call(mapping, plan_ien))).map do |row|
-        { plan_ien: row[:plan_ien],
-          participant: presence(row[:participant]),
-          relationship: presence(row[:relationship]) }
+    def treatment_plan_participants(dfn, plan_ien)
+      PatientRecords.bound(:treatment_plan?, dfn, plan_ien) do
+        mapping = DataMapper[:amhg_treatment_plan_participants]
+        mapping.parse_many(frame_rows(call(mapping, plan_ien))).map do |row|
+          { plan_ien: row[:plan_ien],
+            participant: presence(row[:participant]),
+            relationship: presence(row[:relationship]) }
+        end
       end
     end
-    shape :treatment_plan_participants, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/treatment-plans/{plan_ien}/participants"
+    shape :treatment_plan_participants, resource: "behavioral-health", verb: "GET",
+                                        path: "/patients/{dfn}/behavioral-health/treatment-plans/{plan_ien}/participants"
 
     # Plan narrative. Raw nodes, no caret sanitisation (AMHGDTP.m:168).
-    def treatment_plan_narrative(plan_ien)
-      text_lines(:amhg_treatment_plan_narrative, plan_ien)
+    def treatment_plan_narrative(dfn, plan_ien)
+      PatientRecords.bound(:treatment_plan?, dfn, plan_ien) { text_lines(:amhg_treatment_plan_narrative, plan_ien) }
     end
-    shape :treatment_plan_narrative, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/treatment-plans/{plan_ien}/narrative"
+    shape :treatment_plan_narrative, resource: "behavioral-health", verb: "GET",
+                                     path: "/patients/{dfn}/behavioral-health/treatment-plans/{plan_ien}/narrative"
 
     # -- suicide risk --------------------------------------------------------
 
@@ -1307,9 +1347,14 @@ module RpmsRpc
     # One suicide risk form, or nil. All sixteen columns — the header is built
     # across two SETs (AMHGDSF.m:19-20) and a reader that stops at the first
     # loses Lethality, LocationofAct, LocationOther, Disposition and
-    # DispositionText.
-    def suicide_form(form_ien)
-      row = on_file_row(:amhg_suicide_form, form_ien)
+    # DispositionText. Each form read is bound through the patient's forms
+    # (PatientRecords.suicide_form?).
+    def suicide_form(dfn, form_ien)
+      PatientRecords.bound(:suicide_form?, dfn, form_ien) { suicide_form_row(on_file_row(:amhg_suicide_form, form_ien)) }
+    end
+    shape :suicide_form, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/suicide-forms/{form_ien}"
+
+    def suicide_form_row(row)
       return nil if row.nil?
 
       {
@@ -1331,7 +1376,7 @@ module RpmsRpc
         disposition_text:         presence(row[:disposition_text])
       }
     end
-    shape :suicide_form, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/suicide-forms/{form_ien}"
+    private :suicide_form_row
 
     # Methods recorded on a form.
     #
@@ -1340,43 +1385,52 @@ module RpmsRpc
     # method emits a single row with no drug (:75-78). The method subfile IEN
     # is never sent, so rows cannot be grouped back into distinct methods —
     # callers counting rows are counting method-drug pairs.
-    def suicide_form_methods(form_ien)
-      mapping = DataMapper[:amhg_suicide_form_methods]
-      mapping.parse_many(frame_rows(call(mapping, form_ien))).map do |row|
-        { form_ien: row[:form_ien],
-          method: presence(row[:method]),
-          method_if_other: presence(row[:method_if_other]),
-          drug: split_ien_name(row[:drug_raw]),
-          drug_if_other: presence(row[:drug_if_other]) }
+    def suicide_form_methods(dfn, form_ien)
+      PatientRecords.bound(:suicide_form?, dfn, form_ien) do
+        mapping = DataMapper[:amhg_suicide_form_methods]
+        mapping.parse_many(frame_rows(call(mapping, form_ien))).map do |row|
+          { form_ien: row[:form_ien],
+            method: presence(row[:method]),
+            method_if_other: presence(row[:method_if_other]),
+            drug: split_ien_name(row[:drug_raw]),
+            drug_if_other: presence(row[:drug_if_other]) }
+        end
       end
     end
-    shape :suicide_form_methods, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/suicide-forms/{form_ien}/methods"
+    shape :suicide_form_methods, resource: "behavioral-health", verb: "GET",
+                                 path: "/patients/{dfn}/behavioral-health/suicide-forms/{form_ien}/methods"
 
     # Substance use recorded on a form. Always at least one row — a "not 2"
     # answer still emits the substance value with blank drug columns
     # (AMHGDSF.m:106-108), so an empty array means the RPC returned nothing at
     # all, not that the question went unasked.
-    def suicide_form_substances(form_ien)
-      mapping = DataMapper[:amhg_suicide_form_substances]
-      mapping.parse_many(frame_rows(call(mapping, form_ien))).reject { |row| echo_only?(row) }.map do |row|
-        { form_ien: row[:form_ien],
-          substance: presence(row[:substance]),
-          drug: split_ien_name(row[:drug_raw]),
-          drug_if_other: presence(row[:drug_if_other]) }
+    def suicide_form_substances(dfn, form_ien)
+      PatientRecords.bound(:suicide_form?, dfn, form_ien) do
+        mapping = DataMapper[:amhg_suicide_form_substances]
+        mapping.parse_many(frame_rows(call(mapping, form_ien))).reject { |row| echo_only?(row) }.map do |row|
+          { form_ien: row[:form_ien],
+            substance: presence(row[:substance]),
+            drug: split_ien_name(row[:drug_raw]),
+            drug_if_other: presence(row[:drug_if_other]) }
+        end
       end
     end
-    shape :suicide_form_substances, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/suicide-forms/{form_ien}/substances"
+    shape :suicide_form_substances, resource: "behavioral-health", verb: "GET",
+                                    path: "/patients/{dfn}/behavioral-health/suicide-forms/{form_ien}/substances"
 
     # Contributing factors recorded on a form.
-    def suicide_form_contributing_factors(form_ien)
-      mapping = DataMapper[:amhg_suicide_form_contributing_factors]
-      mapping.parse_many(frame_rows(call(mapping, form_ien))).map do |row|
-        { form_ien: row[:form_ien],
-          contributing_factor: presence(row[:contributing_factor]),
-          if_other: presence(row[:if_other]) }
+    def suicide_form_contributing_factors(dfn, form_ien)
+      PatientRecords.bound(:suicide_form?, dfn, form_ien) do
+        mapping = DataMapper[:amhg_suicide_form_contributing_factors]
+        mapping.parse_many(frame_rows(call(mapping, form_ien))).map do |row|
+          { form_ien: row[:form_ien],
+            contributing_factor: presence(row[:contributing_factor]),
+            if_other: presence(row[:if_other]) }
+        end
       end
     end
-    shape :suicide_form_contributing_factors, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/suicide-forms/{form_ien}/contributing-factors"
+    shape :suicide_form_contributing_factors, resource: "behavioral-health", verb: "GET",
+                                              path: "/patients/{dfn}/behavioral-health/suicide-forms/{form_ien}/contributing-factors"
 
     # File health factors on one BH visit through AMHG SAVE HEALTH FACTORS
     # (HF^AMHGSVF, AMHGSVF.m:277-305; MODHF/DELHF^AMHGEVF).

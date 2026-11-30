@@ -15,6 +15,7 @@ class BehavioralHealthEncountersTest < Minitest::Test
   E = RpmsRpc::BehavioralHealth::Encounters
   R = RpmsRpc::BehavioralHealth::Reference
   SLUG = "amhg-encounters"
+  DFN = "990017" # QUEBEC,SAGE: each read of one of her records takes her DFN (rpms-rpc#919)
   RANGE = { from: "3000101", to: "3271231" }.freeze
 
   def teardown
@@ -61,18 +62,19 @@ class BehavioralHealthEncountersTest < Minitest::Test
 
   def test_pcc_visit_choices_and_the_displays
     replay("pcc_visit_choices")
-    assert_equal "F32.9-MAJOR DEPRESSIVE DISORDER SINGLE EPISODE", E.pcc_visit_choices("1").first[:pov]
+    assert_equal "F32.9-MAJOR DEPRESSIVE DISORDER SINGLE EPISODE", E.pcc_visit_choices(DFN, "1").first[:pov]
     assert_sent("pcc_visit_choices")
 
     replay("record_display")
-    assert_includes E.mhss_record_display("1"), "Patient Name:          QUEBEC,SAGE"
+    assert_includes E.mhss_record_display(DFN, "1"), "Patient Name:          QUEBEC,SAGE"
     assert_sent("record_display")
 
     replay("pcc_visit_display")
-    assert_includes E.pcc_visit_display("120"), "Visit IEN:             120"
+    assert_includes E.pcc_visit_display(DFN, "120"), "Visit IEN:             120"
+    assert_sent("pcc_visit_display")
 
     replay("record_summary")
-    summary = E.mhss_record_summary("1")
+    summary = E.mhss_record_summary(DFN, "1")
     assert_equal "Patient Name:          QUEBEC,SAGE", summary.first, "the count node is dropped"
     assert_sent("record_summary")
   end
@@ -87,20 +89,20 @@ class BehavioralHealthEncountersTest < Minitest::Test
 
   def test_signature_status_reads_the_three_pieces
     replay("signature_signed")
-    assert_equal({ can_sign: false, satisfied: true, message: "Note already signed, no E Sig necessary." }, E.signature_status("2"))
+    assert_equal({ can_sign: false, satisfied: true, message: "Note already signed, no E Sig necessary." }, E.signature_status(DFN, "2"))
     replay("signature_unsigned")
-    status = E.signature_status("1")
+    status = E.signature_status(DFN, "1")
     refute status[:satisfied]
     assert_match(/A note must be entered/, status[:message])
   end
 
   def test_the_single_value_reads
-    { "pcc_visit" => [ -> { E.pcc_visit?("1") }, true ],
-      "suicide_form_other_information" => [ -> { E.suicide_form_other_information("1") },
+    { "pcc_visit" => [ -> { E.pcc_visit?(DFN, "1") }, true ],
+      "suicide_form_other_information" => [ -> { E.suicide_form_other_information(DFN, "1") },
                                             "Seen after the overdose; safety plan made with the client." ],
       "next_pcc_problem_number" => [ -> { E.next_pcc_problem_number("990017", facility: "7819") }, 3 ],
       "tiu_field" => [ -> { E.tiu_field(3101) }, 1108 ],
-      "tiu_document" => [ -> { E.tiu_document("2", tiu_field: 1108) }, nil ],
+      "tiu_document" => [ -> { E.tiu_document(DFN, "2", tiu_field: 1108) }, nil ],
       "activity_code" => [ -> { R.activity_code("12") }, { ien: "2", name: "ASSESSMENT/EVALUATION-PATIENT PRESENT", code: "12" } ],
       "activity_code_none" => [ -> { R.activity_code("ZZ9") }, nil ],
       "activity_passes_to_pcc" => [ -> { R.activity_passes_to_pcc?("2") }, true ],

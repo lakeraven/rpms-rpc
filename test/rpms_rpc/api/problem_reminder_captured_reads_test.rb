@@ -47,10 +47,17 @@ class ProblemReminderCapturedReadsTest < Minitest::Test
   end
 
   def test_one_problem_carries_its_linked_education
-    problem = replay("problem_entry") { RpmsRpc::Problem.integrated_entry(3) }
+    problem = replay("problem_entry") { RpmsRpc::Problem.integrated_entry(4, 3) }
 
     assert_equal [ 3, "DIC-1", "J20.9" ], problem.values_at(:ien, :number, :icd_code)
     assert_equal [ "P1^2^0^0", "E^Acute bronchitis-EXERCISE^09/03/2026^^MANAGER,SYSTEM^2^10509002" ], problem[:other]
+  end
+
+  # integrated_entry lists the patient's problems first (ORQQPL LIST) and
+  # reads only one on that list: problem 3 is DFN 4's, so for DFN 99902 it
+  # answers nil, sending only the list (rpms-rpc#919).
+  def test_one_problem_answers_only_for_its_own_patient
+    assert_nil replay("problem_entry_another_patients") { RpmsRpc::Problem.integrated_entry(99_902, 3) }
   end
 
   def test_the_cover_sheet_reminders_and_their_categories

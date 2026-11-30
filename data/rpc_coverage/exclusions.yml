@@ -4,6 +4,10 @@
 #   gui_plumbing             drives a thick-client GUI (layout, window state); no headless use (ADR-0004 tiers)
 #   write_needs_fixture      a write or side effect that needs a disposable fixture before it can run live
 #
+# The third reviewed reason, legacy_tier (ADR 0004), is not kept here: data/rpc_tiers/legacy.txt is that list,
+# and the tools read each RPC in it that no wrapper sends as excluded (RpcCoverage.legacy_tier_exclusions). An
+# entry here wins over the tier, and legacy_tier in this file fails the task.
+#
 # These are contract: they hold on every release. The unreachable reasons (no_routine_on_image,
 # no_entry_point_on_image, inactive_on_image, no_context, context_out_of_order) are NOT kept here:
 # rpc:coverage computes them from the release under test's reach classes each run
@@ -25,9 +29,13 @@
 "CIAVMRPC SETPAR": gui_plumbing
 "CIAVMRPC SETVAR": gui_plumbing
 "ORQQCN SET ACT MENUS": gui_plumbing
+"ORQQCN2 GET CONTEXT": gui_plumbing
 "ORQQPX GET FOLDERS": gui_plumbing
 "ORQQPX NEW COVER SHEET ACTIVE": gui_plumbing
 "ORQQPX NEW REMINDERS ACTIVE": gui_plumbing
+"ORQQPX REM INSERT AT CURSOR": gui_plumbing
+"ORWCH LOADSIZ": gui_plumbing
+"ORWCH SAVESIZ": gui_plumbing
 "ORWDX WRLST": gui_plumbing
 "ORWGRPC ALLVIEWS": gui_plumbing
 "ORWGRPC GETPREF": gui_plumbing

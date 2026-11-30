@@ -48,7 +48,6 @@ CAPTURE = {
     "has_visit_5" => { about: "note 5: has a visit", run: -> { on_the_build { CE.has_visit?("5", "4", "", "") } } },
     "has_visit_lookup" => { about: "no note: lookup by location 6 and date, none found",
                             run: -> { on_the_build { CE.has_visit?("0", "990003", "6", "3260312.09") } } },
-    "note_visit_string_3" => { about: "note 3's visit string", run: -> { on_the_build { CE.note_visit_string("3") } } },
     "pce_for_note_3" => { about: "note 3's PCE data", run: -> { on_the_build { CE.pce_for_note("3", "4", "") } } },
     "pce_for_note_5" => { about: "note 5's PCE data", run: -> { on_the_build { CE.pce_for_note("5", "4", "") } } },
     "pce_for_note_lookup" => { about: "no note, no visit: header row only",

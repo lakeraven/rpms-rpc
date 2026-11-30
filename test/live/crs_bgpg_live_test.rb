@@ -208,10 +208,14 @@ class CrsBgpgLiveTest < LiveSpec::Test
 
   # The typed raise is proven in test/rpms_rpc/api/crs_test.rb against the
   # captured MError table. What only the wire can prove is that the build
-  # really answers that table: BGPG 25 GET TAXONOMIES (TAXCHK^BGPXGU) prints
-  # through a device the CIA session has not opened and traps to MERR^BGPXGU.
+  # really answers that table: BGPG 25 GET NATIONAL GPRA D (DNTL^BGPXGR) sent
+  # no report sets its reply global, then walks ^BGPGUIX("",12), a null
+  # subscript that stock M refuses on either engine (YottaDB NULSUBSC, IRIS
+  # <SUBSCRIPT>), and traps to MERR^BGPXGU. (BGPG 25 GET TAXONOMIES, which
+  # this used to call, answers its report since openrpms#1392 gave the CIA
+  # session a home device.)
   def test_a_trapped_m_error_arrives_as_the_merror_table_the_gem_pins
-    raw = client.with_context(Crs::CONTEXT) { client.call_rpc_global_array("BGPG 25 GET TAXONOMIES", "BGPXXTCN|") }
+    raw = client.with_context(Crs::CONTEXT) { client.call_rpc_global_array("BGPG 25 GET NATIONAL GPRA D", "") }
     nodes = raw.to_s.b.byteslice(2..).to_s.split("\x1e")
 
     assert_equal "T00250MError", nodes[0], "ERR^BGPXGU's header; got #{raw.to_s.b.inspect[0, 200]}"

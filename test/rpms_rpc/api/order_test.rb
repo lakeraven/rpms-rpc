@@ -78,15 +78,32 @@ class OrderTest < Minitest::Test
   # === result ===
 
   # RESULT(REF,DFN,ORID,ID) (ORWOR.m:29): the patient comes first and the
-  # order IEN fills ORID and ID (#259). ORDERS^ORCXPND1 reads the order by
-  # its IEN, so the reply is the order's text and results for any DFN.
-  def test_result_is_the_orders_text_and_results_for_any_patient
-    %w[result_seed result_other_patient].zip([ 4, 3 ]).each do |flow, dfn|
+  # order IEN fills ORID and ID (#259). result lists the patient's orders
+  # first (ORWORR AGET) and reads only one on that list (#919).
+  AGET_ALL = [ "1", "1" ].freeze # the :all filter, the default display group
+
+  def test_result_is_the_text_and_results_of_the_patients_own_order
+    client = replay("result_seed")
+
+    text = RpmsRpc::Order.result(4, 1)
+    assert_includes text, ">> Ambulate in hallway twice daily as tolerated."
+    assert_includes text, "There are no results to report."
+    assert_equal [ [ "ORWORR AGET", [ "4", *AGET_ALL ] ], [ "ORWOR RESULT", [ "4", "1", "1" ] ] ], sent(client)
+    assert_equal CapturedReplies.flow_calls(SLUG, "result_seed"), sent(client)
+  end
+
+  # Order 1 is DFN 4's: asked for DFN 99902, whose list does not give it,
+  # each order read answers nil and sends only the list.
+  def test_the_order_reads_answer_only_the_requested_patients_order
+    {
+      "result_another_patients" => -> { RpmsRpc::Order.result(99_902, 1) },
+      "result_history_another_patients" => -> { RpmsRpc::Order.result_history(99_902, 1) },
+      "action_text_another_patients" => -> { RpmsRpc::Order.action_text(99_902, 1) }
+    }.each do |flow, read|
       client = replay(flow)
 
-      text = RpmsRpc::Order.result(dfn, 1)
-      assert_includes text, ">> Ambulate in hallway twice daily as tolerated.", flow
-      assert_includes text, "There are no results to report.", flow
+      assert_nil read.call, flow
+      assert_equal [ [ "ORWORR AGET", [ "99902", *AGET_ALL ] ] ], sent(client), flow
       assert_equal CapturedReplies.flow_calls(SLUG, flow), sent(client)
     end
   end
@@ -122,24 +139,31 @@ class OrderTest < Minitest::Test
   # for an order on file as for one that is not.
 
   def test_action_text_sends_ifn_zero_as_the_one_actual
-    %w[action_text_seed action_text_unknown].zip([ 1, 999_999 ]).each do |flow, ien|
-      client = replay(flow)
-
-      assert_nil RpmsRpc::Order.action_text(ien), flow
-      assert_equal [ [ "ORWOR ACTION TEXT", [ "#{ien};0" ] ] ], sent(client), flow
-      assert_equal CapturedReplies.flow_calls(SLUG, flow), sent(client)
-    end
-  end
-
-  def test_action_text_with_an_invalid_ien_reaches_no_wire
     client = replay("action_text_seed")
 
-    [ nil, "", 0, -1, "abc", "1;1" ].each { |ien| assert_nil RpmsRpc::Order.action_text(ien), ien.inspect }
+    assert_nil RpmsRpc::Order.action_text(4, 1)
+    assert_equal [ [ "ORWORR AGET", [ "4", *AGET_ALL ] ], [ "ORWOR ACTION TEXT", [ "1;0" ] ] ], sent(client)
+    assert_equal CapturedReplies.flow_calls(SLUG, "action_text_seed"), sent(client)
+  end
+
+  def test_action_text_of_an_order_on_no_list_sends_only_the_list
+    client = replay("action_text_unknown")
+
+    assert_nil RpmsRpc::Order.action_text(4, 999_999)
+    assert_equal [ "ORWORR AGET" ], sent(client).map(&:first)
+    assert_equal CapturedReplies.flow_calls(SLUG, "action_text_unknown"), sent(client)
+  end
+
+  def test_action_text_with_an_invalid_id_reaches_no_wire
+    client = replay("action_text_seed")
+
+    [ nil, "", 0, -1, "abc", "1;1" ].each { |ien| assert_nil RpmsRpc::Order.action_text(4, ien), ien.inspect }
+    assert_nil RpmsRpc::Order.action_text(nil, 1)
     assert_empty sent(client)
   end
 
-  def test_action_text_takes_only_the_order
-    assert_equal [ [ :req, :order_ien ] ], RpmsRpc::Order.method(:action_text).parameters
+  def test_action_text_takes_the_patient_and_the_order
+    assert_equal [ [ :req, :dfn ], [ :req, :order_ien ] ], RpmsRpc::Order.method(:action_text).parameters
   end
 
   # === expired_search_start (ORWOR EXPIRED) ===
@@ -171,8 +195,9 @@ class OrderTest < Minitest::Test
     client = replay("all_sheets")
 
     expected = [
-      { ien: 4, name: "GENERAL SURGERY" }, { ien: 6, name: "INTERNAL MEDICINE" }, { ien: 7, name: "NEWBORN" },
-      { ien: 11, name: "PEDIATRICS" }, { ien: 17, name: "FAMILY PRACTICE" }
+      { ien: 3, name: "GENERAL MEDICINE" }, { ien: 4, name: "GENERAL SURGERY" }, { ien: 6, name: "INTERNAL MEDICINE" },
+      { ien: 7, name: "NEWBORN" }, { ien: 11, name: "PEDIATRICS" }, { ien: 17, name: "FAMILY PRACTICE" },
+      { ien: 25, name: "MEDICINE OBSERVATION" }
     ]
     assert_equal expected, RpmsRpc::Order.all_sheets
     assert_equal CapturedReplies.flow_calls(SLUG, "all_sheets"), sent(client)

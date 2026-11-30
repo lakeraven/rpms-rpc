@@ -18,7 +18,9 @@ CAPTURE = {
   flows: {
     "problems" => { about: "Problem.integrated(4)", run: -> { RpmsRpc::Problem.integrated(4) } },
     "problems_coded_active" => { about: "Problem.coded_active(4)", run: -> { RpmsRpc::Problem.coded_active(4) } },
-    "problem_entry" => { about: "Problem.integrated_entry(3)", run: -> { RpmsRpc::Problem.integrated_entry(3) } },
+    "problem_entry" => { about: "Problem.integrated_entry(4, 3)", run: -> { RpmsRpc::Problem.integrated_entry(4, 3) } },
+    "problem_entry_another_patients" => { about: "Problem.integrated_entry(99902, 3): problem 3 is DFN 4's",
+                                          run: -> { RpmsRpc::Problem.integrated_entry(99_902, 3) } },
     "reminders_unevaluated" => { about: "Reminders.unevaluated(99902)", run: -> { RpmsRpc::Reminders.unevaluated(99_902) } },
     "reminder_categories" => { about: "Reminders.categories(99902)", run: -> { RpmsRpc::Reminders.categories(99_902) } },
     "reminder_education" => { about: "Reminders.education_topics(369)", run: -> { RpmsRpc::Reminders.education_topics(369) } },

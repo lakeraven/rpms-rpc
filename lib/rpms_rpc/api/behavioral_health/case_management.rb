@@ -2,6 +2,7 @@
 
 require_relative "../../mappings/amhg_case_management"
 require_relative "wire"
+require_relative "../../behavioral_health_patient_records"
 require_relative "../../shape"
 
 module RpmsRpc
@@ -54,24 +55,31 @@ module RpmsRpc
       # (AMHGDCM.m:34), not the case-file .09 external.
       #
       # :comment is GET1^DIQ of 1101 (AMHGDCM.m:37); a caret truncates it.
-      def case_management(case_ien)
-        row = on_file_row(:amhg_case_management, case_ien)
-        return nil if row.nil?
+      #
+      # One of the patient's cases only (rpms-rpc#919): it lists the patient's
+      # cases first (PatientRecords.case?, AMHG GET CASE DATES) and reads only
+      # an IEN on that list; nil for any other, with only the list sent.
+      def case_management(dfn, case_ien)
+        PatientRecords.bound(:case?, dfn, case_ien) do
+          row = on_file_row(:amhg_case_management, case_ien)
+          next nil if row.nil?
 
-        {
-          ien: row[:ien],
-          case_open:    presence(row[:case_open]),
-          case_admit:   presence(row[:case_admit]),
-          case_closed:  presence(row[:case_closed]),
-          disposition:  split_ien_name(row[:disposition_raw]),
-          program:      presence(row[:program]),
-          provider:     split_ien_name(row[:provider_raw]),
-          problem:      split_ien_name(row[:problem_raw]),
-          next_review:  presence(row[:next_review]),
-          comment:      presence(row[:comment])
-        }
+          {
+            ien: row[:ien],
+            case_open:    presence(row[:case_open]),
+            case_admit:   presence(row[:case_admit]),
+            case_closed:  presence(row[:case_closed]),
+            disposition:  split_ien_name(row[:disposition_raw]),
+            program:      presence(row[:program]),
+            provider:     split_ien_name(row[:provider_raw]),
+            problem:      split_ien_name(row[:problem_raw]),
+            next_review:  presence(row[:next_review]),
+            comment:      presence(row[:comment])
+          }
+        end
       end
-      shape :case_management, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/cases/{case_ien}/management"
+      shape :case_management, resource: "behavioral-health", verb: "GET",
+                              path: "/patients/{dfn}/behavioral-health/cases/{case_ien}/management"
 
       # Community (no-patient) visits visible to `provider`'s DUZ over a
       # FileMan date range, newest first.

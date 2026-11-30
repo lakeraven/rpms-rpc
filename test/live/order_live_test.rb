@@ -120,13 +120,18 @@ class OrderLiveTest < LiveSpec::Test
 
   # -- result_history (ORWOR RESULT HISTORY) -----------------------------------
 
-  # ORDHIST^ORWOR2 writes a display report even when there is nothing to show
-  # (ORWOR2.m:9-13), so an order with no results answers that line, not nil.
-  def test_result_history_for_an_order_without_results_says_so
-    order_ien = (order_iens.max || 0) + 1
-    text = RpmsRpc::Order.result_history(DEMO_DFNS.first, order_ien)
-    assert_kind_of String, text
-    assert_includes text, "There are no results to report"
+  # result and result_history list the patient's orders first and read only
+  # one on that list (rpms-rpc#919): an order on no list, and another
+  # patient's order, answer nil.
+  def test_the_order_reads_answer_only_the_requested_patients_order
+    dfn, order_ien = first_order
+    flunk_if_order_file_empty!(dfn)
+    other = DEMO_DFNS.find { |d| d != dfn && !order_iens_for(d).include?(order_ien) }
+
+    assert_nil RpmsRpc::Order.result_history(dfn, (order_iens.max || 0) + 1)
+    assert_nil RpmsRpc::Order.result_history(other, order_ien), "Order.result_history(#{other}, #{order_ien}) answered DFN #{dfn}'s order"
+    assert_nil RpmsRpc::Order.result(other, order_ien), "Order.result(#{other}, #{order_ien}) answered DFN #{dfn}'s order"
+    refute_nil RpmsRpc::Order.result(dfn, order_ien)
   end
 
   def test_result_history_for_an_order_on_file
@@ -150,8 +155,8 @@ class OrderLiveTest < LiveSpec::Test
     dfn, order_ien = first_order
     flunk_if_order_file_empty!(dfn)
 
-    assert_nil RpmsRpc::Order.action_text(order_ien)
-    assert_nil RpmsRpc::Order.action_text(order_iens.max + 1)
+    assert_nil RpmsRpc::Order.action_text(dfn, order_ien)
+    assert_nil RpmsRpc::Order.action_text(dfn, order_iens.max + 1)
   end
 
   private

@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../mappings"
+require_relative "../patient_note"
 
 module RpmsRpc
   # Symbolic API for TIU progress notes — create, list, fetch, edit, lock.
@@ -9,7 +10,12 @@ module RpmsRpc
   #
   # Underlying RPCs: TIU CREATE RECORD, TIU DOCUMENTS BY CONTEXT,
   # TIU GET RECORD TEXT, TIU AUTHORIZATION, TIU LOCK RECORD,
-  # TIU SET DOCUMENT TEXT, TIU UNLOCK RECORD.
+  # TIU SET DOCUMENT TEXT, TIU UNLOCK RECORD, and the note editor's title
+  # reads: TIU GET DOCUMENT TITLE, TIU GET PRINT NAME, TIU IS THIS A
+  # CONSULT?, TIU ISPRF, TIU REQUIRES COSIGNATURE, TIU LONG LIST OF TITLES,
+  # and its signing checks: ORWTIU CHKTXT, TIU GET REQUEST, TIU ID CAN
+  # ATTACH, TIU ID CAN RECEIVE, TIU PERSONAL TITLE LIST, TIU GET DOCUMENT
+  # PARAMETERS, TIU ONE VISIT NOTE?, TIU WAS THIS SAVED?.
   #
   # Each call sends the actuals its routine declares (Text Integration
   # Utility/Routines in the FOIA source) and reads the reply the way the
@@ -71,23 +77,315 @@ module RpmsRpc
     end
     shape :list, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes"
 
-    def fetch_text(note_ien)
-      return nil if invalid_id?(note_ien)
+    # One of the patient's notes, as text: TIU GET RECORD TEXT
+    # (TGET^TIUSRVR1).
+    #
+    #   fetch_text(dfn, note_ien) => "..."
+    #
+    # TIU GET RECORD TEXT takes the note alone, so fetch_text takes the
+    # patient too and reads only a note of that patient (PatientNote,
+    # TIU GET ALERT INFO; rpms-rpc#919). nil for a note that is not the
+    # patient's, with only that read sent; nil, with nothing sent, for a
+    # DFN or a note IEN that is not a positive integer.
+    def fetch_text(dfn, note_ien)
+      return nil unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
 
       DataMapper.tiu_get_record_text.fetch_text(note_ien.to_s)
     end
-    shape :fetch_text, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/text"
+    shape :fetch_text, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/text"
 
     # CANDO(TIUY,TIUDA,TIUACT) (TIUSRVA.m:20): may the signed-on user take
-    # +action+ on the note? 1 is yes (TIUSRVA.m:30); "0^reason" is no
-    # (TIUSRVA.m:23, 26, 29).
-    def authorize(note_ien, action: EDIT_RECORD)
-      return false if invalid_id?(note_ien)
+    # +action+ on one of the patient's notes? 1 is yes (TIUSRVA.m:30);
+    # "0^reason" is no (TIUSRVA.m:23, 26, 29).
+    #
+    #   authorize(dfn, note_ien, action: "EDIT RECORD") => true or false
+    #
+    # TIU AUTHORIZATION takes the note alone, so authorize takes the patient
+    # too and asks only about a note of that patient (PatientNote, TIU GET
+    # ALERT INFO; rpms-rpc#919): nil for a note that is not the patient's,
+    # with only that read sent; false, with nothing sent, for a DFN or a note
+    # IEN that is not a positive integer.
+    def authorize(dfn, note_ien, action: EDIT_RECORD)
+      return false unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
 
-      raw = DataMapper.tiu_authorization.fetch_scalar(note_ien.to_s, action.to_s)
-      first_piece(raw) == "1"
+      cando_allows?(note_ien, action)
     end
-    shape :authorize, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/authorize"
+    shape :authorize, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/authorize"
+
+    # The title of one of the patient's notes, a TIU DOCUMENT DEFINITION
+    # (#8925.1) IEN: TIU GET DOCUMENT TITLE (GETTITLE^TIUSRVA).
+    #
+    #   title_ien(dfn, note_ien) => 15
+    #
+    # TIU GET DOCUMENT TITLE takes the note alone, so title_ien takes the
+    # patient too and reads only a note of that patient (PatientNote, TIU
+    # GET ALERT INFO; rpms-rpc#919): nil for a note that is not the
+    # patient's, a note not on file included, with only that read sent; nil,
+    # with nothing sent, for a DFN or a note IEN that is not a positive
+    # integer.
+    def title_ien(dfn, note_ien)
+      return nil unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
+
+      raw = DataMapper.tiu_document_title.fetch_scalar(note_ien.to_s).to_s
+      raise Client::RpcError, "TIU GET DOCUMENT TITLE answered #{raw.inspect}, not an IEN" unless raw.match?(/\A\d+\z/)
+
+      raw.to_i.positive? ? raw.to_i : nil
+    end
+    shape :title_ien, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/title-ien"
+
+    # The name the note editor heads a note of this title with: TIU GET
+    # PRINT NAME (GETPNAME^TIUSRVP1 -> $$PNAME^TIULC1), the PRINT NAME (.03)
+    # of the title, or of its parent class, else that entry's NAME in mixed
+    # case. nil for a title not on file (the routine answers nothing) or an
+    # IEN that is not a positive integer.
+    def title_print_name(title_ien)
+      return nil if invalid_id?(title_ien)
+
+      name = DataMapper.tiu_title_print_name.fetch_scalar(title_ien.to_s).to_s.strip
+      name.empty? ? nil : name
+    end
+    shape :title_print_name, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/print-name"
+
+    # Whether a title is a consult title, so a note of it is attached to a
+    # request: TIU IS THIS A CONSULT? (ISCNSLT^TIUCNSLT). false for a title
+    # not on file.
+    def consult_title?(title_ien)
+      return false if invalid_id?(title_ien)
+
+      flag!("TIU IS THIS A CONSULT?", DataMapper.tiu_title_is_consult.fetch_scalar(title_ien.to_s))
+    end
+    shape :consult_title?, resource: "progress-notes", verb: "GET", path: "/progress-notes/consult-titles/{title_ien}"
+
+    # Whether a title is a patient record flag title (its parent is PATIENT
+    # RECORD FLAG CAT I or CAT II), so a note of it is linked to a flag: TIU
+    # ISPRF (ISPRFTTL^TIUPRF2). false for a title not on file.
+    def record_flag_title?(title_ien)
+      return false if invalid_id?(title_ien)
+
+      flag!("TIU ISPRF", DataMapper.tiu_title_is_record_flag.fetch_scalar(title_ien.to_s))
+    end
+    shape :record_flag_title?, resource: "progress-notes", verb: "GET", path: "/progress-notes/record-flag-titles/{title_ien}"
+
+    # Whether a note of the title needs a cosigner when +user_duz+ writes it
+    # today: TIU REQUIRES COSIGNATURE (REQCOS^TIUSRVA -> $$REQCOSIG^TIULP).
+    # Without +user_duz+ the routine asks for the signed-on user.
+    def requires_cosignature?(title_ien, user_duz: nil)
+      return false if invalid_id?(title_ien) || (!user_duz.nil? && invalid_id?(user_duz))
+
+      raw = DataMapper.tiu_requires_cosignature.fetch_scalar(title_ien.to_s, "", user_duz.to_s, "")
+      flag!("TIU REQUIRES COSIGNATURE", raw)
+    end
+    shape :requires_cosignature?, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/requires-cosignature"
+
+    # Whether one of the patient's notes has text to sign: ORWTIU CHKTXT
+    # (CHKTXT^ORWTIU -> '$$EMPTYDOC^TIULF).
+    #
+    #   has_text?(dfn, note_ien) => true or false
+    #
+    # ORWTIU CHKTXT takes the note alone, so has_text? takes the patient too
+    # and asks only about a note of that patient (PatientNote, TIU GET ALERT
+    # INFO; rpms-rpc#919): nil for a note that is not the patient's, a note
+    # not on file included, with only that read sent; false, with nothing
+    # sent, for a DFN or a note IEN that is not a positive integer.
+    def has_text?(dfn, note_ien)
+      return false unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
+
+      flag!("ORWTIU CHKTXT", DataMapper.tiu_note_has_text.fetch_scalar(note_ien.to_s))
+    end
+    shape :has_text?, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/has-text"
+
+    # The consult request one of the patient's notes answers, as its REQUEST
+    # (#1405) variable pointer ("12;GMR(123,"): TIU GET REQUEST
+    # (GET1405^TIUSRVR), which reads an addendum's parent. nil when the note
+    # answers none (the routine's "-1^reason").
+    #
+    #   request_reference(dfn, note_ien) => "12;GMR(123," or nil
+    #
+    # TIU GET REQUEST takes the note alone, so request_reference takes the
+    # patient too and reads only a note of that patient (PatientNote, TIU
+    # GET ALERT INFO; rpms-rpc#919): nil for a note that is not the
+    # patient's, a note not on file included, with only that read sent; nil,
+    # with nothing sent, for a DFN or a note IEN that is not a positive
+    # integer.
+    def request_reference(dfn, note_ien)
+      return nil unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
+
+      raw = DataMapper.tiu_note_request.fetch_scalar(note_ien.to_s).to_s
+      return nil if raw.start_with?("-1^")
+      raise Client::RpcError, RpmsRpc.sanitize_error("TIU GET REQUEST answered #{raw.inspect}, not a variable pointer") unless raw.match?(/\A\d+;[A-Z]+\(\d+(,\d+)*,\z/)
+
+      raw
+    end
+    shape :request_reference, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/request-reference"
+
+    # Whether the signed-on user may attach one of the patient's notes to an
+    # interdisciplinary note: TIU ID CAN ATTACH (CANATTCH^TIUSRVA). {
+    # attachable: true, reason: nil }, or false with the routine's reason (a
+    # CWAD or consult result title, a title meant as a parent, the user's
+    # business rules).
+    #
+    #   interdisciplinary_attachable(dfn, note_ien) => { attachable:, reason: }
+    #
+    # TIU ID CAN ATTACH takes the note alone, so this takes the patient too
+    # and asks only about a note of that patient (PatientNote, TIU GET ALERT
+    # INFO; rpms-rpc#919): nil for a note that is not the patient's, a note
+    # not on file included, with only that read sent; nil, with nothing sent,
+    # for a DFN or a note IEN that is not a positive integer.
+    def interdisciplinary_attachable(dfn, note_ien)
+      return nil unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
+
+      allowed, reason = yes_or_why!("TIU ID CAN ATTACH", DataMapper.tiu_id_can_attach.fetch_scalar(note_ien.to_s))
+      { attachable: allowed, reason: reason }
+    end
+    shape :interdisciplinary_attachable, resource: "progress-notes", verb: "GET",
+                                         path: "/patients/{dfn}/progress-notes/{note_ien}/interdisciplinary-attachable"
+
+    # Whether the signed-on user may attach an interdisciplinary entry to one
+    # of the patient's notes: TIU ID CAN RECEIVE (CANRCV^TIUSRVA ->
+    # $$CANDO^TIULP). { receivable: true, reason: nil }, or false with the
+    # routine's reason.
+    #
+    #   interdisciplinary_receivable(dfn, note_ien) => { receivable:, reason: }
+    #
+    # TIU ID CAN RECEIVE takes the note alone, so this takes the patient too
+    # and asks only about a note of that patient (PatientNote, TIU GET ALERT
+    # INFO; rpms-rpc#919): nil for a note that is not the patient's, a note
+    # not on file included, with only that read sent; nil, with nothing sent,
+    # for a DFN or a note IEN that is not a positive integer.
+    def interdisciplinary_receivable(dfn, note_ien)
+      return nil unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
+
+      allowed, reason = yes_or_why!("TIU ID CAN RECEIVE", DataMapper.tiu_id_can_receive.fetch_scalar(note_ien.to_s))
+      { receivable: allowed, reason: reason }
+    end
+    shape :interdisciplinary_receivable, resource: "progress-notes", verb: "GET",
+                                         path: "/patients/{dfn}/progress-notes/{note_ien}/interdisciplinary-receivable"
+
+    # The titles of a class the signed-on user may write a note under, as the
+    # note editor's title list pages them: TIU LONG LIST OF TITLES
+    # (LONGLIST^TIUSRVD), up to 44 [{ ien:, name: }] from the "ACL" index,
+    # starting after +from+ (a name or synonym), in name order (+direction+
+    # 1) or reverse (-1). +interdisciplinary+ keeps only titles that may be
+    # attached to an interdisciplinary note. A synonym is listed as
+    # "SYNONYM  <TITLE NAME>", with its title's IEN.
+    def titles(class_ien: PROGRESS_NOTES_CLASS, from: "", direction: 1, interdisciplinary: false)
+      return [] if invalid_id?(class_ien)
+      raise ArgumentError, "direction must be 1 or -1, not #{direction.inspect}" unless [ 1, -1 ].include?(direction)
+
+      DataMapper.tiu_long_list_of_titles.fetch_many!(class_ien.to_s, from.to_s, direction.to_s, interdisciplinary ? "1" : "0")
+    end
+    shape :titles, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles"
+
+    # A user's own short list of titles for a class, as the note editor
+    # offers it above the full list: TIU PERSONAL TITLE LIST
+    # (PERSLIST^TIUSRVD), in OR CPRS GUI CHART, from the user's PERSONAL
+    # DOCUMENT TYPE LIST (#8925.98), keeping the titles the user may write
+    # and pick. { titles: [{ ien:, name: }], default: { ien:, name: } or nil
+    # }, the default being the user's preferred title ($$PERSDOC^TIULE).
+    # Without +user_duz+ it reads the signed-on user's list; the routine
+    # takes the user as an argument and has no default of its own.
+    def personal_titles(class_ien: PROGRESS_NOTES_CLASS, user_duz: nil)
+      user_duz ||= RpmsRpc.client.duz
+      empty = { titles: [], default: nil }
+      return empty if invalid_id?(class_ien) || !user_duz.to_s.match?(/\A[1-9]\d*\z/)
+
+      rows = DataMapper.tiu_personal_title_list.lines!(user_duz.to_s, class_ien.to_s).map(&:to_s)
+      rows.each_with_object({ titles: [], default: nil }) do |row, list|
+        kind, ien, name = row.match(/\A([id])(\d+)\^(.*)\z/)&.captures
+        raise Client::RpcError, RpmsRpc.sanitize_error("TIU PERSONAL TITLE LIST answered #{row.inspect}, not iTITLE^NAME or dTITLE^NAME") unless kind
+
+        title = { ien: ien.to_i, name: name }
+        kind == "i" ? list[:titles] << title : list[:default] = title
+      end
+    end
+    shape :personal_titles, resource: "progress-notes", verb: "GET", path: "/progress-notes/personal-titles"
+
+    # MAS verification, TIU DOCUMENT PARAMETERS .03.
+    MAS_VERIFICATION = { "0" => :no, "1" => :always, "2" => :upload_only, "3" => :direct_entry_only }.freeze
+
+    # The rules a title's notes follow, as the note editor reads them before
+    # it saves or signs: TIU GET DOCUMENT PARAMETERS (DOCPARM^TIUSRVP1 ->
+    # DOCPRM^TIULC1), in OR CPRS GUI CHART, the TIU DOCUMENT PARAMETERS
+    # (#8925.95) of the title or of the nearest class above it that has them.
+    #
+    #   document_parameters(17) => { defined_on: 3, require_release: false, require_mas_verification: :upload_only,
+    #                                require_author_to_sign: true, multiple_per_visit: true, ... }
+    #
+    # +defined_on+ is the TIU DOCUMENT DEFINITION (#8925.1) the parameters
+    # are filed under; +cosignature_user_classes+ the USR CLASS (#8930) IENs
+    # whose members need a cosigner. nil for a title neither it nor a class
+    # above it has parameters for, a title not on file included, and, with
+    # nothing sent, for an IEN that is not a positive integer.
+    def document_parameters(title_ien)
+      return nil if invalid_id?(title_ien) || !title_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      zero, users = DataMapper.tiu_document_parameters.lines!("0", title_ien.to_s).map(&:to_s)
+      return nil if zero.nil?
+
+      document_parameters_row(zero, users)
+    end
+    shape :document_parameters, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/document-parameters"
+
+    VISIT_STRING = /\A[1-9]\d*;\d{7}(\.\d+)?;[A-Z]\z/
+
+    # Whether a note of the title can no longer be added to the visit, as
+    # the note editor asks before it creates one: TIU ONE VISIT NOTE?
+    # (TIUVISIT^TIUSRVA), in OR CPRS GUI CHART. True when the title allows
+    # one note per visit (its TIU DOCUMENT PARAMETERS .1, ALLOW >1 RECORDS
+    # PER VISIT, is NO) and the patient already has one on the visit.
+    #
+    #   one_visit_note_exists?(dfn, title_ien, "3;3261130.08;A") => false
+    #
+    # The visit string is LOCATION;FILEMAN DATE;SERVICE CATEGORY. nil, with
+    # nothing sent, for an argument that is not one, and when the routine
+    # answers nothing (a build without OR*3.0*195). A reply other than 0 or
+    # 1 raises Client::RpcError.
+    def one_visit_note_exists?(dfn, title_ien, visit_string)
+      return nil if invalid_id?(dfn) || invalid_id?(title_ien) || !visit_string.to_s.match?(VISIT_STRING)
+
+      raw = DataMapper.tiu_one_visit_note.fetch_scalar(title_ien.to_s, dfn.to_s, visit_string.to_s)
+      return nil if raw.nil?
+      raise Client::RpcError, RpmsRpc.sanitize_error("TIU ONE VISIT NOTE? answered #{raw.inspect}, neither 0 nor 1") unless %w[0 1].include?(raw.to_s)
+
+      raw.to_s == "1"
+    end
+    shape :one_visit_note_exists?, resource: "progress-notes", verb: "GET",
+                                   path: "/patients/{dfn}/progress-notes/titles/{title_ien}/one-visit-note-exists"
+
+    # Whether one of the patient's notes was committed, as the note editor
+    # asks when it opens a note: TIU WAS THIS SAVED? (SAVED^TIUSRVP1), in OR
+    # CPRS GUI CHART.
+    #
+    #   saved_state(dfn, note_ien) => { saved: true, reason: nil }
+    #
+    # "0^reason" answers saved: false with the routine's reason: the user,
+    # the transcriber, the author or the expected cosigner was disconnected
+    # while editing it (the "ASAVE" index of TIU DOCUMENT, #8925). Anything
+    # else raises Client::RpcError.
+    #
+    # TIU WAS THIS SAVED? takes the note alone, so saved_state takes the
+    # patient too and asks only about a note of that patient (PatientNote,
+    # TIU GET ALERT INFO; rpms-rpc#919): nil for a note that is not the
+    # patient's, with only that read sent; nil, with nothing sent, for a DFN
+    # or a note IEN that is not a positive integer.
+    def saved_state(dfn, note_ien)
+      return nil unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
+
+      raw = DataMapper.tiu_was_saved.fetch_scalar(note_ien.to_s).to_s
+      flag, reason = raw.split("^", 2)
+      raise Client::RpcError, RpmsRpc.sanitize_error("TIU WAS THIS SAVED? answered #{raw.inspect}, neither 1 nor 0^reason") unless raw == "1" || (flag == "0" && !reason.to_s.empty?)
+
+      { saved: flag == "1", reason: flag == "1" ? nil : reason }
+    end
+    shape :saved_state, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/saved-state"
 
     # LOCK(ERR,TIUDA) (TIUSRVP.m:210): true when the lock is held (ERR=0,
     # TIUSRVP.m:211), false on "1^ Another session has this record
@@ -206,7 +504,13 @@ module RpmsRpc
     # refuse, and nothing is sent. A broker error raises, as an error from
     # TIU SET DOCUMENT TEXT does, before anything is sent.
     def edit_authorized?(note_ien)
-      authorize(note_ien, action: EDIT_RECORD)
+      cando_allows?(note_ien, EDIT_RECORD)
+    end
+
+    # TIU AUTHORIZATION's answer, true only for its "1".
+    def cando_allows?(note_ien, action)
+      raw = DataMapper.tiu_authorization.fetch_scalar(note_ien.to_s, action.to_s)
+      first_piece(raw) == "1"
     end
 
     def unauthorized_failure
@@ -311,6 +615,23 @@ module RpmsRpc
       line.byteslice(start, length) || ""
     end
 
+    # The #8925.95 zero node, by field (.01-.20), and the cosignature user
+    # classes. Anything that is not the node raises Client::RpcError.
+    def document_parameters_row(zero, users)
+      p = zero.split("^", -1)
+      yes = ->(i) { p[i] == "1" }
+      unless p[0].match?(/\A[1-9]\d*\z/) && (users.nil? || users.match?(/\A\d+(\^\d+)*\z/)) && MAS_VERIFICATION.key?(p[2].to_s.empty? ? "0" : p[2])
+        raise Client::RpcError, RpmsRpc.sanitize_error("TIU GET DOCUMENT PARAMETERS answered #{[ zero, users ].compact.inspect}, not a TIU DOCUMENT PARAMETERS node")
+      end
+
+      { defined_on: p[0].to_i, require_release: yes.(1), require_mas_verification: MAS_VERIFICATION.fetch(p[2].to_s.empty? ? "0" : p[2]),
+        require_author_to_sign: yes.(3), manual_print_after_entry: yes.(7), chart_print_outside_mas: yes.(8),
+        multiple_per_visit: yes.(9), suppress_dx_cpt_on_entry: yes.(13), force_exposures: yes.(14),
+        ask_dx_cpt_on_all_outpatient_visits: yes.(15), alerts_on_addenda: yes.(16), order_interdisciplinary_by_title: yes.(17),
+        alerts_on_new_interdisciplinary_entry: yes.(18), cosignature_alert: p[19] == "1" ? :immediately : :after_author_signs,
+        cosignature_user_classes: users.to_s.split("^").map(&:to_i) }
+    end
+
     def with_author(row)
       duz, _signature, name = row[:author].to_s.split(";", 3)
       row.merge(author_duz: duz.to_s.empty? ? nil : duz, author_name: name)
@@ -318,6 +639,26 @@ module RpmsRpc
 
     def first_piece(raw)
       raw.to_s.split("^", 2).first.to_s
+    end
+
+    # A 0-or-1 reply as a boolean. Anything else, an empty reply included,
+    # raises Client::RpcError rather than reading as false.
+    def flag!(rpc, raw)
+      text = raw.to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{text.inspect}, neither 0 nor 1") unless %w[0 1].include?(text)
+
+      text == "1"
+    end
+
+    # A "1" or "0^reason" reply as [allowed, reason]. CANATTCH^TIUSRVA also
+    # answers "-1^reason" (TIUSRVA.m:107), a no. Anything else raises
+    # Client::RpcError.
+    def yes_or_why!(rpc, raw)
+      flag, reason = raw.to_s.split("^", 2)
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{raw.to_s.inspect}, neither 1 nor 0^reason") unless flag.to_s.match?(/\A-?\d+\z/)
+
+      reason = reason.to_s.strip
+      [ flag.to_i.positive?, reason.empty? ? nil : reason ]
     end
 
     def success_with_ien(raw)
@@ -339,6 +680,12 @@ module RpmsRpc
 
     def invalid_id?(value)
       value.nil? || value.to_s.strip.empty? || value.to_i <= 0
+    end
+
+    # Whether the DFN and the note IEN are both positive integers, as the
+    # note reads that take the patient require before they send anything.
+    def note_ids?(dfn, note_ien)
+      [ dfn, note_ien ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
     end
   end
 end

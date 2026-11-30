@@ -7,7 +7,8 @@ require "rpms_rpc/api/measurement"
 # takes the IEN alone, so find lists the patient's V MEASUREMENTs first (DDR
 # LISTER on the file's patient index) and reads only one on that list
 # (rpms-rpc#919). The IENs come from each demo patient's own vitals
-# (Measurement.latest, BGOVMSR LAST), not written down here. Reads only.
+# (Measurement.latest, BGOVMSR LAST), not written down here. for_visit reads
+# the visit's patient (BEHOENCX GETVISIT) before its rows. Reads only.
 class MeasurementFindLiveTest < LiveSpec::Test
   runs_as :provider
   DFN = 4 # DEMO,PATIENT ONE: the seed's vitals, on visit 6
@@ -30,6 +31,20 @@ class MeasurementFindLiveTest < LiveSpec::Test
 
     foreign.each do |ien|
       assert_nil RpmsRpc::Measurement.find(OTHER_DFN, ien), "Measurement.find(#{OTHER_DFN}, #{ien}) answered DFN #{DFN}'s measurement"
+    end
+  end
+
+  # Measurement.for_visit reads with BGOVMSR GET, which takes the visit alone,
+  # so it reads the visit's patient first (BEHOENCX GETVISIT) and answers only
+  # the requested patient's visit.
+  def test_for_visit_answers_only_the_patients_own_visit
+    visits = Array(RpmsRpc::Measurement.latest(DFN)).map { |row| row[:visit_ien] }.compact.uniq
+    refute_empty visits, "DFN #{DFN}'s vitals name no visit: the demo build seeds its vitals on visit 6"
+
+    visits.each do |visit|
+      rows = RpmsRpc::Measurement.for_visit(DFN, visit)
+      refute_empty Array(rows), "Measurement.for_visit(#{DFN}, #{visit}) answered #{rows.inspect} for the patient's own visit"
+      assert_nil RpmsRpc::Measurement.for_visit(OTHER_DFN, visit), "Measurement.for_visit(#{OTHER_DFN}, #{visit}) answered DFN #{DFN}'s visit"
     end
   end
 

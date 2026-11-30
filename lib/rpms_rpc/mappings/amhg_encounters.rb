@@ -113,6 +113,35 @@ module RpmsRpc
       m.field 0, :line
     end
 
+    # EF^AMHGR: "record|form". One MHSS record's encounter form, printed
+    # through ENCFORM^AMHBHDSP: form F (full), S (suppressed) or B. One
+    # column of display lines.
+    DataMapper.define(:amhg_encounter_form) do |m|
+      m.rpc "AMHG PRINT ENCOUNTER FORM"
+      m.field 0, :line
+    end
+
+    # HS^AMHGR: "dfn|type". The patient's health summary of a HEALTH
+    # SUMMARY TYPE (#9001015, by name or IEN), printed through EN^APCHS.
+    DataMapper.define(:amhg_health_summary) do |m|
+      m.rpc "AMHG GET HEALTH SUMMARY"
+      m.field 0, :line
+    end
+
+    # FS^AMHGR: "dfn". The patient's registration face sheet, printed
+    # through START^AGFACE.
+    DataMapper.define(:amhg_face_sheet) do |m|
+      m.rpc "AMHG GET FACE SHEET"
+      m.field 0, :line
+    end
+
+    # PDD^AMHGBPL: "problem". One PROBLEM (#9000011) entry as FileMan's
+    # inquiry prints it (EN^DIQ).
+    DataMapper.define(:amhg_pcc_problem_detail) do |m|
+      m.rpc "AMHG GET PCC PROB DD"
+      m.field 0, :line
+    end
+
     # HSCR^AMHGDVF3: "begin|end|dfn". The screenings on the patient's BH
     # visits in the range; BMXIEN is the visit's record IEN.
     DataMapper.define(:amhg_screening_history) do |m|

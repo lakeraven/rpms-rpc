@@ -8,7 +8,10 @@ module RpmsRpc
   # A patient's consult and procedure requests (REQUEST/CONSULTATION, #123),
   # read the way the Consults tab reads them.
   # Underlying RPCs: ORQQCN LIST (LIST^ORQQCN), ORQQCN GET CONSULT
-  # (GETCSLT^ORQQCN1) and ORQQCN CANEDIT (CANEDIT^ORQQCN1).
+  # (GETCSLT^ORQQCN1) and ORQQCN CANEDIT (CANEDIT^ORQQCN1), and the consult
+  # dialog's reads: ORQQCN DETAIL (DETAIL^ORQQCN), ORQQCN SVC W/SYNONYMS
+  # (SVCSYN^ORQQCN2), ORQQCN PROVDX (PROVDX^ORQQCN2), ORQQCN2 GET
+  # PREREQUISITE (PREREQ^ORQQCN2) and ORQQCN UNRESOLVED (UNRSLVD^ORQQCN2).
   module Consult
     extend self
     extend Shape::Declarable
@@ -92,14 +95,22 @@ module RpmsRpc
     end
     shape :find, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/{consult_ien}"
 
-    # Whether a cancelled request may be edited and resubmitted:
-    # $$EDRESOK^GMRCEDT2 (CANEDIT^ORQQCN1, ORQQCN1.m:117). "1" answers
-    # { resubmittable: true, reason: nil }; "0^text" (an interfacility
-    # request owned by the other site, a service no longer orderable, a
-    # consult not on file) answers false with the routine's reason.
-    # Anything else raises Client::RpcError.
-    def resubmittable(consult_ien)
-      return nil unless positive_id?(consult_ien)
+    # Whether one of the patient's cancelled requests may be edited and
+    # resubmitted: $$EDRESOK^GMRCEDT2 (CANEDIT^ORQQCN1, ORQQCN1.m:117).
+    # "1" answers { resubmittable: true, reason: nil }; "0^text" (an
+    # interfacility request owned by the other site, a service no longer
+    # orderable) answers false with the routine's reason. Anything else
+    # raises Client::RpcError.
+    #
+    # ORQQCN CANEDIT takes the request's IEN alone, so resubmittable binds
+    # it to the patient the way find does (rpms-rpc#919): it lists the
+    # patient's requests first and sends ORQQCN CANEDIT only for an IEN on
+    # that list. nil for an IEN the list does not give, with only the list
+    # sent; nil, with nothing sent, for a DFN or an IEN that is not a
+    # positive integer.
+    def resubmittable(dfn, consult_ien)
+      return nil unless positive_id?(dfn) && positive_id?(consult_ien)
+      return nil unless for_patient(dfn).any? { |row| row[:ien] == consult_ien.to_i }
 
       raw = Array(DataMapper.consult_resubmittable.fetch_scalar(consult_ien.to_s)).first.to_s
       flag, reason = raw.split("^", 2)
@@ -107,9 +118,146 @@ module RpmsRpc
 
       { resubmittable: flag == "1", reason: reason.to_s.empty? ? nil : reason }
     end
-    shape :resubmittable, resource: "consults", verb: "GET", path: "/consults/{consult_ien}/resubmittable"
+    shape :resubmittable, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/{consult_ien}/resubmittable"
+
+    # One of the patient's requests as the Consults tab shows it: ORQQCN
+    # DETAIL (DETAIL^ORQQCN -> DT^GMRCSLM2), in OR CPRS GUI CHART, the
+    # routine's text (the patient's status, the order, the reason, the
+    # interfacility information, the activity log and the results), its
+    # lines joined with "\n" as they came, blank ones included.
+    #
+    # ORQQCN DETAIL takes the request's IEN alone, so fetch_text binds it to the
+    # patient the way find does (rpms-rpc#919): it lists the patient's
+    # requests first and sends ORQQCN DETAIL only for an IEN on that list.
+    # nil for an IEN the list does not give, with only the list sent; nil,
+    # with nothing sent, for a DFN or an IEN that is not a positive integer.
+    def fetch_text(dfn, consult_ien)
+      return nil unless positive_id?(dfn) && positive_id?(consult_ien)
+      return nil unless for_patient(dfn).any? { |row| row[:ien] == consult_ien.to_i }
+
+      DataMapper.consult_detail.fetch_text(consult_ien.to_s)
+    end
+    shape :fetch_text, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/{consult_ien}/text"
+
+    # SERVICE USAGE (#123.5, 2): blank is a service a request may go to.
+    SERVICE_USAGE = { "" => nil, "1" => :grouper_only, "2" => :tracking_only, "9" => :disabled }.freeze
+    SERVICE_PURPOSE = { display: "0", ordering: "1" }.freeze
+    NO_SERVICES = "-1^No services found"
+
+    # The REQUEST SERVICES (#123.5) a request can be sent to, as the consult
+    # dialog's service tree lists them: ORQQCN SVC W/SYNONYMS (SVCSYN^ORQQCN2
+    # -> GUI^GMRCASV1), in OR CPRS GUI CHART, from +start_ien+ (1 is ALL
+    # SERVICES) down.
+    #
+    #   services(start_ien: 1, purpose: :ordering, synonyms: true)
+    #   => [{ ien:, name:, parent_ien:, has_children:, usage:, synonym:, orderable_ien: }, ...]
+    #
+    # +purpose+ :ordering (forwarding or ordering) leaves out the services
+    # the user may not send to; :display lists them all. +usage+ is
+    # :grouper_only, :tracking_only, :disabled or nil. With +synonyms+ each
+    # service's synonyms follow as rows of their own (synonym: true, name
+    # "SYNONYM  <SERVICE>"). +orderable_ien+ is the service's ORDERABLE
+    # ITEMS (#101.43) entry. [] for a start that is not on file. A line off
+    # this layout raises Client::RpcError; a start that is not a positive
+    # integer, or a purpose not listed, sends nothing.
+    def services(start_ien: 1, purpose: :ordering, synonyms: true)
+      return [] unless positive_id?(start_ien) && SERVICE_PURPOSE.key?(purpose)
+
+      mapping = DataMapper.consult_services
+      client = RpmsRpc.client
+      reply = mapping.in_context(client) do
+        client.call_rpc(mapping.rpc_name, start_ien.to_s, SERVICE_PURPOSE.fetch(purpose), synonyms ? "1" : "0")
+      end
+      lines = Array(reply.is_a?(String) ? reply.split(/\r\n|\r|\n/) : reply).map(&:to_s).reject(&:empty?)
+      return [] if lines.empty? || lines == [ NO_SERVICES ]
+
+      lines.map { |line| service_row(line) }
+    end
+    shape :services, resource: "consults", verb: "GET", path: "/consults/services"
+
+    PROVISIONAL_DX_PROMPT = { "O" => :optional, "R" => :required, "S" => :suppressed }.freeze
+    PROVISIONAL_DX_INPUT = { "F" => :free_text, "L" => :lexicon }.freeze
+
+    # How the consult dialog asks for a request's provisional diagnosis for
+    # a service: ORQQCN PROVDX (PROVDX^ORQQCN2 -> $$PROVDX^GMRCUTL1), in OR
+    # CPRS GUI CHART, the service's PROVISIONAL DX PROMPT (#123.5, 1.01) and
+    # PROVISIONAL DX INPUT (1.02).
+    #
+    #   provisional_diagnosis_prompt(3) => { prompt: :optional, input: :lexicon }
+    #
+    # An unset prompt answers :required and an unset input :free_text. When the site's
+    # BEHOORPA CLINICAL INDICATOR parameter is 0, every service is optional
+    # free text. nil for a service not on file ("^"), and, with nothing
+    # sent, for an IEN that is not a positive integer. Any other reply
+    # raises Client::RpcError.
+    def provisional_diagnosis_prompt(service_ien)
+      return nil unless positive_id?(service_ien)
+
+      raw = DataMapper.consult_provisional_dx.fetch_scalar(service_ien.to_s).to_s
+      return nil if raw == "^"
+
+      prompt, input = raw.split("^", -1)
+      unless raw.count("^") == 1 && PROVISIONAL_DX_PROMPT.key?(prompt) && PROVISIONAL_DX_INPUT.key?(input)
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORQQCN PROVDX answered #{raw.inspect}, not PROMPT^INPUT")
+      end
+
+      { prompt: PROVISIONAL_DX_PROMPT.fetch(prompt), input: PROVISIONAL_DX_INPUT.fetch(input) }
+    end
+    shape :provisional_diagnosis_prompt, resource: "consults", verb: "GET",
+                                         path: "/consults/services/{service_ien}/provisional-diagnosis-prompt"
+
+    # What a service asks for before a request is ordered for the patient:
+    # ORQQCN2 GET PREREQUISITE (PREREQ^ORQQCN2 -> PREREQ^GMRCUTL1), in OR
+    # CPRS GUI CHART, the service's PREREQUISITE (#123.5, 125) with its TIU
+    # objects resolved for the patient (BLRPLT^TIUSRVD), its lines joined
+    # with "\n". nil when the service has none or is not on file, and, with
+    # nothing sent, for a DFN or a service IEN that is not a positive
+    # integer.
+    def prerequisites(dfn, service_ien)
+      return nil unless positive_id?(dfn) && positive_id?(service_ien)
+
+      DataMapper.consult_prerequisites.fetch_text(service_ien.to_s, dfn.to_s)
+    end
+    shape :prerequisites, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/services/{service_ien}/prerequisites"
+
+    # Whether the note editor offers the user one of the patient's
+    # unresolved requests to complete: ORQQCN UNRESOLVED (UNRSLVD^ORQQCN2),
+    # in OR CPRS GUI CHART.
+    #
+    #   unresolved(dfn) => { completable: false, show_consults: true }
+    #
+    # +completable+ is $$ANYPENDG^GMRCTIU: one of the patient's pending,
+    # active or scheduled requests from the last GMRC CONSULT LIST DAYS
+    # that the user may update. +show_consults+ is the ORWOR SHOW CONSULTS
+    # parameter. A reply that is not 0 or 1 in each piece raises
+    # Client::RpcError; a DFN that is not a positive integer sends nothing
+    # and answers nil.
+    def unresolved(dfn)
+      return nil unless positive_id?(dfn)
+
+      raw = DataMapper.consult_unresolved.fetch_scalar(dfn.to_s).to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORQQCN UNRESOLVED answered #{raw.inspect}, not 0 or 1 ^ 0 or 1") unless raw.match?(/\A[01]\^[01]\z/)
+
+      completable, shown = raw.split("^")
+      { completable: completable == "1", show_consults: shown == "1" }
+    end
+    shape :unresolved, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/unresolved"
 
     private
+
+    # One row of the service tree; a synonym row has no parent, children or
+    # usage, and "S" in the usage piece.
+    def service_row(line)
+      ien, name, parent, children, usage, orderable, *rest = line.split("^", -1)
+      synonym = usage == "S"
+      unless rest.empty? && positive_id?(ien) && !name.to_s.empty? && (synonym || SERVICE_USAGE.key?(usage.to_s)) &&
+             parent.to_s.match?(/\A\d*\z/) && [ "", "+" ].include?(children.to_s) && (orderable.nil? || orderable.match?(/\A\d*\z/))
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORQQCN SVC W/SYNONYMS answered #{line.inspect}, not a service row")
+      end
+
+      { ien: ien.to_i, name: name, parent_ien: id(parent), has_children: children == "+",
+        usage: synonym ? nil : SERVICE_USAGE.fetch(usage.to_s), synonym: synonym, orderable_ien: id(orderable) }
+    end
 
     def list_row(pieces)
       ien, requested, status, service, kind, findings, title, order, type = pieces

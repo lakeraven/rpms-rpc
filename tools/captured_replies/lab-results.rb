@@ -61,8 +61,11 @@ CAPTURE = {
                     run: -> { RpmsRpc::Lab.results(LAB_DFN, from: Date.new(2026, 10, 1), to: Date.new(2026, 11, 19)) } },
     "no_lab_data" => { about: "results(4, ...): a patient with no LAB DATA",
                        run: -> { RpmsRpc::Lab.results(4, from: Date.new(2026, 10, 1), to: Date.new(2026, 11, 19)) } },
+    "results_default_to" => { about: "results(990031, from: 2026-10-01) with no to: (rpms-rpc#741): ORWU DT reads the " \
+                                     "server's today, and the walk starts the day after it",
+                              run: -> { RpmsRpc::Lab.results(LAB_DFN, from: Date.new(2026, 10, 1)) } },
     "specimen_default" => { about: "specimen(990031) with no from: (rpms-rpc#840): the newest released specimen, " \
-                                   "asked from tomorrow",
+                                   "asked from the day after the server's today, read with ORWU DT (rpms-rpc#741)",
                             run: -> { RpmsRpc::Lab.specimen(LAB_DFN) } },
     "specimen_no_lab_data" => { about: "specimen(4) with no from:: a patient with no LAB DATA",
                                 run: -> { RpmsRpc::Lab.specimen(4) } }

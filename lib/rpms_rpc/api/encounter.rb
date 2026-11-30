@@ -3,6 +3,7 @@
 require "date"
 require_relative "../shape"
 require_relative "../mappings"
+require_relative "../patient_visit"
 require_relative "ddr_fileman"
 
 module RpmsRpc
@@ -104,8 +105,17 @@ module RpmsRpc
     # the provider has no entry on the visit (the routine answers 0^0^0).
     # A -N^text reply (no visit, no provider, a provider not on file)
     # raises Client::RpcError.
-    def activity_time(visit_ien, provider_duz)
-      return nil unless [ visit_ien, provider_duz ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+    #
+    #   activity_time(dfn, visit_ien, provider_duz) => { ien:, activity_minutes:, travel_minutes: }
+    #
+    # GET^BGOVTM takes the visit and provider and no patient, so
+    # activity_time takes the patient too and reads only one of the
+    # patient's visits (PatientVisit.read, BEHOENCX GETVISIT; rpms-rpc#919).
+    # nil for a visit that is not the patient's, with only GETVISIT sent,
+    # and nil, with nothing sent, for an id that is not a positive integer.
+    def activity_time(dfn, visit_ien, provider_duz)
+      return nil unless [ dfn, visit_ien, provider_duz ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+      return nil unless PatientVisit.read(dfn, visit_ien)
 
       raw = DataMapper.visit_activity_time.lines!("#{visit_ien}^#{provider_duz}").first.to_s
       ien, activity, travel = raw.split("^", -1)
@@ -114,7 +124,7 @@ module RpmsRpc
 
       { ien: ien.to_i, activity_minutes: activity.to_s.empty? ? nil : activity.to_i, travel_minutes: travel.to_s.empty? ? nil : travel.to_i }
     end
-    shape :activity_time, resource: "encounters", verb: "GET", path: "/encounters/{visit_ien}/activity-time"
+    shape :activity_time, resource: "encounters", verb: "GET", path: "/patients/{dfn}/encounters/{visit_ien}/activity-time"
 
     # Open an active encounter — hydrates the visit context the chart needs:
     # location, provider, datetime, service category, lock state, and a
@@ -382,7 +392,101 @@ module RpmsRpc
     end
     shape :save, resource: "encounters", verb: "POST", path: "/patients/{dfn}/encounters/pcc"
 
+    # Whether the signed-on user may record an encounter at any time, not
+    # only for a visit already on file: ORWPCE ANYTIME (ANYTIME^ORWPCE2), the
+    # ORWPCE ANYTIME ENCOUNTERS parameter for the user, their service, the
+    # division or the system, in OR CPRS GUI CHART. false when it is not set.
+    def anytime_encounters?
+      parameter_flag!("ORWPCE ANYTIME", DataMapper.pce_anytime_encounters.fetch_scalar, empty_is_false: true)
+    end
+    shape :anytime_encounters?, resource: "encounters", verb: "GET", path: "/encounters/anytime"
+
+    # A PCE item, as a variable pointer: "5849;AUTTEDT(" (an education topic),
+    # "188;AUTTHF(" (a health factor), "12;AUTTEXAM(" (an exam).
+    PCE_ITEM = /\A[1-9]\d*;[A-Z][A-Z0-9]*\(\z/
+
+    # Whether each PCE item maps to a CPT code, so recording it also records
+    # a procedure: ORWPCE HASCPT (HASCPT^ORWPCE2), in OR CPRS GUI CHART, the
+    # item's PCE CODE MAPPING (#811.1) entry and its CPT (.05).
+    #
+    #   cpt_mappings(["5849;AUTTEDT(", "188;AUTTHF("]) => { "5849;AUTTEDT(" => false, "188;AUTTHF(" => false }
+    #
+    # An item with no mapping maps to none. Items that are not variable
+    # pointers raise ArgumentError and send nothing; a reply that does not
+    # answer each item in turn raises Client::RpcError.
+    def cpt_mappings(items)
+      items = Array(items).map(&:to_s)
+      return {} if items.empty?
+
+      bad = items.reject { |item| item.match?(PCE_ITEM) }
+      raise ArgumentError, "PCE items are variable pointers (\"5849;AUTTEDT(\"), not #{bad.inspect}" unless bad.empty?
+
+      list = items.each_with_index.to_h { |item, i| [ (i + 1).to_s, item ] }
+      rows = DataMapper.pce_has_cpt.lines!(list).map(&:to_s)
+      answered = rows.map { |row| row.rpartition("=").values_at(0, 2) }
+      unless answered.map(&:first) == items && answered.all? { |_, flag| %w[0 1].include?(flag) }
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORWPCE HASCPT answered #{rows.inspect}, not ITEM=0 or ITEM=1 for each item sent")
+      end
+
+      answered.to_h { |item, flag| [ item, flag == "1" ] }
+    end
+    shape :cpt_mappings, resource: "encounters", verb: "GET", path: "/encounters/cpt-mappings"
+
+    # A field's set of codes, as the encounter dialogs offer it: ORWPCE GET
+    # SET OF CODES (GETSET^ORWPCE2 -> FIELD^DID), in OR CPRS GUI CHART,
+    # [{ code:, text: }] in the data dictionary's order, the text in mixed
+    # case ("3" => "Good" for a V PATIENT ED (#9000010.16) LEVEL OF
+    # UNDERSTANDING). +with_none+ puts { code: "@", text: "(None selected)" }
+    # first. [] for a field that is not a set of codes. A file or field
+    # number that is not one sends nothing and answers []; a file the server
+    # has no data dictionary for is the routine's M error, Client::RpcMError.
+    def field_codes(file, field, with_none: false)
+      return [] unless [ file, field ].all? { |n| n.to_s.match?(/\A\d+(\.\d+)?\z/) || n.to_s.match?(/\A\.\d+\z/) }
+
+      DataMapper.pce_set_of_codes.fetch_many!(file.to_s, field.to_s, with_none ? "1" : "0")
+    end
+    shape :field_codes, resource: "encounters", verb: "GET", path: "/encounters/files/{file}/field-codes"
+
+    # The visit types a clinic's encounter form offers, as the encounter
+    # dialog's visit type list shows them: ORWPCE VISIT (VISIT^ORWPCE ->
+    # GETLST^IBDF18A, the DG SELECT VISIT TYPE CPT PROCEDURES selection list),
+    # in OR CPRS GUI CHART.
+    #
+    #   visit_types(location_ien) => [{ group:, code:, text: }, ...]
+    #
+    # The reply is the count, then a ^GROUP row heading each group and a
+    # CPT^TEXT row per visit type; each visit type carries its group's name.
+    # [] for a clinic with no such selection list. A first line that is not
+    # the count raises Client::RpcError; a location that is not a positive
+    # integer sends nothing.
+    def visit_types(location_ien)
+      return [] unless location_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      count, *rows = DataMapper.encounter_visit_types.lines!(location_ien.to_s).map(&:to_s)
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWPCE VISIT answered #{count.inspect}, not a count") unless count.to_s.match?(/\A\d+\z/)
+
+      group = nil
+      rows.each_with_object([]) do |row, types|
+        pieces = row.split("^", -1)
+        next group = pieces[1] if pieces[0].empty?
+
+        types << { group: group, code: pieces[0], text: pieces[1] }
+      end
+    end
+    shape :visit_types, resource: "encounters", verb: "GET", path: "/encounters/locations/{location_ien}/visit-types"
+
     private
+
+    # A 0-or-1 parameter read as a boolean: +empty_is_false+ lets an empty
+    # reply (a parameter not set) read as false. Anything else raises
+    # Client::RpcError.
+    def parameter_flag!(rpc, raw, empty_is_false: false)
+      text = raw.to_s
+      return false if empty_is_false && text.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{text.inspect}, neither 0 nor 1") unless %w[0 1].include?(text)
+
+      text == "1"
+    end
 
     def save_datetime(datetime)
       case datetime

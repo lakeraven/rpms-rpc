@@ -1,0 +1,29 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb patient-selection-find.rb.
+---
+rpc: BEHOPTPL LISTALL
+entry_point: LISTALL^BEHOPTPL
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T00:09:34Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: find_by_name/1
+  rpc: BEHOPTPL LISTALL
+  inputs:
+  - W~
+  - '1'
+  - '44'
+  context: PatientSelection.find("X")
+  raw_return: "5\0990024^XRAY,RILEY\r990025^YANKEE,MORGAN\r990048^YARROW,DREW\r990049^ZEPHYR,QUINN\r990026^ZULU,TAYLOR\r"
+  sha256: 4d49692c3f9e36f5adb396d59e4c4808c9e05dec2bb1a0a98d0bfd7828d9c998
+- name: find_by_name/2
+  rpc: BEHOPTCX PTINFO
+  inputs:
+  - '990024'
+  context: PatientSelection.find("X")
+  raw_return: "6\0XRAY,RILEY^M^3011214^XXX-XX-XXXX^^^^0^0^^990024^0^^^0^0^^^^"
+  sha256: 72ff00c97fd5492f73c6b4661e8ca335173d144b3223f7a2aa667e64960d48c4

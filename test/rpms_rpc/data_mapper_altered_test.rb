@@ -40,9 +40,9 @@ class RpmsRpc::DataMapperAlteredTest < Minitest::Test
   # -- a reply RPMS sends altered
 
   def test_a_captured_reply_with_a_byte_that_is_not_utf8_reads_as_an_altered_row
-    replay("ORQQPL EDIT LOAD" => [ capture("read-call-formals", "orqqpl_edit_load") ])
+    replay("ORQQPL LIST" => [ capture("read-call-formals", "orqqpl_list") ], "ORQQPL EDIT LOAD" => [ capture("read-call-formals", "orqqpl_edit_load") ])
 
-    row = RpmsRpc::Problem.edit_load("1", provider_duz: 206, institution_ien: 7819)
+    row = RpmsRpc::Problem.edit_load("4", "4", provider_duz: 206, institution_ien: 7819)
 
     assert_equal true, row[:altered]
     assert_includes row[:ien], REPLACED, "the $C(254) delimiter is the byte that was replaced"

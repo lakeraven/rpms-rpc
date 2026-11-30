@@ -46,6 +46,8 @@ class SchedulingOpenSlotsLiveTest < LiveSpec::Test
     last = first + 6
     slots = sched.open_slots(resource: IHS, start_date: first, end_date: last)
     blocks = sched.slot_schedule(resource: IHS, start_date: first, end_date: last).select { |b| b[:slots].positive? }
+    # One database may serve every role (an IRIS container), so another role's spec may have booked here already.
+    active = sched.appointments(resource: IHS, start_date: first, end_date: last).reject { |a| a[:cancelled] || a[:no_show] }
 
     refute_empty slots, "#{IHS} has weekday blocks from the build date on: is this the pinned build?"
     slots.each do |s|
@@ -56,7 +58,8 @@ class SchedulingOpenSlotsLiveTest < LiveSpec::Test
       assert_operator s[:end_time], :<=, block[:end_time]
       assert_operator s[:start_time].hour, :>=, 8, "no earlier than the display start hour"
       assert_equal 20 * 60, s[:end_time] - s[:start_time], "the clinic's appointment length"
-      assert_equal block[:slots], s[:open], "nothing is booked on #{IHS}"
+      booked = active.count { |a| a[:start_time] < s[:end_time] && a[:end_time] > s[:start_time] }
+      assert_equal block[:slots] - booked, s[:open], "the block's slots less the #{booked} active appointment(s) at #{s[:start_time]}"
     end
   end
 
