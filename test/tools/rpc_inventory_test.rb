@@ -130,11 +130,11 @@ class RpcInventoryTest < Minitest::Test
   # Only the reviewed reasons fill the column: an RPC the release's reach classes rule out (ADE APPT ADD has no
   # routine) is blank, since reach_* already says so.
   def test_excluded_carries_the_reviewed_reasons_only
-    assert_equal 32, rows.count { |r| r["excluded"] == "gui_plumbing" }
+    assert_equal 33, rows.count { |r| r["excluded"] == "gui_plumbing" }
     assert_equal [ "", "gui_plumbing" ], rows.map { |r| r["excluded"] }.uniq.sort
     assert_equal %w[gui_plumbing write_needs_fixture], I::REVIEWED
     assert_equal "", row("ADE APPT ADD")["excluded"]
-    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 32; sent by a wrapper anyway: none."
+    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 33; sent by a wrapper anyway: none."
   end
 
   # Every RPC a release registers has exactly one disposition there, the first that holds: excluded by review,
@@ -146,8 +146,8 @@ class RpcInventoryTest < Minitest::Test
       assert registered.all? { |r| I::DISPOSITIONS.key?(r["disposition_#{e}"]) }, "#{e}: an RPC it registers has no disposition"
       assert_equal registered.size, I.tally_dispositions(rows, e).values.sum, "#{e}: the dispositions do not sum to the registered total"
     end
-    assert_equal({ "proven" => 45, "excluded" => 32, "unreachable" => 604, "unaccounted" => 4911 }, I.tally_dispositions(rows, "iris"))
-    assert_equal({ "proven" => 44, "excluded" => 32, "unreachable" => 604, "unaccounted" => 4912 }, I.tally_dispositions(rows, "ydb"))
+    assert_equal({ "proven" => 45, "excluded" => 33, "unreachable" => 604, "unaccounted" => 4910 }, I.tally_dispositions(rows, "iris"))
+    assert_equal({ "proven" => 44, "excluded" => 33, "unreachable" => 604, "unaccounted" => 4911 }, I.tally_dispositions(rows, "ydb"))
     assert_equal %w[proven proven], row("ORWU USERINFO").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[excluded excluded], row("CIAVMRPC GETPAR").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[unreachable unreachable], row("ADE APPT ADD").values_at("disposition_iris", "disposition_ydb")
@@ -155,9 +155,9 @@ class RpcInventoryTest < Minitest::Test
     assert_equal %w[proven unaccounted], row("ORWRP REPORT TEXT").values_at("disposition_iris", "disposition_ydb")
     assert_empty I.problems(rows, releases, I.context_clients(ROOT))
     md = files["rpc-inventory.md"]
-    assert_includes md, "| **not yet accounted for** | 4911 | 4912 |"
+    assert_includes md, "| **not yet accounted for** | 4910 | 4911 |"
     assert_includes md, "| registered (the sum) | 5592 | 5592 |"
-    assert_includes md, "**Not yet accounted for** on either release (4912), VueCentric-observed first, with the recorded calls: `ORWDX DGNM` (64),"
+    assert_includes md, "**Not yet accounted for** on either release (4911), VueCentric-observed first, with the recorded calls: `ORWDX DGNM` (64),"
   end
 
   # An RPC lakeraven-ehr calls is never excluded: excluding one fails the inventory, naming it.
