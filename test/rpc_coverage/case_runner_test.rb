@@ -75,6 +75,33 @@ class CaseRunnerTest < Minitest::Test
     assert_equal [ "A", "B" ], Cases.reply("1\x00A\x1eB\x1e\x1f")[1]
   end
 
+  # The broker writes the \x00 ack before the rows, so an M error while it streams them follows the
+  # ack, after any rows already written (rpms-rpc#414). The bytes are an independent RPC test
+  # harness's reproduction. A late error is a broker error with its text, never a partial answer.
+  def test_an_error_after_the_data_ack_is_a_broker_error_not_an_answer
+    verdict, rows, detail = Cases.reply("3\x00partial\x011 The server has reported an error".b)
+    assert_equal "broker_error", verdict
+    assert_empty rows, "the rows written before the error are not a result"
+    assert_equal "1 The server has reported an error", detail
+
+    runner, = run_rows([ row("summary", "ORWRP REPORT TEXT") ], { "ORWRP REPORT TEXT" => "3\x00partial\x011 The server has reported an error" })
+    refute runner.passed?, "an answered case must not accept a late error"
+    assert_equal "broker_error", runner.results[0]["verdict"]
+  end
+
+  # A byte after the sequence echo that is neither flag is not a reply the broker writes, so it
+  # proves nothing about the RPC: it is malformed, not no_data. A sequence echo alone stays no_data.
+  def test_a_byte_that_is_no_flag_is_a_malformed_reply_not_no_data
+    verdict, rows, detail = Cases.reply("3\x02unexpected".b)
+    assert_equal "malformed_reply", verdict
+    assert_empty rows
+    assert_match(/0x02/, detail)
+    assert_equal "no_data", Cases.reply("3".b)[0]
+
+    runner, = run_rows([ row("none", "ORWPT LIST ALL", expect: "no_data") ], { "ORWPT LIST ALL" => "3\x02unexpected" })
+    refute runner.passed?, "a no_data case must not accept a malformed reply"
+  end
+
   def test_an_unexpected_verdict_fails_and_an_expected_error_passes
     rows = [ row("summary", "ORWRP REPORT TEXT"), row("refs", "BMC SEARCH REFERRAL", expect: "broker_error") ]
     err = "1\x01The server has reported the following error:"

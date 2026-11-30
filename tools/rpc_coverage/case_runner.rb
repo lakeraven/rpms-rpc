@@ -14,18 +14,21 @@
 #   params   each a string, or {"list":[[subscript, ..., value], ...]} for a list parameter (one
 #            subscript, or several for a multi-level node like [1,0]). A string may name "${duz}"
 #            (the signed-on user) or "${<case id>.<capture>}" (a value an EARLIER case captured).
-#   expect   answered (the \x00 data flag) | no_data (no flag) | broker_error (the \x01 flag)
+#   expect   answered (the \x00 data flag) | no_data (no flag) | broker_error (the \x01 flag, or a
+#            \x01 after the \x00 flag: an error while the broker wrote the rows)
 #   min_rows optional: the least number of reply rows an answered case must return
 #   capture  optional: {name: piece}, the first reply row whose ^-piece is a positive number
 #   scenario, trace  optional, together: a case taken from a real client trace names the rpms-ux
 #            scenario the journey serves and the trace call it came from (provenance only; the runner
 #            does not read them)
 #
-# The verdict is read from the CIA reply flag byte, as WireTrace does. A case also fails when it
-# leaves bytes unread on the socket (stream_desync), drops the session (session_dropped), names a
-# capture an earlier case did not produce (unresolved), or times out.
+# The verdict is read from the CIA reply grammar CiaClient itself parses with. A case also fails
+# when the byte after the sequence echo is no flag (malformed_reply), it leaves bytes unread on the
+# socket (stream_desync), drops the session (session_dropped), names a capture an earlier case did
+# not produce (unresolved), or times out.
 require "json"
 require "timeout"
+require "rpms_rpc/cia_client"
 require_relative "rpc_coverage"
 
 module RpcCoverage
@@ -98,16 +101,15 @@ module RpcCoverage
       end
     end
 
-    # [verdict, rows, detail] from the raw reply: seq echo, then the flag byte, then the body.
+    # [verdict, rows, detail] from the raw reply, read through the client's own reply grammar
+    # (RpmsRpc::CiaClient.reply_shape): a verdict says what CiaClient#call_rpc does with the reply.
     def reply(raw)
-      b = raw.to_s.b
-      case b.getbyte(1)
-      when 0x00
-        body = b.byteslice(2..).to_s
-        rows = body.split(ROW_BREAK).reject { |l| l == RECORDSET_END }
-        [ "answered", rows, nil ]
-      when 0x01 then [ "broker_error", [], printable(b.byteslice(2..))[0, 160] ]
-      else [ "no_data", [], nil ]
+      shape, bytes = RpmsRpc::CiaClient.reply_shape(raw)
+      case shape
+      when :data then [ "answered", bytes.split(ROW_BREAK).reject { |l| l == RECORDSET_END }, nil ]
+      when :error then [ "broker_error", [], printable(bytes)[0, 160] ]
+      when :no_data then [ "no_data", [], nil ]
+      else [ "malformed_reply", [], format("flag byte 0x%02x is not a CIA reply flag", bytes.getbyte(0)) ]
       end
     end
 
@@ -175,7 +177,7 @@ module RpcCoverage
       end
 
       # A verdict read off the wire: when the session is gone afterwards, the session is the finding.
-      WIRE_VERDICTS = %w[answered no_data broker_error client_error].freeze
+      WIRE_VERDICTS = %w[answered no_data broker_error malformed_reply client_error].freeze
 
       def call(client, row)
         params = Cases.wire_params(row["params"], @captures, @duz)
