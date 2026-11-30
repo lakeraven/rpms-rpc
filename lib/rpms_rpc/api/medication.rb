@@ -170,6 +170,30 @@ module RpmsRpc
     end
     shape :prescriber_authorization, resource: "medications", verb: "GET", path: "/medications/prescriber-authorization"
 
+    # The messages a DRUG (#50) entry carries for the person ordering it, as
+    # the medication dialog shows them under a dispense drug: ORWDPS32
+    # DRUGMSG (DRUGMSG^ORWDPS33 -> $$ENDCM^PSJORUTL), in OR CPRS GUI CHART.
+    #
+    #   drug_message(drug_ien) => { message:, special_handling: }
+    #
+    # +message+ is the drug's MESSAGE (101) and +special_handling+ its
+    # SPECIAL HANDLING (205), each nil when the drug has none, as it has for a
+    # drug not on file. PSJORUTL documents the second piece as the quantity
+    # dispense message; it reads node 5 piece 1, which the release's DD names
+    # SPECIAL HANDLING. nil, with nothing sent, for an IEN that is not a
+    # positive integer. A reply that is not two ^-pieces raises
+    # Client::RpcError.
+    def drug_message(drug_ien)
+      return nil unless positive_integer?(drug_ien)
+
+      raw = DataMapper.medication_drug_message.fetch_scalar(drug_ien.to_s).to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWDPS32 DRUGMSG answered #{raw.inspect}, not MESSAGE^SPECIAL HANDLING") unless raw.count("^") == 1
+
+      message, handling = raw.split("^", -1).map { |piece| piece.strip.empty? ? nil : piece.strip }
+      { message: message, special_handling: handling }
+    end
+    shape :drug_message, resource: "medications", verb: "GET", path: "/medications/drugs/{drug_ien}/message"
+
     # Whether the DEA check fails for a provider ordering an orderable item
     # (#101.43): ORWDPS1 FAILDEA (FAILDEA^ORWDPS1), in OR CPRS GUI CHART.
     # +setting+ is the package type, :outpatient or :inpatient.

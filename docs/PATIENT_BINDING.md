@@ -56,6 +56,8 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Order.find` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.patient_event_ien` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.event` | the patient's delayed events: OREVNTX PAT |
+| `Order.action_validity` | the patient's orders: ORWORR AGET, the :all filter |
+| `Order.signature_required?` | the patient's orders: ORWORR AGET, the :all filter |
 | `BehavioralHealth.visit_information` | the patient's BH visits: AMHG GET VISITS, every date |
 | `BehavioralHealth.visit_activity` | the patient's BH visits: AMHG GET VISITS, every date |
 | `BehavioralHealth.visit_chief_complaint` | the patient's BH visits: AMHG GET VISITS, every date |
