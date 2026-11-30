@@ -80,6 +80,9 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `BehavioralHealth::Encounters.pcc_visit_display` | the visit's patient: `PatientVisit.read` |
 | `BehavioralHealth::Encounters.signature_status` | the patient's BH visits: AMHG GET VISITS, every date |
 | `BehavioralHealth::Encounters.suicide_form_other_information` | the patient's suicide forms: AMHG GET SUICIDE FORMS, every date |
+| `BehavioralHealth::Encounters.suicide_form_display` | the patient's suicide forms: AMHG GET SUICIDE FORMS, every date |
+| `BehavioralHealth::Encounters.encounter_form` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth::Encounters.pcc_problem_display` | the patient's PCC problems: AMHG GET PCC PROBLEM LIST, active and inactive |
 | `BehavioralHealth::Encounters.tiu_document` | by `file`: the patient's BH visits, intake documents, treatment plans, or the group's own patients |
 | `BehavioralHealth::Groups.group_information` | the group's own patients: AMHG GET GROUP PATIENTS |
 | `BehavioralHealth::Groups.group_patients` | the group's own patients: AMHG GET GROUP PATIENTS |

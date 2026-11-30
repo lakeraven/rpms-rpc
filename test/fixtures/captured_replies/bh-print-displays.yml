@@ -1,0 +1,225 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb bh-print-displays.rb.
+---
+rpc: AMHG PRINT ENCOUNTER FORM
+entry_point: EF^AMHGR
+release_tag: br1434-fea7e657-ydb
+image: openrpms@sha256:b74154adc165eab9be6394aa7a4c804d31cdb7dfcd60c9dab8e91463a9b58609
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,BH (PBH123, the BH provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T19:26:36Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: pcc_problem_display/1
+  rpc: AMHG GET PCC PROBLEM LIST
+  inputs:
+  - 990017|A
+  context: pcc_problem_display(990017, 47)
+  raw_return: "5\0T00010BMXIEN^T00010ID^T00007DXIEN^T00007DX^T00010Status^T00030LastModified^T00250DSMNarrative^T00250ProviderNarrative^T00030DateofOnset^T00030Facility^T00010Class^T00010Number^T00007UserWhoAddedIEN^T00030UserWhoAdded^T00010NoteIEN^T00020NoteNumber^T00030NoteAdded^T00250NoteNarrative^T00030NoteAuthor^T00003NoteType^T00001NoteStatus^T00001Ecode1IEN^T00250Ecode1^T00001Ecode2IEN^T00250Ecode2^T00001Ecode3IEN^T00250ECode3\x1E47^
+    DIC1^504091^F32.9^CHRONIC^11/30/2026^^*MAJOR DEPRESSIVE DISORDER SINGLE EPISODE^09/01/2021^DEMO
+    IHS CLINIC^^1^^^^^^^^^^^^^^^\x1E48^ DIC2^503673^F11.20^CHRONIC^11/30/2026^^*OPIOID
+    USE DISORDER MODERATE^01/15/2022^DEMO IHS CLINIC^^2^^^^^^^^^^^^^^^\x1E49^ DIC2^569193^Z59.0^CHRONIC^11/30/2026^^*HOMELESSNESS^03/01/2024^DEMO
+    IHS CLINIC^^2^^^^^^^^^^^^^^^\x1E"
+  sha256: fd7fb3a3085cca9cb0d319dc0beb3bcbd04c30c0c07074a30887e8b944328e82
+- name: pcc_problem_display/2
+  rpc: AMHG GET PCC PROB DD
+  inputs:
+  - '47'
+  context: pcc_problem_display(990017, 47)
+  raw_return: "6\0T00250Data\x1E\x1EDIAGNOSIS: F32.9                        PATIENT
+    NAME: QUEBEC,SAGE\x1E  DATE LAST MODIFIED: NOV 30, 2026@17:39:55\x1E  PROVIDER
+    NARRATIVE: *MAJOR DEPRESSIVE DISORDER SINGLE EPISODE\x1E  FACILITY: DEMO IHS CLINIC
+    \            NMBR: 1\x1E  DATE ENTERED: NOV 30, 2026            STATUS: CHRONIC\x1E
+    \ DATE OF ONSET: SEP 01, 2021           ENTERED BY: OSTRANDER,PRIYA\x1E  RECORDING
+    PROVIDER: OSTRANDER,PRIYA   RESPONSIBLE PROVIDER: OSTRANDER,PRIYA\x1E  DATE RECORDED:
+    NOV 30, 2026\x1E\x1E"
+  sha256: 871abb52ef11ed4b9d3d96b7db9fea253c017b9f2317053a77229d2a104ab634
+- name: pcc_problem_display_other_patient/1
+  rpc: AMHG GET PCC PROBLEM LIST
+  inputs:
+  - 4|A
+  context: pcc_problem_display(4, 47), a problem of another patient
+  raw_return: "5\0T00010BMXIEN^T00010ID^T00007DXIEN^T00007DX^T00010Status^T00030LastModified^T00250DSMNarrative^T00250ProviderNarrative^T00030DateofOnset^T00030Facility^T00010Class^T00010Number^T00007UserWhoAddedIEN^T00030UserWhoAdded^T00010NoteIEN^T00020NoteNumber^T00030NoteAdded^T00250NoteNarrative^T00030NoteAuthor^T00003NoteType^T00001NoteStatus^T00001Ecode1IEN^T00250Ecode1^T00001Ecode2IEN^T00250Ecode2^T00001Ecode3IEN^T00250ECode3\x1E4^
+    DIC2^503126^E11.9^CHRONIC^09/02/2026^^Type 2 diabetes mellitus | ^^DEMO IHS CLINIC^^2^4^MANAGER,SYSTEM^^^^^^^^^^^^^\x1E3^
+    DIC1^509328^J20.9^EPISODIC^09/02/2026^^Acute bronchitis | ^^DEMO IHS CLINIC^^1^4^MANAGER,SYSTEM^^^^^^^^^^^^^\x1E5^
+    DIC3^517599^N39.0^EPISODIC^09/02/2026^^Acute urinary tract infection | ^^DEMO
+    IHS CLINIC^^3^4^MANAGER,SYSTEM^^^^^^^^^^^^^\x1E6^ DIC4^508059^I25.10^EPISODIC^09/03/2026^^Coronary
+    atherosclerosis | ^^DEMO IHS CLINIC^^4^4^MANAGER,SYSTEM^^^^^^^^^^^^^\x1E"
+  sha256: 3aa229e6755d4a67ec80c718d9c2d29f0b7ecfb5aa293a72b6b63d77b0d31f4a
+- name: encounter_form/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: encounter_form(990017, 1)
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: encounter_form/2
+  rpc: AMHG PRINT ENCOUNTER FORM
+  inputs:
+  - 1|F
+  context: encounter_form(990017, 1)
+  raw_return: "6\0T00250Data\x1E\x1E\x1E\x1E            ********** CONFIDENTIAL PATIENT
+    INFORMATION **********\x1E  PCC BEHAVIORAL HEALTH ENCOUNTER RECORD      Printed:
+    Nov 30, 2026@19:26:19\x1E                ***  Computer Generated Encounter Record
+    \ ***\x1E*******************************************************************************\x1E
+    \ Date:  Oct 14, 2026         Primary Provider: PROFILE,BH\x1E  Arrival Time:
+    10:00\x1E  Program:  MENTAL HEALTH\x1E  Clinic:  MENTAL HEALTH (PSYCHIATRY)   Appointment
+    Type:  APPOINTMENT\x1E_______________________________________________________________________________\x1E
+    \                                               Number        Activity/Service\x1E
+    \ Community: CALIFORNIA UNK                     Served: 1     Time: 50 minutes\x1E
+    \ Activity: 12-ASSESSMENT/EVALUATION-PATIENT PRESENT\x1E  Type of Contact: OUTPATIENT\x1E
+    \ Local Service Site: DEMO BH OUTREACH\x1E_______________________________________________________________________________\x1E
+    \ CHIEF COMPLAINT/PRESENTING PROBLEM:  \x1E\x1E  S/O/A/P:  \x1E_______________________________________________________________________________\x1E_______________________________________________________________________________\x1E\x1E
+    \ COMMENT/NEXT APPOINTMENT:  \x1E_______________________________________________________________________________\x1E
+    \ BH POV CODE      PURPOSE OF VISIT (POV)\x1E  OR DIAGNOSIS    [PRIMARY ON FIRST
+    LINE]\x1E_______________________________________________________________________________\x1E
+    \      F32.9          MAJOR DEPRESSIVE DISORDER, SINGLE EPISODE, UNSPECIFED\x1E
+    \                     MAJOR DEPRESSIVE DISORDER SINGLE EPISODE\x1E\x1E\x1E_______________________________________________________________________________\x1E_______________________________________________________________________________\x1E
+    \ MEDICATIONS PRESCRIBED:\x1E_______________________________________________________________________________\x1E
+    \ PROCEDURES (CPT):\x1E_______________________________________________________________________________\x1E
+    \ HR#:  DIC 990017\x1E  NAME:  QUEBEC,SAGE\x1E  SEX: FEMALE                TRIBE:
+    INDIAN - TRIBE UNSPECIFIED\x1E  DOB:  Jun 09, 2001\x1E  RESIDENCE:  THREE PINES\x1E
+    \ FACILITY: DEMO IHS CLINIC\x1E  LOCATION: DEMO IHS CLINIC\x1E\x1E                   PROVIDER
+    SIGNATURE:  \x1E  Oct 14, 2026                          PROFILE,BH\x1E\x1E*******************************************************************************\x1E\x1E"
+  sha256: d6086b69c665cd50550e658c9f9e8faa43c7ec6f60618f69ffe4bbb361b83f12
+- name: encounter_form_other_patient/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|4
+  context: encounter_form(4, 1), a record of another patient
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: suicide_form_display/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990017
+  context: suicide_form_display(990017, 1)
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E2^3261102^11/02/2026^DEMO-SF-2^PROFILE,BH^IDEATION
+    W/ PLAN AND INTENT^I\x1E1^3260920^09/20/2026^DEMO-SF-1^PROFILE,BH^ATTEMPT^\x1E"
+  sha256: 25398a2e6be63213af654bb6d07446fcbf9ec5ead1807d348690f78b106a1519
+- name: suicide_form_display/2
+  rpc: AMHBH SUICIDE FORM DSP
+  inputs:
+  - '1'
+  context: suicide_form_display(990017, 1)
+  raw_return: "6\051\r \r\r********** CONFIDENTIAL PATIENT INFORMATION [BH]  Nov 30,
+    2026 **********\rSuicide Reporting Form                       Date Printed:  Nov
+    30, 2026\r\r1. Case #: 606401092020260000990017    Local Case #: DEMO-SF-1\r\r2.
+    PROVIDER INITIALS: BH               3. PROVIDER DISCIPLINE: LICENSED MEDICAL SOCIAL
+    WORKER\r4. SEX: FEMALE          5. DOB: JUN 09, 2001             6. AGE: 25\r7.
+    EMPLOYMENT STATUS: UNEMPLOYED\r8. DATE OF ACT: SEP 20, 2026\r9. TRIBE: INDIAN
+    - TRIBE UNSPECIFIED\r10. COMMUNITY OF RESIDENCE: THREE PINES\r11. COMMUNITY WHERE
+    ACT OCCURRED: CALIFORNIA UNK\r\r12. RELATIONSHIP STATUS: SINGLE\r\r13. EDUCATION:
+    HIGH SCHOOL GRADUATE/GED\r\r14. SUICIDAL BEHAVIOR: ATTEMPT\r15. METHOD: OVERDOSE
+    \ OVERDOSE  \r    DRUGS W/OVERDOSE: \r     PRESCRIBED OPIATES (NARCOTICS) \r     SEDATIVES/BENZODIAZEPINES/BARBITURATES
+    \r\r16. PREVIOUS ATTEMPTS: 1\r\r17. SUBSTANCE USE INVOLVED: ALCOHOL AND OTHER
+    DRUGS\r     NON-PRESCRIBED OPIATES (HEROIN)\r\r18. LOCATION OF ACT: HOME OR VICINITY\r\r19.
+    CONTRIBUTING FACTORS: \r      HISTORY OF SUBSTANCE ABUSE/DEPENDENCE \r      OTHER
+    - LOSS OF HOUSING \r\r20. DISPOSITION: MENTAL HEALTH FOLLOW-UP\r\r  Other Relevant
+    Information: (OPTIONAL)\r\r  \r    Seen after the overdose; safety plan made with
+    the client.  \r\rDIVISION: DEMO IHS CLINIC\r\rDATE LAST MODIFIED: NOV 30, 2026\rUSER
+    LAST UPDATED:  PROFILE,BH\rEDIT HISTORY: \r  Nov 30, 2026 5:39:58 pm    PROFILE,BH\r\r"
+  sha256: 1d48a96714995b66c000e4bd6dc74c4895bca705fd973e232f42622ee79e59ae
+- name: suicide_form_display_other_patient/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|4
+  context: suicide_form_display(4, 1), a form of another patient
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E"
+  sha256: d4acd50e63301e69f42e5ebb200f5e45a2862c9094063583730acef64514a3ce
+- name: health_summary/1
+  rpc: AMHG GET HEALTH SUMMARY
+  inputs:
+  - 990017|ADULT REGULAR
+  context: 'health_summary(990017, type: "ADULT REGULAR")'
+  raw_return: "5\0T00080DATA\x1E\x1E******* CONFIDENTIAL PATIENT INFORMATION -- 11/30/2026
+    \ 7:26 PM  [BH] *******\x1E************ QUEBEC,SAGE #990017    (ADULT REGULAR
+    SUMMARY)  pg 1 ************\x1E\x1E----------------------------- DEMOGRAPHIC DATA
+    -----------------------------\x1E\x1EQUEBEC,SAGE                       DOB: JUN
+    9,2001  25 YRS  FEMALE  no blood type\x1EINDIAN - TRIBE UNSPECIFIED\x1E\x1E(H)
+    406-555-1017 \x1E\x1ETHREE PINES (219 DUNEGRASS ST,ANYWHERE,MT,59000)  \x1E\x1ELAST
+    UPDATED: NOV 30,2026         ELIGIBILITY: DIRECT ONLY\x1E\x1ENOTICE OF PRIVACY
+    PRACTICES REC'D BY PATIENT?  \x1E                    DATE RECEIVED BY PATIENT:
+    \ \x1E                  WAS ACKNOWLEDGEMENT SIGNED?  \x1E\x1EHEALTH RECORD NUMBERS:
+    \ 990017  DEMO IHS CLINIC\x1EDESIGNATED PRIMARY CARE PROVIDER: <none identified>\x1E\x1E\x1E-----------------------
+    ALLERGIES (FROM PROBLEM LIST) -----------------------\x1E\x1E\x1E                           *****
+    NONE RECORDED *****\x1E\x1EAllergy List Reviewed On:                          By:
+    \x1EAllergy List Updated On:                           By: \x1ENo Active Allergies
+    documented On:                 By:  \x1E\x1EProblem List Reviewed On:                          By:
+    \x1EProblem List Updated On:                           By: \x1ENo Active Problems
+    Documented On:                  By: \x1E\x1E--------- MEASUREMENT PANELS (OUTPATIENT)
+    (max 5 visits or 2 years) ---------\x1E\x1E\x1E           HT    WT         BP
+    \     BMI       %RW            VU\x1E07/16/26           171    128/80       ***
+    \      ***  \x1E05/14/26           169    132/84       ***       ***  \x1E03/12/26
+    \          167    138/86       ***       ***  \x1E\x1E*** NO HEIGHT FOR PATIENT.\x1E\x1E\x1E\x1E---------------------------
+    ACTIVE PROBLEMS (ALL) ---------------------------\x1E\x1E             ENT.    MODIFIED\x1E
+    DIC1       11/30/26 11/30/26  *MAJOR DEPRESSIVE DISORDER SINGLE EPISODE \x1E                                (onset
+    09/01/21)(Status: CHRONIC)\x1E DIC2       11/30/26 11/30/26  *OPIOID USE DISORDER
+    MODERATE  (onset\x1E                                01/15/22)(Status: CHRONIC)\x1E\x1EProblem
+    List Reviewed On:                          By: \x1EProblem List Updated On:                           By:
+    \x1ENo Active Problems Documented On:                  By: \x1E\x1E\x1E-----------------------------
+    INACTIVE PROBLEMS -----------------------------\x1E\x1E\x1EProblem List Reviewed
+    On:                          By: \x1EProblem List Updated On:                           By:
+    \x1ENo Active Problems Documented On:                  By: \x1E\x1E\x1E--------------
+    CURRENT MEDICATIONS (max 6 visits or 6 months) --------------\x1E\x1E\x1E\x1EMedication
+    List Reviewed On:                       By:  \x1EMedication List Updated On:                        By:
+    \ \x1ENo Active Medications Documented On:               By:  \x1E\x1E---------------
+    IN HOSPITAL VISITS (max 10 visits or 2 years) ---------------\x1E\x1E\x1E------
+    OUTPATIENT/FIELD/TELEMEDICINE VISITS (max 6 visits or 2 years) ------\x1E\x1E10/28/26
+    \ DIC          MH       MAJOR DEPRESSIVE DISORDER SINGLE EPISODE\x1E10/14/26  DIC
+    \         MH       MAJOR DEPRESSIVE DISORDER SINGLE EPISODE\x1E07/16/26  DIC          GEN
+    \     MAJOR DEPRESSIVE DISORDER SINGLE EPISODE\x1E                                OPIOID
+    USE DISORDER MODERATE\x1E05/14/26  DIC          GEN      MAJOR DEPRESSIVE DISORDER
+    SINGLE EPISODE\x1E                                OPIOID USE DISORDER MODERATE\x1E03/12/26
+    \ DIC          GEN      MAJOR DEPRESSIVE DISORDER SINGLE EPISODE\x1E                                OPIOID
+    USE DISORDER MODERATE\x1E\x1E\x1E                        <<<  RCIS ACTIVE REFERRALS
+    \ >>> \x1E\x1ENo Referred Care Referral records on file.\x1E\x1E------------ MOST
+    RECENT EXAMINATIONS (max 5 visits or 2 years) ------------\x1E\x1EDEPRESSION SCREENING
+    \                10/28/26  POSITIVE          PROFILE,BH\x1E\x1E-------------------------------
+    IMMUNIZATIONS -------------------------------\x1E\x1E   IMMUNIZATION FORECAST:\x1E
+    \x1E      *Immunization Forecasting disabled (see Site Parameters). #314\x1E   IMMUNIZATION
+    HISTORY:\x1E\x1E\x1E----------------------- HEALTH MAINTENANCE REMINDERS -----------------------\x1E\x1E
+    \                         LAST        NEXT\x1E\x1EBLOOD PRESSURE            07/16/26
+    \ 07/16/27\x1EHEIGHT                              06/09/01\x1E\x1EWEIGHT                    07/16/26
+    \ 07/16/27\x1EPAP SMEAR                           06/09/22\x1E\x1EPELVIC EXAM
+    \                        06/09/19\x1EBREAST EXAM                         06/09/21\x1E\x1EDIABETES
+    SCREENING                  06/09/02\x1EIMMUNIZATIONS DUE * Immunization Forecasting
+    disabled (see Site Parameters). #314\x1E\x1EPHYSICAL EXAM                       06/09/19\x1E\x1ETD-ADULT
+    \                           06/09/13\x1EALCOHOL USE SCREENING     07/16/26  07/16/27\x1E\x1ETOBACCO
+    USE SCREENING               06/09/14\x1E*** END  CONFIDENTIAL PATIENT INFORMATION
+    -- 11/30/2026  7:26 PM  [BH] *******\x1E \x1E\x1E"
+  sha256: 44d7c3cb329f3ca72692b38cbb9676b74a2957d3d9d6f04e8aced91d804ac0c9
+- name: face_sheet/1
+  rpc: AMHG GET FACE SHEET
+  inputs:
+  - '990017'
+  context: face_sheet(990017)
+  raw_return: "5\0T00250DATA\x1E\x1E                     *** CONFIDENTIAL PATIENT
+    INFORMATION ***\x1E                                 DEMO IHS CLINIC\x1E                          AMBULATORY
+    CARE RECORD BRIEF\x1E                         ------------------------------\x1ENOV
+    30, 2026@19:26:35                                                 Page: 1\x1E===============================================================================\x1EPATIENT:
+    QUEBEC,SAGE                                       CHART #: 990017\x1E===============================================================================\x1ECOMPUTER
+    FILE EST:                                LAST EDIT: NOV 30, 2026 (SM)\x1E-------------------------------------------------------------------------------\x1ECLASS:
+    INDIAN/ALASKA NATIVE                             BIRTH SEX: FEMALE\x1ECOMMUNITY:
+    THREE PINES                                   BIRTHDAY: JUN 09, 2001\x1E   COUNTY:
+    \                                                   AGE: 25 YRS\x1ECURRENT ADDRESS:\x1E
+    \    219 DUNEGRASS ST\x1E     ANYWHERE, MONTANA 59000\x1EPHONE NUMBERS ---\x1EHOME:
+    406-555-1017         WORK: \x1ECELL:                      OTHER: \x1E\x1EPREFERRED
+    LANGUAGE:                            PREFERRED METHOD: \x1E-------------------------------------------------------------------------------\x1E***
+    NO NOTICE OF PRIVACY PRACTICES DATA ON THIS PATIENT ***\x1E-------------------------------------------------------------------------------\x1ETRIBE:
+    INDIAN - TRIBE UNSPECIFIED                 INDIAN QUANTUM: 1/2\x1EBIRTHPLACE:
+    \x1ERELIGION:                                      TRIBE ENROLL #: SYN990017\x1E-------------------------------------------------------------------------------\x1EFATHER:
+    \                                BIRTHPLACE: \x1EMOTHER:                                 BIRTHPLACE:
+    \x1E-------------------------------------------------------------------------------\x1EEM
+    CONTACT:                                        EM PHONE: \x1EEM ADDRESS:\x1E-------------------------------------------------------------------------------\x1E
+    \                      *** THIRD PARTY ELIGIBILITY ***\x1E\x1E-------------------------------------------------------------------------------\x1E
+    \   ***  ELIGIBILITY FOR CARE: DIRECT ONLY  *** \x1E\x1E                     ***
+    CONFIDENTIAL PATIENT INFORMATION ***\x1E \x1E\x1E\x1E"
+  sha256: 36261db5d0098541408edc75dd9da11547fdb89770a52230ef7144637a154474

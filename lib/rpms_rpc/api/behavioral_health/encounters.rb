@@ -26,6 +26,12 @@ module RpmsRpc
       # RECDISP^AMHBHDSP): two actuals, a GLOBAL ARRAY whose node .5 is the
       # line count.
       RECORD_SUMMARY_RPC = "AMHBH RECORD DISPLAY"
+      # The VueCentric BH component's suicide form display (AMHBH SUICIDE FORM
+      # DSP, SUICDSP^AMHBHDSP): a GLOBAL ARRAY whose node .5 is the line count.
+      SUICIDE_FORM_DISPLAY_RPC = "AMHBH SUICIDE FORM DSP"
+      # The encounter form kinds ENCFORM^AMHBHDSP prints: F (full), S
+      # (suppressed) and B; any other prints nothing.
+      ENCOUNTER_FORMS = %w[F S B].freeze
       # The TIU field a BH word-processing field is edited through
       # (TIUF^AMHBHAPI), and the TIU document a record's TIU field points at
       # (TIUIEN^AMHBHAPI). Three actuals each, a single value.
@@ -114,6 +120,60 @@ module RpmsRpc
       end
       shape :mhss_record_summary, resource: "behavioral-health", verb: "GET",
                                   path: "/patients/{dfn}/behavioral-health/mhss-records/{record_ien}/summary"
+
+      # One of the patient's MHSS records as its printed encounter form, line
+      # by line (AMHG PRINT ENCOUNTER FORM, EF^AMHGR -> ENCFORM^AMHBHDSP):
+      # form "F" (full), "S" (suppressed) or "B". nil, with nothing sent,
+      # for a form not listed.
+      def encounter_form(dfn, record_ien, form: "F")
+        return nil unless ENCOUNTER_FORMS.include?(form.to_s)
+
+        PatientRecords.bound(:visit?, dfn, record_ien) { display_lines(:amhg_encounter_form, record_ien, form) }
+      end
+      shape :encounter_form, resource: "behavioral-health", verb: "GET",
+                             path: "/patients/{dfn}/behavioral-health/records/{record_ien}/encounter-form"
+
+      # VueCentric's display of one of the patient's suicide forms (AMHBH
+      # SUICIDE FORM DSP), line by line. The reply's first line is the count
+      # node SUICDSP writes at .5; it is dropped.
+      def suicide_form_display(dfn, form_ien)
+        PatientRecords.bound(:suicide_form?, dfn, form_ien) do
+          lines = amhbh(SUICIDE_FORM_DISPLAY_RPC) { |client| client.call_rpc_lines(SUICIDE_FORM_DISPLAY_RPC, form_ien.to_s) }
+          Array(lines).drop(1).map(&:to_s)
+        end
+      end
+      shape :suicide_form_display, resource: "behavioral-health", verb: "GET",
+                                   path: "/patients/{dfn}/behavioral-health/suicide-forms/{form_ien}/display"
+
+      # The patient's health summary of a HEALTH SUMMARY TYPE (#9001015), by
+      # name ("ADULT REGULAR") or IEN, line by line (AMHG GET HEALTH SUMMARY,
+      # HS^AMHGR -> EN^APCHS). [] with nothing sent for a DFN that is not a
+      # positive integer or a blank type.
+      def health_summary(dfn, type:)
+        return [] unless PatientRecords.ids?(dfn.to_s) && !type.to_s.strip.empty? && !type.to_s.include?("|")
+
+        display_lines(:amhg_health_summary, dfn, type)
+      end
+      shape :health_summary, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/health-summary"
+
+      # The patient's registration face sheet, line by line (AMHG GET FACE
+      # SHEET, FS^AMHGR -> START^AGFACE). [] with nothing sent for a DFN that
+      # is not a positive integer.
+      def face_sheet(dfn)
+        return [] unless PatientRecords.ids?(dfn.to_s)
+
+        display_lines(:amhg_face_sheet, dfn)
+      end
+      shape :face_sheet, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/face-sheet"
+
+      # One of the patient's PCC problems as FileMan's inquiry prints it, line
+      # by line (AMHG GET PCC PROB DD, PDD^AMHGBPL -> EN^DIQ on PROBLEM
+      # #9000011). The problem is one pcc_problems lists for the patient.
+      def pcc_problem_display(dfn, problem_ien)
+        PatientRecords.bound(:pcc_problem?, dfn, problem_ien) { display_lines(:amhg_pcc_problem_detail, problem_ien) }
+      end
+      shape :pcc_problem_display, resource: "behavioral-health", verb: "GET",
+                                  path: "/patients/{dfn}/behavioral-health/pcc-problems/{problem_ien}/display"
 
       # The screenings on the patient's BH visits in the range (HSCR^AMHGDVF3).
       def screening_history(dfn, from:, to:)
@@ -223,8 +283,8 @@ module RpmsRpc
 
       def compact(row) = row.transform_values { |value| presence(value) }
 
-      def display_lines(mapping_name, ien)
-        rows(mapping_name, ien).map { |row| row[:line].to_s }
+      def display_lines(mapping_name, *pieces)
+        rows(mapping_name, *pieces).map { |row| row[:line].to_s }
       end
 
       # An AMHBH RPC under AMHGRPC, the caller's option restored after.
