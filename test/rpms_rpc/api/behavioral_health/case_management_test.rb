@@ -38,13 +38,6 @@ class BehavioralHealthCaseManagementTest < Minitest::Test
   end
 
   # CM^AMHGDCM always writes one row (AMHGDCM.m:38-40).
-  def test_case_management_for_an_ien_not_on_file_is_nil
-    client = replay("case_management_not_on_file")
-
-    assert_nil C.case_management(NOT_ON_FILE)
-    assert_equal [ [ NOT_ON_FILE ] ], sent(client)
-  end
-
   def test_community_activities_with_none_on_file_is_empty_and_sends_from_to_provider
     client = replay("community_activities_none")
 

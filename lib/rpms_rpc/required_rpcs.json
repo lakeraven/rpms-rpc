@@ -114,7 +114,8 @@
       "AMHG GET SUICIDE FORM ORI",
       "AMHG GET VISIT BH WELLNES ACT",
       "AMHG GET VISIT LIST",
-      "AMHG GET VISITS ALL PATS"
+      "AMHG GET VISITS ALL PATS",
+      "BEHOENCX GETVISIT"
     ],
     "RpmsRpc::BehavioralHealth::Groups": [
       "AMHG GET GROUP CPT",
@@ -1085,7 +1086,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.mhss_record_summary": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHBH TIU FIELD": {
@@ -1101,7 +1103,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.tiu_document": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHG CHECK ACTIVITY PCC": {
@@ -1133,7 +1136,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.pcc_visit?": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHG CREATE/EDIT VISIT": {
@@ -1167,6 +1171,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1176,6 +1181,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1210,7 +1216,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.signature_status": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHG GET GROUP CPT": {
@@ -1219,6 +1226,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1228,6 +1236,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1237,6 +1246,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1246,6 +1256,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1255,6 +1266,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1264,6 +1276,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1273,6 +1286,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-groups-cases.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1315,6 +1329,7 @@
         "RpmsRpc::BehavioralHealth::Intake.intake_documents": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml",
         "test/fixtures/captured_replies/amhg-reference.yml"
       ]
@@ -1340,7 +1355,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.mhss_record_display": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHG GET PATIENT": {
@@ -1381,7 +1397,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.pcc_visit_display": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHG GET PCC VISITS": {
@@ -1389,7 +1406,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.pcc_visit_choices": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHG GET SET OF CODES": {
@@ -1422,6 +1440,7 @@
         "RpmsRpc::BehavioralHealth.suicide_form": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1430,6 +1449,7 @@
         "RpmsRpc::BehavioralHealth.suicide_form_contributing_factors": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1438,6 +1458,7 @@
         "RpmsRpc::BehavioralHealth.suicide_form_methods": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1446,7 +1467,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.suicide_form_other_information": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHG GET SUICIDE FORM SUB": {
@@ -1454,6 +1476,7 @@
         "RpmsRpc::BehavioralHealth.suicide_form_substances": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1462,6 +1485,8 @@
         "RpmsRpc::BehavioralHealth.suicide_forms": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1478,6 +1503,7 @@
         "RpmsRpc::BehavioralHealth.treatment_plan_narrative": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1486,6 +1512,7 @@
         "RpmsRpc::BehavioralHealth.treatment_plan_participants": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1494,6 +1521,7 @@
         "RpmsRpc::BehavioralHealth.treatment_plan_reviews": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1502,6 +1530,7 @@
         "RpmsRpc::BehavioralHealth.treatment_plan": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1510,6 +1539,7 @@
         "RpmsRpc::BehavioralHealth.treatment_plans": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1526,6 +1556,7 @@
         "RpmsRpc::BehavioralHealth.visit_activity": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1534,6 +1565,7 @@
         "RpmsRpc::BehavioralHealth.visit_assessment": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1542,6 +1574,7 @@
         "RpmsRpc::BehavioralHealth.visit_axis_ii": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1550,6 +1583,7 @@
         "RpmsRpc::BehavioralHealth.visit_axis_iii": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1558,6 +1592,7 @@
         "RpmsRpc::BehavioralHealth.visit_axis_iv": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1566,6 +1601,7 @@
         "RpmsRpc::BehavioralHealth.visit_axis_v": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1582,6 +1618,7 @@
         "RpmsRpc::BehavioralHealth.visit_chief_complaint": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1591,6 +1628,7 @@
         "RpmsRpc::BehavioralHealth.visit_comment_appointment": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml",
         "test/fixtures/captured_replies/amhg-save-progress-notes.yml"
       ]
@@ -1600,6 +1638,7 @@
         "RpmsRpc::BehavioralHealth.visit_information": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1624,6 +1663,7 @@
         "RpmsRpc::BehavioralHealth.visit_screenings": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1633,6 +1673,7 @@
         "RpmsRpc::BehavioralHealth.visit_soap": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml",
         "test/fixtures/captured_replies/amhg-save-progress-notes.yml"
       ]
@@ -1642,6 +1683,8 @@
         "RpmsRpc::BehavioralHealth.visits": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/amhg-reads.yml"
       ]
     },
@@ -1833,6 +1876,7 @@
     },
     "BEHOENCX GETVISIT": {
       "methods": {
+        "RpmsRpc::BehavioralHealth::Encounters.pcc_visit_display": "read",
         "RpmsRpc::ChiefComplaint.for_visit": "read",
         "RpmsRpc::ClinicalReview.for_visit": "read",
         "RpmsRpc::ClinicalReview.record": "non_idempotent_write",
@@ -1846,6 +1890,8 @@
         "RpmsRpc::Pov.for_visit": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml",
         "test/fixtures/captured_replies/clinical-review-for-visit.yml",
         "test/fixtures/captured_replies/encounter.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml",

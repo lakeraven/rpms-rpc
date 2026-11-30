@@ -385,7 +385,7 @@ cases = {
 # sends no RPC, so it is an argument here, not a case (#795).
 cases["Vital.template"] = -> { RpmsRpc::Vital.template(d, RpmsRpc::Encounter.visit_string(ctx[:location], today, "A")) } if ctx[:location]
 cases["Reminders.applicable"] = -> { RpmsRpc::Reminders.applicable(d, ctx[:location]) } # location optional: sent empty when unknown (#238)
-cases["BehavioralHealth.visit_information"] = -> { RpmsRpc::BehavioralHealth.visit_information(ctx[:visit]) } if ctx[:visit]
+cases["BehavioralHealth.visit_information"] = -> { RpmsRpc::BehavioralHealth.visit_information(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
 cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
 cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
 cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]

@@ -30,14 +30,14 @@ class BehavioralHealthReferenceLiveTest < LiveSpec::Test
 
   def test_single_record_reads_answer_the_ien_asked_for
     assert_equal "1", BH::Reference.site_parameters(1)[:ien]
-    # A group or case not on file is nil, not the echo of its IEN (#882).
-    assert_nil BH::Groups.group_information(NOT_ON_FILE)
-    assert_nil BH::CaseManagement.case_management(NOT_ON_FILE)
+    # A group or case not on file is on no patient's list: nil (#882, rpms-rpc#919).
+    assert_nil BH::Groups.group_information(DEMO_DFN, NOT_ON_FILE)
+    assert_nil BH::CaseManagement.case_management(DEMO_DFN, NOT_ON_FILE)
     assert_equal NOT_ON_FILE, BH::CaseManagement.community_activity(NOT_ON_FILE)[:ien]
   end
 
-  def test_group_soap_for_a_group_not_on_file_has_no_header_line
-    assert_empty BH::Groups.group_soap(NOT_ON_FILE)
+  def test_group_soap_for_a_group_not_on_file_is_nil
+    assert_nil BH::Groups.group_soap(DEMO_DFN, NOT_ON_FILE)
   end
 
   # ADML^AMHGDA dies at +32 (AMHPOVE undefined) once the provider has an
@@ -61,7 +61,6 @@ class BehavioralHealthReferenceLiveTest < LiveSpec::Test
       intakes: BH::Intake.intakes(DEMO_DFN, from: FROM, to: TO),
       intake_documents: BH::Intake.intake_documents(DEMO_DFN, program: "M", from: FROM, to: TO),
       groups: BH::Groups.groups(duz, from: FROM, to: TO),
-      group_patients: BH::Groups.group_patients(NOT_ON_FILE),
       case_dates: BH::CaseManagement.case_dates(DEMO_DFN, from: FROM, to: TO),
       community_activities: BH::CaseManagement.community_activities(duz, from: FROM, to: TO)
     }

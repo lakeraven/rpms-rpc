@@ -4,7 +4,7 @@ Each finder that reads a patient's record by its id answers only the requested p
 It binds the id to the patient through one of the patient's own lists, or a read that names the record's patient, before it reads anything else.
 An id that is not the patient's answers nil (the `ClinicalEvent` reads raise `NotePatientMismatchError`), and only the binding read is sent.
 
-The shared reads are `PatientVisit.read` (BEHOENCX GETVISIT, the visit's patient) and `PatientNote` (TIU GET ALERT INFO, the note's patient).
+The shared reads are `PatientVisit.read` (BEHOENCX GETVISIT, the visit's patient), `PatientNote` (TIU GET ALERT INFO, the note's patient) and, for behavioral health records, `BehavioralHealth::PatientRecords` (the patient's own AMHG list, under AMHGRPC as the reads run).
 
 A new finder that takes a record id adds its row here, in the same PR, with the read it binds through.
 `test/rpms_rpc/patient_binding_test.rb` fails when a GET shape whose path names a patient record's id (a visit, note, consult, order, measurement, medication, problem, immunization, referral or behavioral health record) has no row, or a row names a method the gem does not have.
@@ -50,38 +50,38 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Order.result_history` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.action_text` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.summaries` | the patient's orders: ORWORR AGET, the :all filter |
-| `BehavioralHealth.visit_information` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_activity` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_chief_complaint` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_comment_appointment` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_soap` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_screenings` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_axis_ii` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_axis_iii` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_axis_iv` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_axis_v` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.visit_assessment` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.suicide_form` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.suicide_form_contributing_factors` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.suicide_form_methods` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.suicide_form_substances` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.treatment_plan` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.treatment_plan_narrative` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.treatment_plan_participants` | not yet bound: needs BH records to prove |
-| `BehavioralHealth.treatment_plan_reviews` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::CaseManagement.case_management` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.mhss_record_display` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.mhss_record_summary` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.pcc_visit?` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.pcc_visit_choices` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.pcc_visit_display` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.signature_status` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.suicide_form_other_information` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Encounters.tiu_document` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Groups.group_information` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Groups.group_patients` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Groups.group_pov` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Groups.group_cpt` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Groups.group_edu` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Groups.group_soap` | not yet bound: needs BH records to prove |
-| `BehavioralHealth::Groups.group_secondary_providers` | not yet bound: needs BH records to prove |
+| `BehavioralHealth.visit_information` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_activity` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_chief_complaint` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_comment_appointment` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_soap` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_screenings` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_axis_ii` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_axis_iii` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_axis_iv` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_axis_v` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth.visit_assessment` | the patient's intake documents: AMHG GET INTAKE DOCUMENTS, each program |
+| `BehavioralHealth.suicide_form` | the patient's suicide forms: AMHG GET SUICIDE FORMS, every date |
+| `BehavioralHealth.suicide_form_contributing_factors` | the patient's suicide forms: AMHG GET SUICIDE FORMS, every date |
+| `BehavioralHealth.suicide_form_methods` | the patient's suicide forms: AMHG GET SUICIDE FORMS, every date |
+| `BehavioralHealth.suicide_form_substances` | the patient's suicide forms: AMHG GET SUICIDE FORMS, every date |
+| `BehavioralHealth.treatment_plan` | the patient's treatment plans: AMHG GET TREATMENT PLANS, every date |
+| `BehavioralHealth.treatment_plan_narrative` | the patient's treatment plans: AMHG GET TREATMENT PLANS, every date |
+| `BehavioralHealth.treatment_plan_participants` | the patient's treatment plans: AMHG GET TREATMENT PLANS, every date |
+| `BehavioralHealth.treatment_plan_reviews` | the patient's treatment plans: AMHG GET TREATMENT PLANS, every date |
+| `BehavioralHealth::CaseManagement.case_management` | the patient's cases: AMHG GET CASE DATES, every date |
+| `BehavioralHealth::Encounters.mhss_record_display` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth::Encounters.mhss_record_summary` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth::Encounters.pcc_visit?` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth::Encounters.pcc_visit_choices` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth::Encounters.pcc_visit_display` | the visit's patient: `PatientVisit.read` |
+| `BehavioralHealth::Encounters.signature_status` | the patient's BH visits: AMHG GET VISITS, every date |
+| `BehavioralHealth::Encounters.suicide_form_other_information` | the patient's suicide forms: AMHG GET SUICIDE FORMS, every date |
+| `BehavioralHealth::Encounters.tiu_document` | by `file`: the patient's BH visits, intake documents, treatment plans, or the group's own patients |
+| `BehavioralHealth::Groups.group_information` | the group's own patients: AMHG GET GROUP PATIENTS |
+| `BehavioralHealth::Groups.group_patients` | the group's own patients: AMHG GET GROUP PATIENTS |
+| `BehavioralHealth::Groups.group_pov` | the group's own patients: AMHG GET GROUP PATIENTS |
+| `BehavioralHealth::Groups.group_cpt` | the group's own patients: AMHG GET GROUP PATIENTS |
+| `BehavioralHealth::Groups.group_edu` | the group's own patients: AMHG GET GROUP PATIENTS |
+| `BehavioralHealth::Groups.group_soap` | the group's own patients: AMHG GET GROUP PATIENTS |
+| `BehavioralHealth::Groups.group_secondary_providers` | the group's own patients: AMHG GET GROUP PATIENTS |

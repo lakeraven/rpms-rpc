@@ -131,13 +131,13 @@ class BehavioralHealthSavePovLiveTest < LiveSpec::Test
   # them (AMHG GET VISIT AXIS II, III, IV, V): the same rows DDR reads back.
   def assert_visit_tabs_read_back!(record_ien, problems:, narratives:, axis_iv:)
     bh = RpmsRpc::BehavioralHealth
-    pov = bh.visit_axis_ii(record_ien)
+    pov = bh.visit_axis_ii(DFN, record_ien)
     puts "\n#{role}: visit #{record_ien} tabs read back: #{pov.size} POV, Axis III, IV and V"
     assert_equal problems.map(&:to_s).sort, pov.map { |r| r[:code_pointer] }.sort
     assert_equal narratives.sort, pov.map { |r| r[:narrative] }.sort
-    assert_equal axis_iv.map(&:to_s).sort, bh.visit_axis_iv(record_ien).map { |r| r[:code_pointer] }.sort
-    assert_equal AXIS_III, bh.visit_axis_iii(record_ien).join
-    assert_equal({ axis_v: AXIS_V_FIRST.to_s, gaf: GAF_FIRST }, bh.visit_axis_v(record_ien))
+    assert_equal axis_iv.map(&:to_s).sort, bh.visit_axis_iv(DFN, record_ien).map { |r| r[:code_pointer] }.sort
+    assert_equal AXIS_III, bh.visit_axis_iii(DFN, record_ien).join
+    assert_equal({ axis_v: AXIS_V_FIRST.to_s, gaf: GAF_FIRST }, bh.visit_axis_v(DFN, record_ien))
   end
 
   def discover_visit_reference_iens!
