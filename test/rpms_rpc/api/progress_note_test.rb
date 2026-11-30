@@ -234,21 +234,12 @@ class ProgressNoteTest < Minitest::Test
     assert_equal [], RpmsRpc::ProgressNote.list(DFN)
   end
 
-  # -- TIU GET RECORD TEXT (unchanged) ---------------------------------------
-
-  def test_fetch_text_returns_note_body
-    replay("TIU GET RECORD TEXT" => "get_text")
-
-    text = RpmsRpc::ProgressNote.fetch_text(NOTE_IEN)
-    assert_match(/STATUS: UNSIGNED/, text)
-    assert_match(/^S: cough\nO: afebrile$/, text, "the body the author set")
-    assert_equal [ NOTE_IEN ], params_sent_to("TIU GET RECORD TEXT")
-  end
+  # -- TIU GET RECORD TEXT: note_reads_patient_test.rb reads a note's text ----
 
   def test_fetch_text_nil_broker_response_returns_nil
     stub_broker_response(nil)
 
-    assert_nil RpmsRpc::ProgressNote.fetch_text(NOTE_IEN)
+    assert_nil RpmsRpc::ProgressNote.fetch_text(DFN, NOTE_IEN)
   end
 
   # -- TIU SET DOCUMENT TEXT (AC 6) ------------------------------------------
@@ -324,7 +315,8 @@ class ProgressNoteTest < Minitest::Test
     replay({})
     refute RpmsRpc::ProgressNote.create(nil, VISIT_IEN, TITLE_IEN)[:success]
     assert_equal [], RpmsRpc::ProgressNote.list(nil)
-    assert_nil RpmsRpc::ProgressNote.fetch_text("0")
+    assert_nil RpmsRpc::ProgressNote.fetch_text(DFN, "0")
+    assert_nil RpmsRpc::ProgressNote.fetch_text(nil, NOTE_IEN)
     refute RpmsRpc::ProgressNote.authorize(nil)
     refute RpmsRpc::ProgressNote.lock(nil)
     refute RpmsRpc::ProgressNote.unlock("")

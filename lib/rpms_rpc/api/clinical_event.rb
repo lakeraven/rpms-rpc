@@ -3,6 +3,7 @@
 require_relative "../shape"
 require_relative "../mappings"
 require_relative "../fileman_date_parser"
+require_relative "../patient_note"
 
 module RpmsRpc
   # Symbolic API for PCE encounter reads (ORWPCE). Reads only.
@@ -111,18 +112,24 @@ module RpmsRpc
     shape :visit_status, resource: "clinical-events", verb: "GET",
           path: "/progress-notes/{note_ien}/clinical-events/patients/{dfn}/visit-status"
 
-    # { location_ien:, datetime_raw:, service_category: } for a note, or nil
-    # when the note has no visit string. Unscoped: NOTEVSTR^ORWPCE takes no
-    # DFN, so this returns any note's visit string, whichever patient the
-    # note belongs to. The caller must not treat it as patient-scoped.
-    def note_visit_string(note_ien)
-      return nil unless positive_id?(note_ien)
+    # { location_ien:, datetime_raw:, service_category: } for one of the
+    # patient's notes, or nil when the note has no visit string.
+    #
+    # NOTEVSTR^ORWPCE takes the note alone, so note_visit_string takes the
+    # patient too and answers only for a note of that patient (PatientNote,
+    # TIU GET ALERT INFO, the read guard_note_patient! makes; rpms-rpc#919):
+    # nil for a note that is not the patient's, with only that read sent.
+    # nil, with nothing sent, for a note IEN or DFN that is not a positive
+    # integer.
+    def note_visit_string(note_ien, dfn)
+      return nil unless positive_id?(note_ien) && positive_id?(dfn) && !leading_zero?(note_ien)
       return nil unless rpc_served?(DataMapper.pce_note_visit_string)
+      return nil unless rpc_served?(DataMapper.tiu_note_patient) && PatientNote.patients?(dfn, note_ien)
 
       DataMapper.pce_note_visit_string.fetch_scalar(note_ien)
     end
     shape :note_visit_string, resource: "clinical-events", verb: "GET",
-          path: "/progress-notes/{note_ien}/clinical-events/note-visit-string"
+          path: "/progress-notes/{note_ien}/clinical-events/patients/{dfn}/note-visit-string"
 
     # The PCE4NOTE bundle (header, visit, providers, diagnoses, procedures,
     # immunizations, patient_education, exams, comments, opaque_records),
@@ -241,47 +248,16 @@ module RpmsRpc
       return unless positive_id?(note_ien)
       raise NotePatientMismatchError.new(:unknown, note_ien) if leading_zero?(note_ien)
 
-      owner = note_patient(note_ien)
+      owner = rpc_served?(DataMapper.tiu_note_patient) ? PatientNote.owner(note_ien) : nil
       raise NotePatientMismatchError.new(:unknown, note_ien) if owner.nil?
       raise NotePatientMismatchError.new(:mismatch, note_ien) unless owner == digit_text(dfn).to_i
     end
 
-    # The note's DFN, or nil when the reply does not prove one. GETALRT^TIUSRVR
-    # (TIUSRVR.m:67-84) answers TIUDA^DFN^ORTAB, or -1. Proof is the first
-    # line naming this note (piece 1) and a positive integer DFN (piece 2).
-    # A server that answers served_rpcs and omits the RPC proves nothing.
-    def note_patient(note_ien)
-      mapping = DataMapper.tiu_note_patient
-      return nil unless rpc_served?(mapping)
-
-      note, patient, = first_reply_line(note_patient_reply(mapping, note_ien)).to_s.split("^", -1)
-      return nil unless digit_text(note)&.to_i == digit_text(note_ien).to_i
-      return nil unless positive_id?(patient)
-
-      patient.to_i
-    end
-
-    # Sent under the mapping's option (OR CPRS GUI CHART); the caller's
-    # context is restored. Lines when the client offers them.
-    def note_patient_reply(mapping, note_ien)
-      client = RpmsRpc.client
-      mapping.in_context(client) do
-        if client.respond_to?(:call_rpc_lines)
-          client.call_rpc_lines(mapping.rpc_name, note_ien)
-        else
-          client.call_rpc(mapping.rpc_name, note_ien)
-        end
-      end
-    end
 
     def leading_zero?(note_ien)
       note_ien.is_a?(String) && note_ien.match?(/\A0\d/)
     end
 
-    def first_reply_line(reply)
-      line = reply.is_a?(Array) ? reply.first : reply.to_s.split(/\r\n|\r|\n/).first
-      line.nil? ? nil : DataMapper.strip_recordset_separators(line.to_s)
-    end
 
     def optional_location?(location_ien)
       blank_param?(location_ien) || positive_id?(location_ien)

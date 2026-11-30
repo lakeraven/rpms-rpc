@@ -118,7 +118,7 @@ RpmsRpc::ClinicalEvent.exam_types	GET /clinical-events/exam-types
 RpmsRpc::ClinicalEvent.has_visit?	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/has-visit
 RpmsRpc::ClinicalEvent.health_factor_types	GET /clinical-events/health-factor-types
 RpmsRpc::ClinicalEvent.immunization_types	GET /clinical-events/immunization-types
-RpmsRpc::ClinicalEvent.note_visit_string	GET /progress-notes/{note_ien}/clinical-events/note-visit-string
+RpmsRpc::ClinicalEvent.note_visit_string	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/note-visit-string
 RpmsRpc::ClinicalEvent.pce_for_note	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/pce
 RpmsRpc::ClinicalEvent.skin_test_types	GET /clinical-events/skin-test-types
 RpmsRpc::ClinicalEvent.visit_for_note	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/visit
@@ -145,7 +145,7 @@ RpmsRpc::DgPatientSelect.primary_care	GET /patients/{dfn}/primary-care
 RpmsRpc::DgPatientSelect.sensitivity	GET /patients/{dfn}/sensitivity
 RpmsRpc::ESignature.pki_site?	GET /signatures/pki-site
 RpmsRpc::ESignature.pki_user?	GET /signatures/pki-user
-RpmsRpc::ESignature.which_action	GET /progress-notes/{note_ien}/signatures/which-action
+RpmsRpc::ESignature.which_action	GET /patients/{dfn}/progress-notes/{note_ien}/signatures/which-action
 RpmsRpc::Eligibility.codes	GET /eligibility/codes
 RpmsRpc::Eligibility.for_patient	GET /patients/{dfn}/eligibility
 RpmsRpc::EmergencyRoom.visit	GET /patients/{dfn}/emergency-rooms/visits/{visit_ien}
@@ -269,7 +269,7 @@ RpmsRpc::Problem.provider_list	GET /patients/{dfn}/problems/provider-list
 RpmsRpc::Procedure.for_patient	GET /patients/{dfn}/procedures
 RpmsRpc::ProgressNote.authorize	GET /progress-notes/{note_ien}/authorize
 RpmsRpc::ProgressNote.consult_title?	GET /progress-notes/consult-titles/{title_ien}
-RpmsRpc::ProgressNote.fetch_text	GET /progress-notes/{note_ien}/text
+RpmsRpc::ProgressNote.fetch_text	GET /patients/{dfn}/progress-notes/{note_ien}/text
 RpmsRpc::ProgressNote.has_text?	GET /progress-notes/{note_ien}/has-text
 RpmsRpc::ProgressNote.interdisciplinary_attachable	GET /progress-notes/{note_ien}/interdisciplinary-attachable
 RpmsRpc::ProgressNote.interdisciplinary_receivable	GET /progress-notes/{note_ien}/interdisciplinary-receivable

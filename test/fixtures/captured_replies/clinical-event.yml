@@ -103,13 +103,6 @@ captures:
   context: 'no note: lookup by location 6 and date, none found'
   raw_return: "5\0-1"
   sha256: 32c99b62a5c79fad3400bb1766ba9c77419f5b379c3fc5a42730a7d3c713edb7
-- name: note_visit_string_3/1
-  rpc: ORWPCE NOTEVSTR
-  inputs:
-  - '3'
-  context: note 3's visit string
-  raw_return: "5\03;3260902.0255;A"
-  sha256: 6154a85ee19e4ce130319765913807141f67dc789e87ed1a51797ef61c83e5d5
 - name: pce_for_note_3/1
   rpc: TIU GET ALERT INFO
   inputs:

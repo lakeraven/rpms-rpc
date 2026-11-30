@@ -256,6 +256,7 @@
       "ORWOR PKIUSE",
       "ORWU VALIDSIG",
       "TIU DELETE RECORD",
+      "TIU GET ALERT INFO",
       "TIU SIGN RECORD",
       "TIU WHICH SIGNATURE ACTION"
     ],
@@ -502,6 +503,7 @@
       "TIU AUTHORIZATION",
       "TIU CREATE RECORD",
       "TIU DOCUMENTS BY CONTEXT",
+      "TIU GET ALERT INFO",
       "TIU GET DOCUMENT TITLE",
       "TIU GET PRINT NAME",
       "TIU GET RECORD TEXT",
@@ -4038,7 +4040,7 @@
         "RpmsRpc::ClinicalEvent.note_visit_string": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml"
+        "test/fixtures/captured_replies/note-reads-patient.yml"
       ]
     },
     "ORWPCE PCE4NOTE": {
@@ -4310,12 +4312,16 @@
     "TIU GET ALERT INFO": {
       "methods": {
         "RpmsRpc::ClinicalEvent.has_visit?": "read",
+        "RpmsRpc::ClinicalEvent.note_visit_string": "read",
         "RpmsRpc::ClinicalEvent.pce_for_note": "read",
         "RpmsRpc::ClinicalEvent.visit_for_note": "read",
-        "RpmsRpc::ClinicalEvent.visit_status": "read"
+        "RpmsRpc::ClinicalEvent.visit_status": "read",
+        "RpmsRpc::ESignature.which_action": "read",
+        "RpmsRpc::ProgressNote.fetch_text": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/clinical-event.yml"
+        "test/fixtures/captured_replies/clinical-event.yml",
+        "test/fixtures/captured_replies/note-reads-patient.yml"
       ]
     },
     "TIU GET DOCUMENT TITLE": {
@@ -4339,6 +4345,7 @@
         "RpmsRpc::ProgressNote.fetch_text": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/note-reads-patient.yml",
         "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
@@ -4481,7 +4488,8 @@
         "RpmsRpc::ESignature.which_action": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/e-signature.yml"
+        "test/fixtures/captured_replies/e-signature.yml",
+        "test/fixtures/captured_replies/note-reads-patient.yml"
       ]
     },
     "XUS AV CODE": {
