@@ -3,6 +3,7 @@
 require "json"
 require "yaml"
 require_relative "../../lib/rpms_rpc/conformance/build_surface"
+require_relative "../../lib/rpms_rpc/conformance/release_inventory"
 require_relative "../../lib/rpms_rpc/test_roles"
 
 # RPC coverage: how much of ONE backend's registered RPC surface rpms-rpc has shown working
@@ -12,17 +13,19 @@ require_relative "../../lib/rpms_rpc/test_roles"
 #                `rake openrpms:fetch`, rpms-rpc#724), minus the RPCs its reach classes say no client
 #                can call (computed per release, exclusions_for) and the reviewed exclusions in
 #                data/rpc_coverage/exclusions.yml
-#   covered      registered, not excluded, and a live run against the backend as a role other than the operator
-#                (rpc-coverage/live/<backend>.<role>.json in rpms-diffs, written by `rake rpc:live`) got an answer
-#                that was not a broker error (data, or an empty reply)
+#   covered      registered, not excluded, and a live run on the release's engine as a role other than the
+#                operator (data/rpc_coverage/live/<engine>.<role>.json, written by `rake rpc:live`) got an
+#                answer that was not a broker error (data, or an empty reply)
 #
 # Test roles (README, Test roles): a live run signs on as one role (ROLE=provider) and is recorded
-# under it, in <backend>.<role>.json. The number counts what the roles other than the operator got
+# under it, in <engine>.<role>.json. The number counts what the roles other than the operator got
 # answered. The operator holds XUPROGMODE, which skips the CIANBACT context check, so its run never
 # counts toward the number: it only classifies the RPCs the other roles did not cover
 # (OPERATOR_CLASSES), so a permission or context gap is told apart from an RPC broken for everyone.
-# Evidence recorded before roles (runs labelled least_privilege or programmer, in <backend>.json and
-# <backend>.programmer.json) still loads, and is shown as legacy: no role is claimed for it.
+#
+# An evidence file is the latest run, not a history: a run replaces the file, and git keeps what came
+# before. Its name never changes (the engine and the role), and its bytes are canonical (evidence_json),
+# so a re-run with the same outcomes changes only the run's header and a changed outcome only that RPC.
 #
 # Unit tests do not count, captured replies included: coverage here means "a real server answered"
 # in a live run.
@@ -56,14 +59,14 @@ module RpcCoverage
     "out-of-order" => "context_out_of_order"
   }.freeze
   STATUSES = %w[covered live_error declared_untested not_declared].freeze
+  # Where the committed evidence lives: one file per engine and role, <engine>.<role>.json.
+  EVIDENCE_DIR = File.expand_path("../../data/rpc_coverage/live", __dir__)
+  # backend: the release tag of the build the run was against (rake rpc:live BACKEND=).
+  # runs: one entry, the latest run's header; the file is replaced on every run.
   EVIDENCE_KEYS = %w[backend runs rpcs].freeze
-  # persona is read, never written: runs recorded before roles carry it instead of role.
-  RUN_KEYS = %w[at rpms_rpc host_label role persona context cases tally signons].freeze
+  RUN_KEYS = %w[at rpms_rpc role context cases tally signons].freeze
   ROLES = RpmsRpc::TestRoles
   OPERATOR = "operator"
-  # The labels runs carried before roles (2026-11-22), by whether the account held XUPROGMODE.
-  LEGACY_PERSONAS = %w[least_privilege programmer].freeze
-  LEGACY = "legacy"
   # For an RPC no other role's run covered, what the operator's run got.
   OPERATOR_CLASSES = {
     "permission_gap" => "a role got an error (refused, timed out, dropped); the operator got an answer",
@@ -72,7 +75,8 @@ module RpcCoverage
     "errors_as_operator" => "no role sent it; the operator got an error",
     "untested_as_operator" => "no operator evidence for this RPC"
   }.freeze
-  RPC_KEYS = %w[outcome error last_at].freeze
+  # No timestamp per RPC: the run's `at` says when, so a re-run with the same outcome leaves its lines alone.
+  RPC_KEYS = %w[outcome error].freeze
 
   class Error < StandardError; end
 
@@ -259,21 +263,35 @@ module RpcCoverage
     ROLES.xuprogmode_mismatch(role, holds: holds_progmode)
   end
 
-  # Where a role's run is kept: <backend>.<role>.json.
-  def evidence_path(dir, backend, role)
-    File.join(dir, "#{backend}.#{role}.json")
+  # The engine a release tag names (bcer-9.0-20261130-3607119-iris -> "iris"), or nil for anything else.
+  # It is the evidence file's first name, so a file keeps its name from one build to the next.
+  def engine_of(tag)
+    RpmsRpc::Conformance::ReleaseInventory::TAG.match(tag.to_s)&.[](:engine)
   end
 
-  # The files written before roles: the least-privilege run and the programmer run.
-  def legacy_paths(dir, backend)
-    { "least_privilege" => File.join(dir, "#{backend}.json"), "programmer" => File.join(dir, "#{backend}.programmer.json") }
+  # Where a role's run on an engine is kept: <engine>.<role>.json (iris.provider.json).
+  def evidence_path(dir, engine, role)
+    File.join(dir, "#{engine}.#{role}.json")
   end
 
-  # The label a run carries: its role, or "legacy" for a run recorded before roles.
-  def run_label(run)
-    return run["role"] if run["role"]
+  # One run's evidence: the build it was against, the run's header, and per RPC its outcome.
+  # It replaces the file; the run before it is in git.
+  def evidence_document(backend, run_meta, outcomes)
+    { "backend" => backend, "runs" => [ run_meta ], "rpcs" => outcomes }
+  end
 
-    LEGACY if run["persona"].nil? || LEGACY_PERSONAS.include?(run["persona"])
+  # The file's bytes: keys sorted at every level, two-space indent, a trailing newline. The same
+  # evidence always gives the same bytes, so a diff shows only what changed.
+  def evidence_json(evidence)
+    "#{JSON.pretty_generate(sorted_keys(evidence))}\n"
+  end
+
+  def sorted_keys(value)
+    case value
+    when Hash then value.keys.sort.to_h { |k| [ k, sorted_keys(value[k]) ] }
+    when Array then value.map { |v| sorted_keys(v) }
+    else value
+    end
   end
 
   def empty_evidence(backend)
@@ -286,44 +304,37 @@ module RpcCoverage
     JSON.parse(File.read(path))
   end
 
-  # What rake rpc:coverage reads for BACKEND in DIR, or nil when there is nothing:
+  # What rake rpc:coverage reads for ENGINE in DIR, or nil when no role but the operator has a file:
   #   as, evidence           the runs of every role but the operator, merged (union_evidence): they make the number
   #   operator_as, operator  the operator's run, or nil: it classifies what the others did not cover
   #   paths, problems        the files read, and what is wrong with any of them (evidence_problems)
-  # With no role's file but the operator's, the files written before roles are read instead, as legacy.
-  def coverage_inputs(dir, backend, secrets: [])
-    found = ROLES.names.map(&:to_s).to_h { |r| [ r, evidence_path(dir, backend, r) ] }.select { |_, p| File.exist?(p) }
+  #   builds                 file name => the build its run was against (its backend)
+  def coverage_inputs(dir, engine, secrets: [])
+    found = ROLES.names.map(&:to_s).to_h { |r| [ r, evidence_path(dir, engine, r) ] }.select { |_, p| File.exist?(p) }
+    roles = found.reject { |r, _| r == OPERATOR }
+    return nil if roles.empty?
+
     paths = []
     problems = []
-    read = lambda do |path, label|
+    builds = {}
+    read = lambda do |path, role|
       paths << path
-      ev = load_evidence(path, backend)
-      problems.concat(evidence_problems(ev, secrets: secrets, role: label).map { |p| "#{File.basename(path)}: #{p}" })
+      ev = load_evidence(path, engine)
+      builds[File.basename(path)] = ev["backend"]
+      problems.concat(evidence_problems(ev, secrets: secrets, role: role).map { |p| "#{File.basename(path)}: #{p}" })
       ev
     end
-    roles = found.reject { |r, _| r == OPERATOR }
-    legacy = legacy_paths(dir, backend)
-    operator, operator_as =
-      if found[OPERATOR] then [ read.call(found[OPERATOR], OPERATOR), OPERATOR ]
-      elsif roles.empty? && File.exist?(legacy["programmer"]) then [ read.call(legacy["programmer"], LEGACY), "legacy programmer, recorded before roles" ]
-      end
-    if roles.any?
-      evidence = union_evidence(backend, roles.map { |r, p| read.call(p, r) })
-      as = roles.keys.join(", ")
-    elsif File.exist?(legacy["least_privilege"])
-      evidence = read.call(legacy["least_privilege"], LEGACY)
-      as = "legacy least_privilege, recorded before roles"
-    else
-      return nil
-    end
-    { as: as, evidence: evidence, operator: operator, operator_as: operator_as, paths: paths, problems: problems }
+    operator = read.call(found[OPERATOR], OPERATOR) if found[OPERATOR]
+    evidence = union_evidence(engine, roles.map { |r, p| read.call(p, r) })
+    { as: roles.keys.join(", "), evidence: evidence, operator: operator, operator_as: operator && OPERATOR,
+      paths: paths, problems: problems, builds: builds }
   end
 
   # Evidence is committed, so it must never carry a sign-on credential. The schema is closed
   # (no key can smuggle one in), and when the codes are in the environment the whole file is
   # searched for them.
   #
-  # With role:, every run must carry that role; role: "legacy" accepts only runs recorded before roles.
+  # With role:, every run must carry that role.
   def evidence_problems(evidence, secrets: [], role: nil)
     problems = []
     extra = evidence.keys - EVIDENCE_KEYS
@@ -331,11 +342,9 @@ module RpcCoverage
     Array(evidence["runs"]).each_with_index do |run, i|
       bad = run.keys - RUN_KEYS
       problems << "live evidence run #{i} has unexpected keys: #{bad.join(', ')}" unless bad.empty?
-      problems << "live evidence run #{i} carries both role and persona" if run.key?("role") && run.key?("persona")
       next unless role
 
-      got = run_label(run)
-      problems << "live evidence run #{i} is #{got.inspect}, not #{role.inspect}" unless got == role.to_s
+      problems << "live evidence run #{i} is #{run['role'].inspect}, not #{role.to_s.inspect}" unless run["role"] == role.to_s
     end
     (evidence["rpcs"] || {}).each do |name, e|
       bad = e.keys - RPC_KEYS
@@ -380,7 +389,7 @@ module RpcCoverage
 
   # --- the report -----------------------------------------------------------------------------
 
-  # as: what the covered evidence was recorded as ("provider, scheduler", or "legacy").
+  # as: the roles the covered evidence was recorded as ("provider, scheduler").
   Report = Struct.new(:registry, :backend, :rows, :counts, :covered, :denominator, :excluded,
                       :declared_registered, :unregistered_used, :percent, :operator, :as, keyword_init: true) do
     def one_liner
@@ -477,7 +486,7 @@ module RpcCoverage
     end
   end
 
-  # One evidence document from several roles' runs: per RPC the best outcome wins, as merge_run keeps it.
+  # One evidence document from several roles' runs: per RPC the best outcome wins.
   def union_evidence(backend, evidences)
     out = empty_evidence(backend)
     evidences.each do |ev|
@@ -516,22 +525,5 @@ module RpcCoverage
     else
       []
     end
-  end
-
-  # Merge one live run into the backend's evidence. Per RPC the best outcome wins (ok over
-  # error); the first error text is kept for an RPC that has never answered.
-  def merge_run(evidence, run_meta, outcomes)
-    evidence["runs"] = (Array(evidence["runs"]) + [ run_meta ]).last(20)
-    rpcs = (evidence["rpcs"] ||= {})
-    outcomes.each do |name, o|
-      cur = rpcs[name]
-      if cur.nil? || (cur["outcome"] == "error" && o["outcome"] == "ok")
-        rpcs[name] = o
-      elsif cur["outcome"] == o["outcome"]
-        cur["last_at"] = o["last_at"]
-      end
-    end
-    evidence["rpcs"] = rpcs.sort.to_h
-    evidence
   end
 end

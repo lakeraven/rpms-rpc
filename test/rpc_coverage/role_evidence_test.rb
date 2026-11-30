@@ -9,10 +9,9 @@ require_relative "../../tools/rpc_coverage/html_report"
 
 # RPC coverage recorded per test role (README, Test roles). The number is what the roles other than the
 # operator got answered; the operator's run, which XUPROGMODE answers under every option, only classifies
-# what they could not reach. Evidence recorded before roles still loads, as legacy.
+# what they could not reach.
 class RpcCoverageRoleEvidenceTest < Minitest::Test
   ROLES = RpmsRpc::TestRoles
-  FIXTURES = File.expand_path("../fixtures/rpc_coverage", __dir__)
 
   def setup
     @dir = Dir.mktmpdir("rpc-coverage-roles")
@@ -28,10 +27,9 @@ class RpcCoverageRoleEvidenceTest < Minitest::Test
     RpcCoverage.load_registry(path)
   end
 
-  def evidence(rpcs, role: nil, persona: nil)
-    run = { "at" => "2026-11-22T00:00:00Z", "host_label" => "fixture" }
+  def evidence(rpcs, role: nil)
+    run = { "at" => "2026-11-22T00:00:00Z" }
     run["role"] = role if role
-    run["persona"] = persona if persona
     { "backend" => "fixture", "runs" => [ run ], "rpcs" => rpcs }
   end
 
@@ -116,25 +114,21 @@ class RpcCoverageRoleEvidenceTest < Minitest::Test
 
   # --- where each role's evidence lives ---------------------------------------------------------
 
-  def test_each_role_has_its_own_file
-    assert_equal "/d/bcer.provider.json", RpcCoverage.evidence_path("/d", "bcer", "provider")
-    assert_equal "/d/bcer.operator.json", RpcCoverage.evidence_path("/d", "bcer", :operator)
+  # One file per engine and role, named for neither a build nor a date, so it keeps its name from one
+  # build to the next and GitHub diffs it as one file.
+  def test_each_engine_and_role_has_its_own_file_whatever_the_build
+    assert_equal "iris", RpcCoverage.engine_of("bcer-9.0-20261130-3607119-iris")
+    assert_equal "ydb", RpcCoverage.engine_of("bcer-9.0-20261124-60d39b6-ydb")
+    assert_nil RpcCoverage.engine_of("local-ydb-0930")
+    assert_nil RpcCoverage.engine_of(nil)
+    assert_equal "/d/iris.provider.json", RpcCoverage.evidence_path("/d", "iris", "provider")
+    assert_equal "/d/ydb.operator.json", RpcCoverage.evidence_path("/d", "ydb", :operator)
   end
 
   def test_a_file_whose_runs_name_another_role_is_refused
     assert_match(/run 0 is "operator", not "provider"/,
                  RpcCoverage.evidence_problems(evidence({}, role: "operator"), role: "provider").first)
-    assert_match(/run 0 is "legacy", not "provider"/,
-                 RpcCoverage.evidence_problems(evidence({}, persona: "least_privilege"), role: "provider").first)
-    assert_match(/carries both role and persona/,
-                 RpcCoverage.evidence_problems(evidence({}, role: "provider", persona: "least_privilege")).first)
-  end
-
-  def test_runs_from_before_roles_read_as_legacy
-    assert_empty RpcCoverage.evidence_problems(evidence({}), role: RpcCoverage::LEGACY)
-    assert_empty RpcCoverage.evidence_problems(evidence({}, persona: "programmer"), role: RpcCoverage::LEGACY)
-    assert_match(/run 0 is "provider", not "legacy"/,
-                 RpcCoverage.evidence_problems(evidence({}, role: "provider"), role: RpcCoverage::LEGACY).first)
+    assert_match(/run 0 is nil, not "provider"/, RpcCoverage.evidence_problems(evidence({}), role: "provider").first)
   end
 
   def test_the_closed_schema_and_secrets_check_hold_for_every_role
@@ -149,47 +143,49 @@ class RpcCoverageRoleEvidenceTest < Minitest::Test
   def write(name, doc) = File.write(File.join(@dir, name), JSON.generate(doc))
 
   def test_every_role_but_the_operator_makes_the_number
-    write("b.provider.json", evidence({ "A" => ok, "B" => err }, role: "provider").merge("backend" => "b"))
-    write("b.scheduler.json", evidence({ "B" => ok, "C" => err }, role: "scheduler").merge("backend" => "b"))
-    write("b.operator.json", evidence({ "D" => ok }, role: "operator").merge("backend" => "b"))
-    write("b.json", evidence({ "Z" => ok }, persona: "least_privilege").merge("backend" => "b"))
-    got = RpcCoverage.coverage_inputs(@dir, "b")
+    build = "bcer-9.0-20261130-3607119-iris"
+    write("iris.provider.json", evidence({ "A" => ok, "B" => err }, role: "provider").merge("backend" => build))
+    write("iris.scheduler.json", evidence({ "B" => ok, "C" => err }, role: "scheduler").merge("backend" => build))
+    write("iris.operator.json", evidence({ "D" => ok }, role: "operator").merge("backend" => build))
+    write("ydb.provider.json", evidence({ "Z" => ok }, role: "provider").merge("backend" => "bcer-9.0-20261124-60d39b6-ydb"))
+    got = RpcCoverage.coverage_inputs(@dir, "iris")
     assert_equal "provider, scheduler", got[:as]
     assert_equal({ "A" => "ok", "B" => "ok", "C" => "error" }, got[:evidence]["rpcs"].transform_values { |e| e["outcome"] })
     assert_equal "operator", got[:operator_as]
     assert_equal [ "D" ], got[:operator]["rpcs"].keys
     assert_empty got[:problems]
-    refute_includes got[:paths], File.join(@dir, "b.json"), "with a role's file, the legacy file is not read"
+    assert_equal({ "iris.operator.json" => build, "iris.provider.json" => build, "iris.scheduler.json" => build },
+                 got[:builds].sort.to_h, "each file names its build; the other engine's file is not read")
   end
 
-  def test_with_no_roles_file_the_legacy_files_are_read_and_say_so
-    write("b.json", evidence({ "A" => ok }).merge("backend" => "b"))
-    write("b.programmer.json", evidence({ "B" => ok }, persona: "programmer").merge("backend" => "b"))
-    got = RpcCoverage.coverage_inputs(@dir, "b")
-    assert_match(/legacy least_privilege, recorded before roles/, got[:as])
-    assert_match(/legacy programmer/, got[:operator_as])
-    assert_empty got[:problems]
-    assert_nil RpcCoverage.coverage_inputs(@dir, "none")
+  def test_with_no_roles_file_but_the_operators_there_is_no_number
+    write("iris.operator.json", evidence({ "D" => ok }, role: "operator"))
+    assert_nil RpcCoverage.coverage_inputs(@dir, "iris")
+    assert_nil RpcCoverage.coverage_inputs(@dir, "ydb")
   end
 
   def test_a_file_under_one_roles_name_holding_anothers_runs_is_a_problem
-    write("b.provider.json", evidence({ "A" => ok }, role: "scheduler").merge("backend" => "b"))
-    assert_match(/b.provider.json: live evidence run 0 is "scheduler", not "provider"/,
-                 RpcCoverage.coverage_inputs(@dir, "b")[:problems].first)
+    write("iris.provider.json", evidence({ "A" => ok }, role: "scheduler"))
+    assert_match(/iris.provider.json: live evidence run 0 is "scheduler", not "provider"/,
+                 RpcCoverage.coverage_inputs(@dir, "iris")[:problems].first)
   end
 
-  # Real evidence, as rpms-diffs holds it from before roles (rpc-coverage/live/local-ydb-0930*.json, trimmed to
-  # its runs and five RPCs), and as rake rpc:live writes it now (a run as the provider against a throwaway
-  # container of bcer-9.0-20261119-f67498c-ydb, 2026-11-22).
-  def test_the_committed_evidence_loads_from_before_and_after_roles
-    legacy = RpcCoverage.coverage_inputs(File.join(FIXTURES, "legacy"), "local-ydb-0930")
-    assert_empty legacy[:problems]
-    assert_match(/\Alegacy least_privilege/, legacy[:as])
-    assert_match(/\Alegacy programmer/, legacy[:operator_as])
-    roles = RpcCoverage.coverage_inputs(File.join(FIXTURES, "roles"), "bcer-9.0-20261119-f67498c-ydb")
-    assert_empty roles[:problems]
-    assert_equal "provider", roles[:as]
-    assert_equal [ "provider" ], roles[:evidence]["runs"].map { |r| r["role"] }.uniq
+  # The committed evidence (data/rpc_coverage/live/, public in this repo) passes the checks rake rpc:coverage
+  # holds it to: the closed schema, a run under the file's own role, and no role's published sign-on code
+  # anywhere in it. Its bytes are canonical, so the next run's diff shows only what changed.
+  def test_the_committed_evidence_passes_its_checks_and_is_canonical
+    files = Dir[File.join(RpcCoverage::EVIDENCE_DIR, "*.json")].sort
+    refute_empty files, "no committed evidence in #{RpcCoverage::EVIDENCE_DIR}"
+    codes = ROLES.names.flat_map { |name| ROLES.fetch(name).pair }.compact
+    files.each do |path|
+      engine, role = File.basename(path, ".json").split(".", 2)
+      ev = JSON.parse(File.read(path))
+      assert_equal engine, RpcCoverage.engine_of(ev["backend"]), "#{path}: its backend is a #{engine} release tag"
+      assert_includes ROLES.names.map(&:to_s), role, "#{path} is named <engine>.<role>.json"
+      assert_empty RpcCoverage.evidence_problems(ev, secrets: codes, role: role), path
+      assert_equal 1, ev["runs"].size, "#{path} holds the latest run only"
+      assert_equal RpcCoverage.evidence_json(ev), File.read(path), "#{path} is not in canonical form (RpcCoverage.evidence_json)"
+    end
   end
 
   # --- the operator's evidence never changes the number -----------------------------------------

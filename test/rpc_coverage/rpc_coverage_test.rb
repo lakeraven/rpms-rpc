@@ -4,6 +4,7 @@ require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
 require "json"
+require "open3"
 require_relative "../../tools/rpc_coverage/rpc_coverage"
 require_relative "../rpms_rpc/pinned_rpcs_test_helper"
 
@@ -29,8 +30,7 @@ class RpcCoverageTest < Minitest::Test
   end
 
   def evidence(rpcs)
-    { "backend" => "fixture", "runs" => [ { "at" => "2026-09-24T00:00:00Z", "host_label" => "fixture" } ],
-      "rpcs" => rpcs }
+    { "backend" => "fixture", "runs" => [ { "at" => "2026-09-24T00:00:00Z" } ], "rpcs" => rpcs }
   end
 
   def report(reg, declared: {}, rpcs: {}, exclusions: {})
@@ -227,17 +227,68 @@ class RpcCoverageTest < Minitest::Test
     assert_match(/outcome "maybe"/, RpcCoverage.evidence_problems(evidence("A ONE" => { "outcome" => "maybe" })).first)
   end
 
-  # --- evidence merge --------------------------------------------------------------------------
+  # --- the evidence file: stable bytes, small diffs ---------------------------------------------
 
-  def test_merge_keeps_the_best_outcome_per_rpc
-    ev = RpcCoverage.empty_evidence("fixture")
-    RpcCoverage.merge_run(ev, { "at" => "t1" }, "A ONE" => { "outcome" => "error", "error" => "e1", "last_at" => "t1" },
-                                                  "A TWO" => { "outcome" => "ok", "last_at" => "t1" })
-    RpcCoverage.merge_run(ev, { "at" => "t2" }, "A ONE" => { "outcome" => "ok", "last_at" => "t2" },
-                                                  "A TWO" => { "outcome" => "error", "error" => "e2", "last_at" => "t2" })
-    assert_equal "ok", ev["rpcs"]["A ONE"]["outcome"]
-    assert_equal "ok", ev["rpcs"]["A TWO"]["outcome"]
-    assert_equal 2, ev["runs"].size
+  BUILD = "bcer-9.0-20261130-3607119-iris"
+  OUTCOMES = {
+    "XWB IM HERE" => { "outcome" => "ok" },
+    "ORWU HASKEY" => { "outcome" => "ok" },
+    "BSDX RESOURCES" => { "outcome" => "error", "error" => "RpcTimeoutError: timed out after 30s" },
+    "AMHG GET VISITS" => { "outcome" => "error", "error" => "4 Access denied for remote procedure: AMHG GET VISITS" }
+  }.freeze
+
+  def run_meta(at, rev: "abc1234", tally: { "ok" => 2, "broker-error" => 1, "session-dropped" => 1 })
+    { "tally" => tally, "signons" => 1, "role" => "provider", "rpms_rpc" => "0.3.1 @ #{rev}", "cases" => 4,
+      "context" => "CIAV VUECENTRIC (sign-on)", "at" => at }
+  end
+
+  # Writes one run as live_runner.rb does, to NAME in the test's directory.
+  def write_run(name, meta, outcomes)
+    path = File.join(@dir, name)
+    File.write(path, RpcCoverage.evidence_json(RpcCoverage.evidence_document(BUILD, meta, outcomes)))
+    path
+  end
+
+  # What `diff -U0` (and so a GitHub diff) shows between two runs' files: [removed lines, added lines].
+  def diff_lines(before, after)
+    out, = Open3.capture2("diff", "-U0", before, after)
+    lines = out.lines.reject { |l| l.start_with?("---", "+++", "@@") }
+    [ lines.grep(/\A-/).map { |l| l[1..].strip }, lines.grep(/\A\+/).map { |l| l[1..].strip } ]
+  end
+
+  def test_the_file_is_canonical_sorted_indented_and_ends_in_a_newline
+    text = RpcCoverage.evidence_json(RpcCoverage.evidence_document(BUILD, run_meta("t1"), OUTCOMES.to_a.reverse.to_h))
+    assert text.end_with?("}\n")
+    doc = JSON.parse(text)
+    assert_equal %w[backend rpcs runs], doc.keys
+    assert_equal OUTCOMES.keys.sort, doc["rpcs"].keys
+    assert_equal doc["runs"].first.keys.sort, doc["runs"].first.keys
+    assert_equal doc["runs"].first["tally"].keys.sort, doc["runs"].first["tally"].keys
+    assert_includes text.lines, %(    "AMHG GET VISITS": {\n), "two spaces per level"
+    shuffled = RpcCoverage.evidence_document(BUILD, run_meta("t1").to_a.reverse.to_h, OUTCOMES.to_a.shuffle(random: Random.new(7)).to_h)
+    assert_equal text, RpcCoverage.evidence_json(shuffled), "the same evidence in any key order gives the same bytes"
+  end
+
+  # The maintainer's test: a re-run with the same outcomes changes only the run's header.
+  def test_a_rerun_with_the_same_outcomes_changes_only_the_run_header
+    before = write_run("before.json", run_meta("2026-11-30T23:00:00Z"), OUTCOMES)
+    after = write_run("after.json", run_meta("2026-12-01T09:30:00Z", rev: "def5678"), OUTCOMES.to_a.reverse.to_h)
+    assert_equal [ [ %("at": "2026-11-30T23:00:00Z",), %("rpms_rpc": "0.3.1 @ abc1234",) ],
+                   [ %("at": "2026-12-01T09:30:00Z",), %("rpms_rpc": "0.3.1 @ def5678",) ] ],
+                 diff_lines(before, after)
+    again = write_run("again.json", run_meta("2026-11-30T23:00:00Z"), OUTCOMES.to_a.reverse.to_h)
+    assert_equal File.read(before), File.read(again), "the same run gives the same bytes"
+  end
+
+  # ... and one RPC changing its outcome changes only that RPC's lines, plus the header.
+  def test_one_rpc_changing_outcome_changes_only_its_lines_and_the_header
+    before = write_run("before.json", run_meta("2026-11-30T23:00:00Z"), OUTCOMES)
+    answered = OUTCOMES.merge("BSDX RESOURCES" => { "outcome" => "ok" })
+    after = write_run("after.json", run_meta("2026-12-01T09:30:00Z", tally: { "ok" => 3, "broker-error" => 1 }), answered)
+    removed, added = diff_lines(before, after)
+    assert_equal [ %("error": "RpcTimeoutError: timed out after 30s",), %("outcome": "error"),
+                   %("at": "2026-11-30T23:00:00Z",), %("ok": 2,), %("session-dropped": 1) ], removed
+    assert_equal [ %("outcome": "ok"), %("at": "2026-12-01T09:30:00Z",), %("ok": 3) ], added
   end
 
   # The registry rpc:coverage reads is a release's own rpcs.json (#222, #406); its tag is the
@@ -279,9 +330,8 @@ class RpcCoverageTest < Minitest::Test
     assert_empty RpcCoverage.reviewed_problems(reviewed)
   end
 
-  # Live evidence is not in this repo (it lives in rpms-diffs), so it is checked when rpc:coverage
-  # reads it, not here. On the release under test, the registry and every exclusion (reviewed and
-  # computed) pass their own gates.
+  # On the release under test, the registry and every exclusion (reviewed and computed) pass their own
+  # gates. The committed live evidence is checked in role_evidence_test.rb.
   def test_the_release_under_test_and_its_exclusions_pass_their_own_gates
     inv = ReleaseUnderTest.inventory(self)
     root = File.expand_path("../..", __dir__)

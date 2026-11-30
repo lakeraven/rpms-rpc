@@ -200,7 +200,7 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
                              Time.utc(2026, 10, 30, 12, 1, 0) ]),
       port_picker: FakePortPicker.new(19_301),
       writer: FakeWriter.new,
-      rpms_diffs_dir: overrides.fetch(:rpms_diffs_dir) { Dir.mktmpdir("daily-rpms-diffs") },
+      report_dir: overrides.fetch(:report_dir) { Dir.mktmpdir("daily-report") },
       pinned_release: "bcer-9.0-20261012-pinned-ydb",
       rpms_rpc_commit: "deadbeef",
       coverage: { ran: false, headline: nil, reason: "skipped in test" }
@@ -245,24 +245,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
     assert_equal "unknown", build
   end
 
-  def test_missing_rpms_diffs_daily_dir_fails_before_running_suites
-    Dir.mktmpdir do |diffs|
-      runner = FakeRunner.new([])
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner)
-
-      error = assert_raises(RpmsRpc::DailyReport::Orchestrator::OutputDirectoryMissing) { orch.run }
-
-      assert_match(/rpc-coverage\/daily/, error.message)
-      assert_empty runner.calls
-    end
-  end
-
   def test_runs_test_and_live_once_per_live_role_with_its_own_pair
-    Dir.mktmpdir do |diffs|
-      daily = File.join(diffs, "rpc-coverage/daily")
-      FileUtils.mkdir_p(daily)
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner)
+      orch = orchestrator(report_dir: dir, runner: runner)
 
       assert_equal 0, orch.run
 
@@ -301,15 +287,14 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   # rpms-rpc#848: a role's signature code reaches only its own live child,
   # as RPMS_ESIG, and is scrubbed from the report and every log like a verify code.
   def test_a_roles_signature_code_reaches_only_its_own_live_child_and_is_scrubbed
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       esig = "SENTINEL-PROVIDER-ESIG-SECRET"
       echoed = "#{failing_minitest}provider signed with #{esig}\n"
       responses = passing_runs.dup
       responses[1 + ROLES.index("provider")] = { stdout: echoed, stderr: "stderr #{esig}" }
       runner = FakeRunner.new(responses)
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer, env: role_sign_on_env("PROVIDER_ESIG" => esig))
+      orch = orchestrator(report_dir: dir, runner: runner, writer: writer, env: role_sign_on_env("PROVIDER_ESIG" => esig))
 
       assert_equal 1, orch.run
 
@@ -330,10 +315,9 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_a_blank_signature_code_is_not_handed_over_and_the_role_still_runs
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, env: role_sign_on_env("PROVIDER_ESIG" => "  "))
+      orch = orchestrator(report_dir: dir, runner: runner, env: role_sign_on_env("PROVIDER_ESIG" => "  "))
 
       assert_equal 0, orch.run
 
@@ -346,12 +330,11 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   # A role whose pair the report's env does not name signs on with its row's
   # published pair (RpmsRpc::TestRoles), which is scrubbed like any verify code.
   def test_an_unnamed_pair_is_the_rows_published_pair
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       runner = FakeRunner.new(passing_runs)
       env = role_sign_on_env("PROVIDER_ACCESS" => nil, "PROVIDER_VERIFY" => " ")
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer, env: env)
+      orch = orchestrator(report_dir: dir, runner: runner, writer: writer, env: env)
 
       assert_equal 0, orch.run
 
@@ -366,12 +349,11 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   # (SYS123 / RPMS.000), so a blank OPERATOR_* override falls back to it and
   # the operator's live suite runs like every other role's.
   def test_a_blank_operator_override_falls_back_to_the_published_pair
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       runner = FakeRunner.new(passing_runs)
       env = role_sign_on_env("OPERATOR_ACCESS" => "  ", "OPERATOR_VERIFY" => "")
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer, env: env)
+      orch = orchestrator(report_dir: dir, runner: runner, writer: writer, env: env)
 
       assert_equal 0, orch.run
 
@@ -381,23 +363,21 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_exit_nonzero_when_any_suite_fails
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([ { stdout: passing_minitest }, { stdout: failing_minitest, success: false } ] +
                               passing_runs(ROLES.size - 1))
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner)
+      orch = orchestrator(report_dir: dir, runner: runner)
 
       assert_equal 1, orch.run
     end
   end
 
   def test_secrets_never_appear_in_written_report_or_printed_summary
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       io_writer = StringIOWriter.new
       runner = FakeRunner.new(passing_runs)
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer, summary_writer: io_writer)
+      orch = orchestrator(report_dir: dir, runner: runner, writer: writer, summary_writer: io_writer)
 
       orch.run
 
@@ -411,13 +391,12 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_dry_run_prints_plan_without_runner_or_docker_side_effects
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([])
       docker = FakeDocker.new
       io = StringIO.new
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         runner: runner,
         docker: docker,
         env: role_sign_on_env("FRESH" => "1", "DRY_RUN" => "1"),
@@ -439,30 +418,28 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_container_is_removed_after_success_and_after_suite_failure
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker = FakeDocker.new
       env = role_sign_on_env("FRESH" => "1")
 
       runner_ok = FakeRunner.new(passing_runs)
-      orchestrator(rpms_diffs_dir: diffs, runner: runner_ok, docker: docker, env: env, broker_probe: FakeBrokerProbe.new([ true ])).run
+      orchestrator(report_dir: dir, runner: runner_ok, docker: docker, env: env, broker_probe: FakeBrokerProbe.new([ true ])).run
       assert_equal [ [ "rpms-rpc-daily-report-test", true ] ], docker.removes
 
       docker2 = FakeDocker.new
       runner_fail = FakeRunner.new([ { stdout: failing_minitest, success: false } ] + passing_runs(ROLES.size))
-      orchestrator(rpms_diffs_dir: diffs, runner: runner_fail, docker: docker2, env: env,
+      orchestrator(report_dir: dir, runner: runner_fail, docker: docker2, env: env,
                    broker_probe: FakeBrokerProbe.new([ true ])).run
       assert_equal [ [ "rpms-rpc-daily-report-test", true ] ], docker2.removes
     end
   end
 
   def test_fresh_broker_probe_timeout_raises_and_still_removes_container
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker = FakeDocker.new
       env = role_sign_on_env("FRESH" => "1")
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         runner: FakeRunner.new([]),
         docker: docker,
         env: env,
@@ -477,21 +454,19 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_exit_nonzero_when_minitest_output_cannot_be_parsed
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([ { stdout: "bundler exploded before minitest\n" } ] + passing_runs(ROLES.size))
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner)
+      orch = orchestrator(report_dir: dir, runner: runner)
 
       assert_equal 1, orch.run
     end
   end
 
   def test_rake_test_child_never_receives_live_disposable_or_role_sign_on_keys
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
       env = role_sign_on_env("LIVE_DISPOSABLE" => "1", "BROKER_PROTOCOL" => "xwb")
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, env: env)
+      orch = orchestrator(report_dir: dir, runner: runner, env: env)
 
       orch.run
 
@@ -505,11 +480,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_live_children_receive_live_disposable_on_loopback_broker
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
       env = role_sign_on_env("FRESH" => "1")
-      orchestrator(rpms_diffs_dir: diffs, runner: runner, env: env,
+      orchestrator(report_dir: dir, runner: runner, env: env,
                    broker_probe: FakeBrokerProbe.new([ true ])).run
 
       runner.calls.drop(1).each do |call|
@@ -522,11 +496,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   # A CIA spec that registers a patient runs its duplicate lookup over BMX (#609), so a fresh container
   # publishes the BMX broker (9101) beside CIA (9100) and every live child is told its port.
   def test_fresh_container_publishes_bmx_and_live_children_receive_its_port
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
       docker = FakeDocker.new
-      orchestrator(rpms_diffs_dir: diffs, runner: runner, docker: docker, env: role_sign_on_env("FRESH" => "1"),
+      orchestrator(report_dir: dir, runner: runner, docker: docker, env: role_sign_on_env("FRESH" => "1"),
                    broker_probe: FakeBrokerProbe.new([ true ])).run
 
       assert_equal [ "127.0.0.1:19301:9100", "127.0.0.1:19302:9101" ], Array(docker.runs.first[:publish])
@@ -538,27 +511,25 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_existing_broker_passes_the_operators_bmx_port_to_live_children
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
-      orchestrator(rpms_diffs_dir: diffs, runner: runner, env: role_sign_on_env("BMX_PORT" => "19400")).run
+      orchestrator(report_dir: dir, runner: runner, env: role_sign_on_env("BMX_PORT" => "19400")).run
 
       runner.calls.drop(1).each { |call| assert_equal "19400", call[:env]["BMX_PORT"] }
     end
   end
 
   def test_existing_broker_passes_live_disposable_only_when_operator_set
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, env: role_sign_on_env)
+      orch = orchestrator(report_dir: dir, runner: runner, env: role_sign_on_env)
       orch.run
       runner.calls.drop(1).each do |call|
         refute call[:env].key?("LIVE_DISPOSABLE")
       end
 
       runner2 = FakeRunner.new(passing_runs)
-      orch2 = orchestrator(rpms_diffs_dir: diffs, runner: runner2,
+      orch2 = orchestrator(report_dir: dir, runner: runner2,
                            env: role_sign_on_env("LIVE_DISPOSABLE" => "1"))
       orch2.run
       runner2.calls.drop(1).each do |call|
@@ -568,11 +539,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_broker_protocol_passes_through_to_live_children_when_set
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
       env = role_sign_on_env("BROKER_PROTOCOL" => "bmx")
-      orchestrator(rpms_diffs_dir: diffs, runner: runner, env: env).run
+      orchestrator(report_dir: dir, runner: runner, env: env).run
 
       refute runner.calls[0][:env].key?("BROKER_PROTOCOL")
       runner.calls.drop(1).each { |call| assert_equal "bmx", call[:env]["BROKER_PROTOCOL"] }
@@ -585,11 +555,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   OUT
 
   def test_zero_run_minitest_summary_is_errored_and_exit_nonzero
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       runner = FakeRunner.new([ { stdout: ZERO_RUNS } ] + passing_runs(ROLES.size))
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer)
+      orch = orchestrator(report_dir: dir, runner: runner, writer: writer)
 
       assert_equal 1, orch.run
 
@@ -599,12 +568,11 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_unknown_build_exits_nonzero_and_report_is_still_written
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       runner = FakeRunner.new(passing_runs)
       docker = FakeDocker.new(image: nil)
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer, docker: docker)
+      orch = orchestrator(report_dir: dir, runner: runner, writer: writer, docker: docker)
 
       assert_equal 1, orch.run
 
@@ -614,11 +582,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_build_env_mismatch_fails_before_any_runner_call
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([])
       env = role_sign_on_env("FRESH" => "1", "BUILD" => "bcer-9.0-20260999-wrong-ydb")
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, env: env,
+      orch = orchestrator(report_dir: dir, runner: runner, env: env,
                           broker_probe: FakeBrokerProbe.new([ true ]))
 
       assert_raises(RpmsRpc::DailyReport::Orchestrator::BuildMismatch) { orch.run }
@@ -628,11 +595,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_docker_run_uses_predetermined_container_name
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker = FakeDocker.new(predetermined_name: "rpms-rpc-daily-fixed-name")
       env = role_sign_on_env("FRESH" => "1")
-      orchestrator(rpms_diffs_dir: diffs, docker: docker, env: env,
+      orchestrator(report_dir: dir, docker: docker, env: env,
                    broker_probe: FakeBrokerProbe.new([ true ])).run
 
       refute_empty docker.runs
@@ -642,12 +608,11 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_run_failure_after_container_created_still_removes_by_name
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker = FakeDocker.new(predetermined_name: "rpms-rpc-daily-leak-guard", run_error: true)
       env = role_sign_on_env("FRESH" => "1")
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         runner: FakeRunner.new([]),
         docker: docker,
         env: env,
@@ -662,13 +627,12 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_container_remove_failure_is_reported_and_exit_nonzero
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker = FakeDocker.new(predetermined_name: "rpms-rpc-daily-stuck", remove_error: true)
       summary = StringIOWriter.new
       env = role_sign_on_env("FRESH" => "1")
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         docker: docker,
         env: env,
         broker_probe: FakeBrokerProbe.new([ true ]),
@@ -700,15 +664,13 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_digest_pinned_image_reports_release_tag_as_build_tested
-    Dir.mktmpdir do |diffs|
-      daily = File.join(diffs, "rpc-coverage/daily")
-      FileUtils.mkdir_p(daily)
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       releases = FakeReleases.new(latest: DIGEST_PINNED_LATEST)
       runner = FakeRunner.new(passing_runs)
       env = role_sign_on_env("FRESH" => "1")
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         releases: releases,
         runner: runner,
         writer: writer,
@@ -725,13 +687,12 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_build_env_matching_release_tag_is_accepted_when_image_is_digest
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new(passing_runs)
       tag = DIGEST_PINNED_LATEST.fetch(:tag)
       env = role_sign_on_env("FRESH" => "1", "BUILD" => tag)
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         releases: FakeReleases.new(latest: DIGEST_PINNED_LATEST),
         runner: runner,
         env: env,
@@ -744,13 +705,12 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_interrupt_still_removes_container_and_reraises
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       name = "rpms-rpc-daily-report-interrupt-token"
       docker = FakeDocker.new(predetermined_name: name)
       env = role_sign_on_env("FRESH" => "1")
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         runner: InterruptRunner.new,
         docker: docker,
         env: env,
@@ -764,8 +724,7 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_signal_exception_still_removes_container_and_reraises
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       name = "rpms-rpc-daily-report-signal-token"
       docker = FakeDocker.new(predetermined_name: name)
       runner = Class.new do
@@ -775,7 +734,7 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
       end.new
       env = role_sign_on_env("FRESH" => "1")
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         runner: runner,
         docker: docker,
         env: env,
@@ -789,14 +748,13 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_container_name_is_unique_per_run_via_injected_docker_name
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker_a = FakeDocker.new(predetermined_name: "rpms-rpc-daily-report-run-a")
       docker_b = FakeDocker.new(predetermined_name: "rpms-rpc-daily-report-run-b")
       env = role_sign_on_env("FRESH" => "1")
-      orchestrator(rpms_diffs_dir: diffs, docker: docker_a, env: env,
+      orchestrator(report_dir: dir, docker: docker_a, env: env,
                    broker_probe: FakeBrokerProbe.new([ true ])).run
-      orchestrator(rpms_diffs_dir: diffs, docker: docker_b, env: env,
+      orchestrator(report_dir: dir, docker: docker_b, env: env,
                    broker_probe: FakeBrokerProbe.new([ true ])).run
 
       assert_equal [ [ "rpms-rpc-daily-report-run-a", true ] ], docker_a.removes
@@ -807,11 +765,10 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_container_name_is_chosen_before_docker_run
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker = FakeDocker.new(predetermined_name: "rpms-rpc-daily-report-before-run")
       env = role_sign_on_env("FRESH" => "1")
-      orchestrator(rpms_diffs_dir: diffs, docker: docker, env: env,
+      orchestrator(report_dir: dir, docker: docker, env: env,
                    broker_probe: FakeBrokerProbe.new([ true ])).run
 
       refute_empty docker.runs
@@ -821,8 +778,7 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_dry_run_unresolved_release_fail_closed_on_error_stream
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([])
       docker = FakeDocker.new
       plan_io = StringIO.new
@@ -838,7 +794,7 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
         clock: FakeClock.new([ Time.utc(2026, 10, 30, 12, 0, 0) ]),
         port_picker: FakePortPicker.new(19_301),
         writer: FakeWriter.new,
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         pinned_release: "bcer-9.0-20261012-pinned-ydb",
         rpms_rpc_commit: "deadbeef",
         coverage: { ran: false, headline: nil, reason: "skipped" },
@@ -858,8 +814,7 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_dry_run_build_mismatch_fail_closed_on_error_stream
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([])
       docker = FakeDocker.new
       plan_io = StringIO.new
@@ -875,7 +830,7 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
         clock: FakeClock.new([ Time.utc(2026, 10, 30, 12, 0, 0) ]),
         port_picker: FakePortPicker.new(19_301),
         writer: FakeWriter.new,
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         pinned_release: "bcer-9.0-20261012-pinned-ydb",
         rpms_rpc_commit: "deadbeef",
         coverage: { ran: false, headline: nil, reason: "skipped" },
@@ -897,12 +852,11 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   # row's published pair; the operator's suite is errored, not skipped.
   # With no overrides at all, every role, the operator included, runs on its row's published pair.
   def test_with_no_overrides_every_role_runs_on_its_published_pair
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       writer = FakeWriter.new
       runner = FakeRunner.new(passing_runs)
       env = { "BROKER_HOST" => "127.0.0.1", "BROKER_PORT" => "19300" }
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer, env: env)
+      orch = orchestrator(report_dir: dir, runner: runner, writer: writer, env: env)
 
       assert_equal 0, orch.run
 
@@ -915,14 +869,13 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
   end
 
   def test_fresh_container_remove_failure_reaches_summary_when_no_report_was_written
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       docker = FakeDocker.new(predetermined_name: "rpms-rpc-daily-report-no-report", remove_error: true)
       summary = StringIOWriter.new
       writer = FakeWriter.new
       env = role_sign_on_env("FRESH" => "1")
       orch = orchestrator(
-        rpms_diffs_dir: diffs,
+        report_dir: dir,
         runner: FakeRunner.new([]),
         docker: docker,
         writer: writer,
@@ -941,13 +894,12 @@ class RpmsRpc::DailyReport::OrchestratorTest < Minitest::Test
 # (#757). A demo access code is published with its role and is kept, so
 # redaction must not reach the link or the file name: both come from the suite's id.
 def test_each_suite_links_a_redacted_log_beside_the_report_even_with_the_published_pairs
-  Dir.mktmpdir do |diffs|
-    FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+  Dir.mktmpdir do |dir|
     writer = FakeWriter.new
     failing_live = "#{failing_minitest}provider PMD123 signed on with PMD123!!\n"
     runner = FakeRunner.new([ { stdout: passing_minitest }, { stdout: failing_live } ] + passing_runs(ROLES.size - 1))
     published = ROLES.each_with_object({}) { |p, acc| acc["#{p.upcase}_ACCESS"] = nil; acc["#{p.upcase}_VERIFY"] = nil }
-    orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, writer: writer,
+    orch = orchestrator(report_dir: dir, runner: runner, writer: writer,
                         env: role_sign_on_env(published.merge("OPERATOR_VERIFY" => "SENTINEL-OPERATOR-VERIFY-SECRET")))
 
     assert_equal 1, orch.run
