@@ -3,12 +3,12 @@
 ---
 rpc: BMC SEARCH REFERRAL
 entry_point: SRCHREF^BMCRPC1
-release_tag: main-969143e3-ydb
-image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, a published demo pair; DUZ 206)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-29T23:01:24Z'
+captured_at: '2026-11-30T03:41:43Z'
 note: Run on a fresh throwaway container. Setup files referral 1 (CHS, vendor 1 UNSPECIFIED,
   priority 20) for demo patient 990001 on 11/01/2026, and referrals 2 and 3 for demo
   patient 990002 on 11/01/2026 and 11/02/2026.
@@ -87,11 +87,25 @@ captures:
     CONSULT^^DIRECT ONLY^^CALL PATIENT^C^O^^^^1^^14^^^YES^^^^YES^^^^^^20~3 ^^^<UNKNOWN>^^^^^^ACTIVE^^^~`D'~D~`M'~M~`B'~B~`C'~C"
   sha256: 06af4f8460dca170471df7aacd35e83b036a67802fd81fc9187f6f025686aafd
 - name: print_plain/1
+  rpc: BMC SEARCH REFERRAL
+  inputs:
+  - '990002'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'print referral 2 of 990002: the referral letter'
+  raw_return: "5\0~`2^NOV 01, 2026^9000000000102^990002^BRAVO,ALEX^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/08/1965^^~`3^NOV 02, 2026^9000000000103^990002^BRAVO,ALEX^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/08/1965^^"
+  sha256: 75b8120b90bfb22b2e8f30d1fa083e66f5d8020531af39337bddc7f65698ffb1
+- name: print_plain/2
   rpc: BMC PRINT REFERRAL
   inputs:
   - '2'
-  context: 'print referral 2: the referral letter'
-  raw_return: "5\0                  Referral for Contract Professional Services     NOV
+  context: 'print referral 2 of 990002: the referral letter'
+  raw_return: "6\0                  Referral for Contract Professional Services     NOV
     01, 2026\r\n********************************************************************************\r\n
     \                    Patient Identification, Address, Phone\r\nPatient Name:  BRAVO,ALEX
     \                        ID Number:  DIC 990002\r\n                                                        Sex:
@@ -105,11 +119,31 @@ captures:
     Provider\r\n________________________________________________________________________________\r\nReferring
     Provider (ELECTRONIC SIGNATURE): XXXXX\r\nOur records indicate that the patient
     has no third party coverage as of today.\r\n\r\n********************************************************************************\r\n"
-  sha256: d97e630894dc388d049018255fa103c4158a12d64f1fbd521a7507c1ada8214e
+  sha256: 9d8d01e5262a913692ddd8a169708ddf5f4b712af24038b8490df817bbb2833a
 - name: print_not_found/1
-  rpc: BMC PRINT REFERRAL
+  rpc: BMC SEARCH REFERRAL
   inputs:
-  - '999'
+  - '990002'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
   context: print of an IEN no referral has
-  raw_return: "5\0No referral information was found.\r\n"
-  sha256: bfdb85c982ccdbf1f588730d8ad9b4702241f8786a924a99c39de9a0bc155c49
+  raw_return: "5\0~`2^NOV 01, 2026^9000000000102^990002^BRAVO,ALEX^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/08/1965^^~`3^NOV 02, 2026^9000000000103^990002^BRAVO,ALEX^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/08/1965^^"
+  sha256: 75b8120b90bfb22b2e8f30d1fa083e66f5d8020531af39337bddc7f65698ffb1
+- name: print_another_patients/1
+  rpc: BMC SEARCH REFERRAL
+  inputs:
+  - '990001'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  context: 'print referral 2 asked for 990001: it is 990002''s'
+  raw_return: "5\0~`1^NOV 01, 2026^9000000000101^990001^ALPHA,CASEY^^PROFILE,MD^UNSPECIFIED^^ACTIVE^CARDIOLOGY
+    CONSULT^^DIRECT ONLY^^CALL PATIENT^^^^^^^^05/26/1952^^"
+  sha256: b2445e3b73807137b3e80ebd373deb33d5a4398b9d80927cb29b44fa1eac3e9d

@@ -191,7 +191,7 @@ class MissingRpcRaisesTest < Minitest::Test
     "Problem.edit_load" => -> { RpmsRpc::Problem.edit_load(8791, 5001, provider_duz: 301, institution_ien: 1) },
     "Referral.add" => -> { RpmsRpc::Referral.add(*Array.new(RpmsRpc::Referral::ADD_PARAMETERS, "1")) },
     "Referral.update" => -> { RpmsRpc::Referral.update("1", purpose: "x") },
-    "Referral.print" => -> { RpmsRpc::Referral.print("1") },
+    "Referral.print" => -> { RpmsRpc::Referral.print(8791, "1") },
     "Referral.update_status" => -> { RpmsRpc::Referral.update_status("1", "A") },
     "Referral.update_consultation_status" => -> { RpmsRpc::Referral.update_consultation_status("1", status: "R", reviewed_by: "1", reviewed_at: Time.now) },
     "Referral.purposes" => -> { RpmsRpc::Referral.purposes },

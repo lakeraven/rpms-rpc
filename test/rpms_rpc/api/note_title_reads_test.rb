@@ -25,9 +25,14 @@ class NoteTitleReadsTest < Minitest::Test
     result
   end
 
-  def test_a_notes_title_and_none_for_a_note_not_on_file
-    assert_equal 15, replay("title_of_note") { RpmsRpc::ProgressNote.title_ien(1) }
-    assert_nil replay("title_of_missing_note") { RpmsRpc::ProgressNote.title_ien(999_999) }
+  # title_ien takes the patient and asks whose note it is first (TIU GET
+  # ALERT INFO, PatientNote; rpms-rpc#919). Note 1 is DFN 4's: asked for DFN
+  # 99902, or for a note not on file, it answers nil with only that read sent.
+  def test_a_notes_title_and_none_for_another_patients_note_or_one_not_on_file
+    assert_equal 15, replay("title_of_note") { RpmsRpc::ProgressNote.title_ien(4, 1) }
+    assert_nil replay("title_of_missing_note") { RpmsRpc::ProgressNote.title_ien(4, 999_999) }
+    assert_nil replay("title_of_another_patients_note") { RpmsRpc::ProgressNote.title_ien(99_902, 1) }
+    assert_equal [ "TIU GET ALERT INFO" ], CapturedReplies.flow_calls(SLUG, "title_of_another_patients_note").map(&:first)
   end
 
   def test_a_titles_print_name_and_none_for_a_title_not_on_file
@@ -50,7 +55,8 @@ class NoteTitleReadsTest < Minitest::Test
     @client = CapturedReplies::ReplayCiaClient.new({})
     RpmsRpc.configure { |cfg| cfg.client = @client }
 
-    assert_nil RpmsRpc::ProgressNote.title_ien("abc")
+    assert_nil RpmsRpc::ProgressNote.title_ien(4, "abc")
+    assert_nil RpmsRpc::ProgressNote.title_ien(nil, 1)
     assert_nil RpmsRpc::ProgressNote.title_print_name(0)
     refute RpmsRpc::ProgressNote.consult_title?(nil)
     refute RpmsRpc::ProgressNote.requires_cosignature?(251, user_duz: "x")

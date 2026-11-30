@@ -123,21 +123,37 @@ class ReferralWireTest < Minitest::Test
   end
 
   # PRINT^BMCRPC5 (BMCRPC5.m:50-64) answers the referral letter as a text
-  # array, not a success flag.
+  # array, not a success flag. print lists the patient's referrals first and
+  # prints only one on that list (rpms-rpc#919).
   def test_print_returns_the_letter_text
     replay_flow("print_plain")
 
-    letter = RpmsRpc::Referral.print("2")
+    letter = RpmsRpc::Referral.print("990002", "2")
 
     assert_equal CapturedReplies.flow_calls(SLUG, "print_plain"), sent
+    assert_equal [ "BMC SEARCH REFERRAL", "BMC PRINT REFERRAL" ], sent.map(&:first)
     assert_includes letter, "Referral for Contract Professional Services"
     assert_includes letter, "Patient Name:  BRAVO,ALEX"
     assert_includes letter, "Referral: 9000000000102"
   end
 
-  def test_print_of_a_referral_not_on_file_is_the_routines_message
-    replay_flow("print_not_found")
+  # Referral 2 is 990002's: asked for 990001, or an IEN on no list, print
+  # answers nil, and only the patient's list is sent.
+  def test_print_answers_only_the_requested_patients_referral
+    { "print_another_patients" => [ "990001", "2" ], "print_not_found" => [ "990002", "999" ] }.each do |flow, (dfn, ien)|
+      replay_flow(flow)
 
-    assert_equal "No referral information was found.", RpmsRpc::Referral.print("999").strip
+      assert_nil RpmsRpc::Referral.print(dfn, ien), flow
+      assert_equal CapturedReplies.flow_calls(SLUG, flow), sent, flow
+      assert_equal [ "BMC SEARCH REFERRAL" ], sent.map(&:first), flow
+    end
+  end
+
+  def test_print_of_an_id_that_is_not_one_sends_nothing
+    replay_flow("print_plain")
+
+    assert_nil RpmsRpc::Referral.print(nil, "2")
+    assert_nil RpmsRpc::Referral.print("990002", "0")
+    assert_empty sent
   end
 end

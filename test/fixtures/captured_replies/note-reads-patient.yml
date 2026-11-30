@@ -9,46 +9,63 @@ client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair; DUZ
   206)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-30T02:46:12Z'
+captured_at: '2026-11-30T03:41:52Z'
 note: Run on a throwaway container. Setup files one unsigned note with synthetic text
   on DFN 4 (TIU CREATE RECORD, TIU SET DOCUMENT TEXT); every flow is a read.
 captures:
 - name: fetch_text/1
   rpc: TIU GET ALERT INFO
   inputs:
-  - '7'
+  - '6'
   context: ProgressNote.fetch_text(4, <the note setup filed>)
-  raw_return: "5\07^4^903"
-  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+  raw_return: "5\06^4^903"
+  sha256: 5036a48e61772c66d19af7071160606b367c149cca3182c870103ebb372e43fe
 - name: fetch_text/2
   rpc: TIU GET RECORD TEXT
   inputs:
-  - '7'
+  - '6'
   context: ProgressNote.fetch_text(4, <the note setup filed>)
   raw_return: "6\0 LOCAL TITLE: Progress Note                                      \rSTANDARD
     TITLE: PRIMARY CARE PROGRESS NOTE                      \rDATE OF NOTE: NOV 30,
-    2026@02:46:10  ENTRY DATE: NOV 30, 2026@02:46:10      \r      AUTHOR: PROFILE,MD
+    2026@03:41:50  ENTRY DATE: NOV 30, 2026@03:41:50      \r      AUTHOR: PROFILE,MD
     \          EXP COSIGNER:                           \r     URGENCY:                            STATUS:
     UNSIGNED                      \r\rS: cough\rO: afebrile\r"
-  sha256: 4b7a95091f675479f8aa82a21ba0bb27a1d800802828abe58d163b00c54e27e2
+  sha256: 3bfbfb63dc9fcba6cbc1367956df3a80ee1e9f28a8415b60159515aed814d0b6
 - name: fetch_text_another_patients/1
   rpc: TIU GET ALERT INFO
   inputs:
-  - '7'
+  - '6'
   context: ProgressNote.fetch_text(99902, <DFN 4's note>)
-  raw_return: "5\07^4^903"
-  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+  raw_return: "5\06^4^903"
+  sha256: 5036a48e61772c66d19af7071160606b367c149cca3182c870103ebb372e43fe
+- name: authorize_unsigned/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - '6'
+  context: 'ProgressNote.authorize(4, <the note setup filed>): its author asks to
+    edit it'
+  raw_return: "5\06^4^903"
+  sha256: 5036a48e61772c66d19af7071160606b367c149cca3182c870103ebb372e43fe
+- name: authorize_unsigned/2
+  rpc: TIU AUTHORIZATION
+  inputs:
+  - '6'
+  - EDIT RECORD
+  context: 'ProgressNote.authorize(4, <the note setup filed>): its author asks to
+    edit it'
+  raw_return: "6\01"
+  sha256: 6eff1937e808320fe4b7c06e5d01df487ff1857993cce09081dd27095cfc672a
 - name: which_action_unsigned/1
   rpc: TIU GET ALERT INFO
   inputs:
-  - '7'
+  - '6'
   context: ESignature.which_action(4, <the note setup filed>, 206)
-  raw_return: "5\07^4^903"
-  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+  raw_return: "5\06^4^903"
+  sha256: 5036a48e61772c66d19af7071160606b367c149cca3182c870103ebb372e43fe
 - name: which_action_unsigned/2
   rpc: TIU WHICH SIGNATURE ACTION
   inputs:
-  - '7'
+  - '6'
   context: ESignature.which_action(4, <the note setup filed>, 206)
   raw_return: "6\0SIGNATURE"
   sha256: 8fdb5291ed1177e8d51350ac29e274732a1fc006f317083b1a4f935d0052af42
@@ -69,10 +86,10 @@ captures:
 - name: which_action_another_patients/1
   rpc: TIU GET ALERT INFO
   inputs:
-  - '7'
+  - '6'
   context: ESignature.which_action(99902, <DFN 4's note>, 206)
-  raw_return: "5\07^4^903"
-  sha256: a167af7014241fb9e6b683d049a2ec8b52ec52372840ea30a0abe58b48ad2ac9
+  raw_return: "5\06^4^903"
+  sha256: 5036a48e61772c66d19af7071160606b367c149cca3182c870103ebb372e43fe
 - name: note_visit_string/1
   rpc: TIU GET ALERT INFO
   inputs:

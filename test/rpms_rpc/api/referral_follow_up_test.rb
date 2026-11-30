@@ -8,7 +8,7 @@ require_relative "../captured_replies"
 
 # Referral.record_follow_up, record_status and follow_up_state (rpms-rpc#722).
 # Every reply is the build's (test/fixtures/captured_replies/referral-follow-up.yml),
-# recorded as the provider test role on bcer-9.0-20261124-60d39b6-ydb after setup
+# recorded as the provider test role on main-96a894ad-ydb after setup
 # filed referral 1 (active), 2 (active, ADDITIONAL INFO 1, no INCLUDE flag Y) and
 # 3 (cancelled), and replayed through CiaClient. Each test checks the gem sent
 # exactly the recorded calls: the lock, the reads, the write and the read-back.
@@ -60,10 +60,30 @@ class ReferralFollowUpTest < Minitest::Test
     replay("state")
 
     assert_equal({ status: "A", appointment: "3261204.093",
-                   case_notes: [ { ien: "1", date: "3261124", text: "Seen by cardiology" },
-                                 { ien: "2", date: "3261124", text: "Called the patient" } ] },
-                 RpmsRpc::Referral.follow_up_state("1"))
+                   case_notes: [ { ien: "1", date: "3261130", text: "Seen by cardiology" },
+                                 { ien: "2", date: "3261130", text: "Called the patient" } ] },
+                 RpmsRpc::Referral.follow_up_state("990001", "1"))
     assert_sent_the_recorded_calls("state")
+    assert_equal "BMC SEARCH REFERRAL", sent.first.first, "the patient's referrals are listed first"
+  end
+
+  # follow_up_state reads only a referral on the patient's list
+  # (rpms-rpc#919): referral 1 is 990001's, so asked for 990002 it answers
+  # nil, and only the list is sent.
+  def test_follow_up_state_answers_only_the_requested_patients_referral
+    replay("state_another_patients")
+
+    assert_nil RpmsRpc::Referral.follow_up_state("990002", "1")
+    assert_sent_the_recorded_calls("state_another_patients")
+    assert_equal [ "BMC SEARCH REFERRAL" ], sent.map(&:first)
+  end
+
+  def test_follow_up_state_of_an_id_that_is_not_one_sends_nothing
+    replay(nil)
+
+    assert_nil RpmsRpc::Referral.follow_up_state(nil, "1")
+    assert_nil RpmsRpc::Referral.follow_up_state("990001", "1,2")
+    assert_empty sent
   end
 
   # UPDREFRL files .34 from the INCLUDE flags (BMCRPC2.m:243-244): referral 2's

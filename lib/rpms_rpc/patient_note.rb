@@ -4,9 +4,11 @@ require_relative "mappings"
 
 module RpmsRpc
   # Whose note a TIU DOCUMENT is, for the reads that name a note by its IEN
-  # alone: ProgressNote.fetch_text (TIU GET RECORD TEXT), ESignature.
-  # which_action (TIU WHICH SIGNATURE ACTION) and ClinicalEvent's ORWPCE
-  # reads (rpms-rpc#531, rpms-rpc#919).
+  # alone: ProgressNote.fetch_text (TIU GET RECORD TEXT), the note editor's
+  # ProgressNote reads (TIU GET DOCUMENT TITLE, TIU GET REQUEST, ORWTIU
+  # CHKTXT, TIU AUTHORIZATION, TIU ID CAN ATTACH, TIU ID CAN RECEIVE),
+  # ESignature.which_action (TIU WHICH SIGNATURE ACTION) and ClinicalEvent's
+  # ORWPCE reads (rpms-rpc#531, rpms-rpc#919).
   module PatientNote
     module_function
 

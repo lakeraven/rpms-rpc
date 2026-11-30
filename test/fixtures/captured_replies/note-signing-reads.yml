@@ -8,74 +8,159 @@ image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-30T01:13:30Z'
+captured_at: '2026-11-30T03:41:50Z'
 note: Synthetic demo data; every flow is a read.
 captures:
 - name: has_text/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: ProgressNote.has_text?(4, 1)
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
+- name: has_text/2
   rpc: ORWTIU CHKTXT
   inputs:
   - '1'
-  context: ProgressNote.has_text?(1)
-  raw_return: "5\01"
-  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+  context: ProgressNote.has_text?(4, 1)
+  raw_return: "6\01"
+  sha256: 6eff1937e808320fe4b7c06e5d01df487ff1857993cce09081dd27095cfc672a
 - name: has_text_missing/1
-  rpc: ORWTIU CHKTXT
+  rpc: TIU GET ALERT INFO
   inputs:
-  - '999999'
-  context: ProgressNote.has_text?(999999)
-  raw_return: "5\00"
-  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+  - 999999
+  context: ProgressNote.has_text?(4, 999999)
+  raw_return: "5\0-1"
+  sha256: 32c99b62a5c79fad3400bb1766ba9c77419f5b379c3fc5a42730a7d3c713edb7
+- name: has_text_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: 'ProgressNote.has_text?(99902, 1): DFN 4''s note'
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
 - name: request_none/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: ProgressNote.request_reference(4, 5)
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
+- name: request_none/2
   rpc: TIU GET REQUEST
   inputs:
   - '5'
-  context: ProgressNote.request_reference(5)
-  raw_return: "5\0-1^No Request found for this document"
-  sha256: 6bc24a2c5dec50e4c3c5f75c3b89cf9ae43f54fd9e70def8c5d9c5911e1e99bd
+  context: ProgressNote.request_reference(4, 5)
+  raw_return: "6\0-1^No Request found for this document"
+  sha256: 69519b284d534e5c0d79ce5c478aa13782613c66610b57d9c8d79deef941bd7b
 - name: request_missing/1
-  rpc: TIU GET REQUEST
+  rpc: TIU GET ALERT INFO
   inputs:
-  - '999999'
-  context: ProgressNote.request_reference(999999)
-  raw_return: "5\0-1^TIU Document does not exist"
-  sha256: 28ea21809ce1b72d302faa7b6f7454694c1451ee21ab45c861d9ac204c48ac1f
+  - 999999
+  context: ProgressNote.request_reference(4, 999999)
+  raw_return: "5\0-1"
+  sha256: 32c99b62a5c79fad3400bb1766ba9c77419f5b379c3fc5a42730a7d3c713edb7
+- name: request_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: 'ProgressNote.request_reference(99902, 5): DFN 4''s note'
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
 - name: attach_cwad/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: ProgressNote.interdisciplinary_attachable(4, 1)
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
+- name: attach_cwad/2
   rpc: TIU ID CAN ATTACH
   inputs:
   - '1'
-  context: ProgressNote.interdisciplinary_attachable(1)
-  raw_return: "5\00^ CWAD Documents may not be Attached as Interdisciplinary Entries."
-  sha256: ecce1f318a0f9e84d9eda14cc311c30b5e9f13e6dca7a55f61d2eb3aa28d3aec
+  context: ProgressNote.interdisciplinary_attachable(4, 1)
+  raw_return: "6\00^ CWAD Documents may not be Attached as Interdisciplinary Entries."
+  sha256: ce3f711af62c2687b31e67a7cd548d07b9005e949c6fb1481d6a839044d47974
 - name: attach_completed/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: ProgressNote.interdisciplinary_attachable(4, 5)
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
+- name: attach_completed/2
   rpc: TIU ID CAN ATTACH
   inputs:
   - '5'
-  context: ProgressNote.interdisciplinary_attachable(5)
-  raw_return: "5\00^ You may not ATTACH this COMPLETED TELEPHONE NOTE to an interdisciplinary
+  context: ProgressNote.interdisciplinary_attachable(4, 5)
+  raw_return: "6\00^ You may not ATTACH this COMPLETED TELEPHONE NOTE to an interdisciplinary
     note."
-  sha256: 15c04020117bb8476dec54b1604292b611809aad0fcbdff7804181a04b46ef5a
+  sha256: db5bd2af46983bd4c287d8b4bfb8052f1dc8acbb461c4c8676ac8f3eb975ccc4
 - name: attach_missing/1
-  rpc: TIU ID CAN ATTACH
+  rpc: TIU GET ALERT INFO
   inputs:
-  - '999999'
-  context: ProgressNote.interdisciplinary_attachable(999999)
-  raw_return: "5\00^Document #999999 does not exist."
-  sha256: 64de27db57356cbfcaae6a82039426a67caa67166814d6540ed4f81eb291dbcb
+  - 999999
+  context: ProgressNote.interdisciplinary_attachable(4, 999999)
+  raw_return: "5\0-1"
+  sha256: 32c99b62a5c79fad3400bb1766ba9c77419f5b379c3fc5a42730a7d3c713edb7
+- name: attach_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: 'ProgressNote.interdisciplinary_attachable(99902, 1): DFN 4''s note'
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
 - name: receive_completed/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: ProgressNote.interdisciplinary_receivable(4, 5)
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
+- name: receive_completed/2
   rpc: TIU ID CAN RECEIVE
   inputs:
   - '5'
-  context: ProgressNote.interdisciplinary_receivable(5)
-  raw_return: "5\00^ You may not ATTACH AN INTERDISCIPLINARY ENTRY TO this COMPLETED
+  context: ProgressNote.interdisciplinary_receivable(4, 5)
+  raw_return: "6\00^ You may not ATTACH AN INTERDISCIPLINARY ENTRY TO this COMPLETED
     TELEPHONE NOTE."
-  sha256: cc5559c6966ed223c28c5d46c113f7057f45aa87f2a10bd40106554ca5881a02
+  sha256: fa1beb3464103168fa1dab0724eca473bbcc018766ce8b6b1eb22b5930735cea
 - name: receive_missing/1
-  rpc: TIU ID CAN RECEIVE
+  rpc: TIU GET ALERT INFO
   inputs:
-  - '999999'
-  context: ProgressNote.interdisciplinary_receivable(999999)
-  raw_return: "5\00"
-  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+  - 999999
+  context: ProgressNote.interdisciplinary_receivable(4, 999999)
+  raw_return: "5\0-1"
+  sha256: 32c99b62a5c79fad3400bb1766ba9c77419f5b379c3fc5a42730a7d3c713edb7
+- name: receive_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: 'ProgressNote.interdisciplinary_receivable(99902, 5): DFN 4''s note'
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
+- name: authorize_completed/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: 'ProgressNote.authorize(4, 5): EDIT RECORD on a completed note'
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
+- name: authorize_completed/2
+  rpc: TIU AUTHORIZATION
+  inputs:
+  - '5'
+  - EDIT RECORD
+  context: 'ProgressNote.authorize(4, 5): EDIT RECORD on a completed note'
+  raw_return: "6\00^ You may not edit uncosigned or completed documents"
+  sha256: 1a77ae77ae364492956f6d8bd06a7e515ae5685dad33fd83a60bbe07175179a0
+- name: authorize_another_patients/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 5
+  context: 'ProgressNote.authorize(99902, 5): DFN 4''s note'
+  raw_return: "5\05^4^903"
+  sha256: 9d53a90ccb69ed16fcd6c4be5c261e7f123c66adefe4a30f5ee85550af94efea
 - name: titles/1
   rpc: TIU LONG LIST OF TITLES
   inputs:

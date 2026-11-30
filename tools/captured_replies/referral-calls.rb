@@ -53,7 +53,7 @@ CAPTURE = {
     "pending" => { about: "pending 11/01/2026 to 11/30/2026",
                    run: run { Referral.pending(from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 30)) } },
     "find" => { about: "find referral 1 of 990002", run: run { Referral.find("990002", "1") } },
-    "print" => { about: "print referral 1", run: run { Referral.print("1") } },
+    "print" => { about: "print referral 1 of 990002", run: run { Referral.print("990002", "1") } },
     "add" => { about: "add: a referral for demo patient 990003 with every required field",
                run: run { Referral.add(*add_params("11/03/2026", "990003", FULL)) } },
     "add_missing" => { about: "add: only the date and patient", run: run { Referral.add(*add_params("11/03/2026", "990003")) } },

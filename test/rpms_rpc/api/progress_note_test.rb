@@ -133,18 +133,20 @@ class ProgressNoteTest < Minitest::Test
 
   # CANDO(TIUY,TIUDA,TIUACT) (TIUSRVA.m:20): the second actual is the ACTION
   # string the routine compares (TIUSRVA.m:23-24). The old frame sent the
-  # user's DUZ there.
+  # user's DUZ there. authorize asks whose note it is first (TIU GET ALERT
+  # INFO, the capture's note_patient: the note is DFN 4's; rpms-rpc#919).
   def test_authorize_frames_note_and_action
-    replay("TIU AUTHORIZATION" => "authorize_edit")
+    replay("TIU GET ALERT INFO" => "note_patient", "TIU AUTHORIZATION" => "authorize_edit")
 
-    RpmsRpc::ProgressNote.authorize(NOTE_IEN)
+    RpmsRpc::ProgressNote.authorize(DFN, NOTE_IEN)
+    assert_equal [ NOTE_IEN ], params_sent_to("TIU GET ALERT INFO")
     assert_equal [ NOTE_IEN, "EDIT RECORD" ], params_sent_to("TIU AUTHORIZATION")
   end
 
   def test_authorize_sends_the_named_action
-    replay("TIU AUTHORIZATION" => "authorize_signature")
+    replay("TIU GET ALERT INFO" => "note_patient", "TIU AUTHORIZATION" => "authorize_signature")
 
-    RpmsRpc::ProgressNote.authorize(NOTE_IEN, action: "SIGNATURE")
+    RpmsRpc::ProgressNote.authorize(DFN, NOTE_IEN, action: "SIGNATURE")
     assert_equal [ NOTE_IEN, "SIGNATURE" ], params_sent_to("TIU AUTHORIZATION")
   end
 
@@ -152,13 +154,13 @@ class ProgressNoteTest < Minitest::Test
   # (TIUSRVA.m:23, 26, 29). The refusal is the build's answer to another
   # user asking to edit the author's unsigned note.
   def test_authorize_reads_one_as_allowed_and_zero_caret_reason_as_refused
-    replay("TIU AUTHORIZATION" => %w[authorize_edit authorize_edit_other_user])
-    assert_equal true, RpmsRpc::ProgressNote.authorize(NOTE_IEN)
-    assert_equal false, RpmsRpc::ProgressNote.authorize(NOTE_IEN)
+    replay("TIU GET ALERT INFO" => %w[note_patient note_patient], "TIU AUTHORIZATION" => %w[authorize_edit authorize_edit_other_user])
+    assert_equal true, RpmsRpc::ProgressNote.authorize(DFN, NOTE_IEN)
+    assert_equal false, RpmsRpc::ProgressNote.authorize(DFN, NOTE_IEN)
   end
 
   def test_authorize_no_longer_takes_a_user
-    assert_raises(ArgumentError) { RpmsRpc::ProgressNote.authorize(NOTE_IEN, "301") }
+    assert_raises(ArgumentError) { RpmsRpc::ProgressNote.authorize(DFN, NOTE_IEN, "301") }
   end
 
   # -- TIU DOCUMENTS BY CONTEXT (AC 5) ---------------------------------------
@@ -305,7 +307,7 @@ class ProgressNoteTest < Minitest::Test
   def test_garbage_response_reads_as_refused
     stub_broker_response("-1^SOMETHING WENT WRONG")
 
-    refute RpmsRpc::ProgressNote.authorize(NOTE_IEN)
+    refute RpmsRpc::ProgressNote.authorize(DFN, NOTE_IEN)
     refute RpmsRpc::ProgressNote.lock(NOTE_IEN)
     refute RpmsRpc::ProgressNote.unlock(NOTE_IEN)
     refute RpmsRpc::ProgressNote.update_text(NOTE_IEN, "x")[:success]
@@ -317,7 +319,8 @@ class ProgressNoteTest < Minitest::Test
     assert_equal [], RpmsRpc::ProgressNote.list(nil)
     assert_nil RpmsRpc::ProgressNote.fetch_text(DFN, "0")
     assert_nil RpmsRpc::ProgressNote.fetch_text(nil, NOTE_IEN)
-    refute RpmsRpc::ProgressNote.authorize(nil)
+    refute RpmsRpc::ProgressNote.authorize(DFN, nil)
+    refute RpmsRpc::ProgressNote.authorize(nil, NOTE_IEN)
     refute RpmsRpc::ProgressNote.lock(nil)
     refute RpmsRpc::ProgressNote.unlock("")
     refute RpmsRpc::ProgressNote.update_text(nil, "x")[:success]

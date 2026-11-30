@@ -3,12 +3,12 @@
 ---
 rpc: TIU CREATE RECORD
 entry_point: MAKE^TIUSRVP
-release_tag: bcer-9.0-20261109-d3adcff-ydb
-image: ghcr.io/lakeraven/rpms-ydb@sha256:65e4e3472f600a5abaac4e187e202b0b381db42702d0a9c54aedebccbdc04894
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, a published demo pair; DUZ 206), the note's author
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-09T05:23:13Z'
+captured_at: '2026-11-30T03:41:54Z'
 note: Setup files one unsigned note; the note IEN is whatever TIU CREATE RECORD returned,
   and each capture's inputs name it. The create capture files a second note. Synthetic
   text only.
@@ -21,12 +21,12 @@ captures:
   - ''
   - '4'
   context: 'create: DFN, title, empty VDT and VLOC, the visit'
-  raw_return: "6\09"
-  sha256: 3807810a2528f9439b27e91b10de6d1a30b4c27d7ffa83251bf54258c1689497
+  raw_return: "6\08"
+  sha256: aa7da9e5d9c59cab04dd3f001eb1254e65f711efc50592462ea046be4c83d417
 - name: lock
   rpc: TIU LOCK RECORD
   inputs:
-  - '8'
+  - '7'
   context: the author locks the note
   raw_return: "7\00"
   sha256: 4d96c1d786ac6f00df71e5b9e5e48dba51440f178e8e71f673e96faa49fd7060
@@ -34,21 +34,21 @@ captures:
   rpc: TIU LOCK RECORD
   signed_on_as: PROFILE,RN (PRN123, a published demo pair), not the author
   inputs:
-  - '8'
+  - '7'
   context: another session asks for the lock the author holds
   raw_return: "5\01^ Another session has this record locked."
   sha256: 0f733f39cd9b2d93434ab755165d6a5ea61dec355594fd5205ffac9bacbc5db5
 - name: unlock
   rpc: TIU UNLOCK RECORD
   inputs:
-  - '8'
+  - '7'
   context: the author releases the lock
   raw_return: "8\00"
   sha256: b60798d62504d6dc8f8efafeb88a3bf63c83f1053f14d505daa1cf957e83a4a8
 - name: authorize_edit
   rpc: TIU AUTHORIZATION
   inputs:
-  - '8'
+  - '7'
   - EDIT RECORD
   context: the author asks to edit the unsigned note
   raw_return: "9\01"
@@ -56,7 +56,7 @@ captures:
 - name: authorize_signature
   rpc: TIU AUTHORIZATION
   inputs:
-  - '8'
+  - '7'
   - SIGNATURE
   context: the author asks to sign it
   raw_return: "1\01"
@@ -65,7 +65,7 @@ captures:
   rpc: TIU AUTHORIZATION
   signed_on_as: PROFILE,RN (PRN123, a published demo pair), not the author
   inputs:
-  - '8'
+  - '7'
   - EDIT RECORD
   context: another user asks to edit it
   raw_return: "6\00^ You may not EDIT this UNSIGNED Progress Note."
@@ -73,15 +73,15 @@ captures:
 - name: set_text
   rpc: TIU SET DOCUMENT TEXT
   inputs:
-  - '8'
+  - '7'
   - "<NOTE_TEXT as update_text sends it>"
   context: the author sets the text as a HDR and TEXT list
-  raw_return: "2\08^1^1"
-  sha256: 74e8a209cc9955cd2003aba7940f2475f4b2541fb47a3c91e32e02c99ad59547
+  raw_return: "2\07^1^1"
+  sha256: d9f44aa75f1d68df2fee63801ee0f67c10f400c74d96f5fa1e2a3d299a34a4d0
 - name: set_text_flat
   rpc: TIU SET DOCUMENT TEXT
   inputs:
-  - '8'
+  - '7'
   - |-
     S: cough
     O: afebrile
@@ -91,14 +91,14 @@ captures:
 - name: get_text
   rpc: TIU GET RECORD TEXT
   inputs:
-  - '8'
+  - '7'
   context: the note's text, read back
   raw_return: "4\0 LOCAL TITLE: Progress Note                                      \rSTANDARD
-    TITLE: PRIMARY CARE PROGRESS NOTE                      \rDATE OF NOTE: NOV 09,
-    2026@05:23:11  ENTRY DATE: NOV 09, 2026@05:23:11      \r      AUTHOR: PROFILE,MD
+    TITLE: PRIMARY CARE PROGRESS NOTE                      \rDATE OF NOTE: NOV 30,
+    2026@03:41:52  ENTRY DATE: NOV 30, 2026@03:41:52      \r      AUTHOR: PROFILE,MD
     \          EXP COSIGNER:                           \r     URGENCY:                            STATUS:
     UNSIGNED                      \r\rS: cough\rO: afebrile\r"
-  sha256: cbde95bcc751efb7d0c77e62818b59e147410f00d7ce82aa10f2f30ea9bde3f0
+  sha256: 9795dd6b1f66c4b16aae9ea2cf68674f85808f410dc5e29a7588073a43d39344
 - name: list_unsigned
   rpc: TIU DOCUMENTS BY CONTEXT
   inputs:
@@ -106,13 +106,11 @@ captures:
   - '2'
   - '4'
   context: DFN 4's unsigned progress notes (class 3, context 2)
-  raw_return: "5\08^Progress Note^3261109.052311^DEMO, PATIENT O (D0101)^206;MD PROFILE;PROFILE,MD^^unsigned^Visit:
-    09/02/26^        ^^0^^^2^\r9^Progress Note^3261109.052311^DEMO, PATIENT O (D0101)^206;MD
-    PROFILE;PROFILE,MD^^unsigned^Visit: 09/02/26^        ^^0^^^2^\r6^Progress Note^3261109.052258^DEMO,
-    PATIENT O (D0101)^206;MD PROFILE;PROFILE,MD^^unsigned^Visit: 09/02/26^        ^^0^^^2^\r7^Progress
-    Note^3261109.052258^DEMO, PATIENT O (D0101)^206;MD PROFILE;PROFILE,MD^^unsigned^Visit:
-    09/02/26^        ^^0^^^2^\r"
-  sha256: 4d3bfa71dbc3331261ce2cd775e13abff0958af77220084ae7a38aa50cca9c9d
+  raw_return: "5\07^Progress Note^3261130.034152^DEMO, PATIENT O (D0101)^206;MD PROFILE;PROFILE,MD^^unsigned^Visit:
+    09/02/26^        ^^0^^^2^\r8^Progress Note^3261130.034152^DEMO, PATIENT O (D0101)^206;MD
+    PROFILE;PROFILE,MD^^unsigned^Visit: 09/02/26^        ^^0^^^2^\r6^Progress Note^3261130.03415^DEMO,
+    PATIENT O (D0101)^206;MD PROFILE;PROFILE,MD^^unsigned^Visit: 09/02/26^        ^^0^^^2^\r"
+  sha256: f978e5f2e227a9f3345b50c563a3a8f31787465207d6f58197c5d0593ea7e6ed
 - name: list_all_signed
   rpc: TIU DOCUMENTS BY CONTEXT
   inputs:
@@ -148,3 +146,10 @@ captures:
     09/02/26^        ^^0^^^5^\r2^Progress Note^3260902.1712^DEMO, PATIENT O (D0101)^4;SYSTEM
     MANAGER;MANAGER,SYSTEM^DEMO IHS CLINIC^completed^Visit: 08/28/26^        ^^0^^^5^\r"
   sha256: 356993d76c4257d3c9638367059d8949f9fd918bd5acbf5436420e35b1ba7f94
+- name: note_patient
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - '7'
+  context: 'whose note it is: the note, DFN 4'
+  raw_return: "8\07^4^903"
+  sha256: f42813f5b8caa1bed02054983791e2daecae347e26476f725b1aa50f403c7bed

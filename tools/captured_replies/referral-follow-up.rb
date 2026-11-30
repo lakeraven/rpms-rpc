@@ -11,6 +11,8 @@ require "rpms_rpc/api/ddr_fileman"
 # DDR FILER: 1 active, 2 active with ADDITIONAL INFO (.34) 1 and no INCLUDE
 # flag Y, 3 cancelled (X) through Referral.cancel (filing C1 or X with DDR FILER
 # fires BMCPXCHK, which dies without its caller's variables). rpms-rpc#722.
+# follow_up_state takes the patient and reads only a referral on that
+# patient's list (rpms-rpc#919).
 def file_referral(status, additional_info: nil)
   d = Date.today
   values = { ".01" => format("%<y>03d%<m>02d%<d>02d", y: d.year - 1700, m: d.month, d: d.day), ".03" => "990001",
@@ -39,7 +41,9 @@ CAPTURE = {
                      run: -> { RpmsRpc::Referral.record_follow_up("1", appointment_on: Date.new(2026, 12, 4), time: "09:30", case_note: "Seen by cardiology") } },
     "note_only" => { about: "record_follow_up of referral 1, a case note only: the date of service stays",
                      run: -> { RpmsRpc::Referral.record_follow_up("1", case_note: "Called the patient") } },
-    "state" => { about: "follow_up_state of referral 1 after both", run: -> { RpmsRpc::Referral.follow_up_state("1") } },
+    "state" => { about: "follow_up_state of referral 1 of 990001 after both", run: -> { RpmsRpc::Referral.follow_up_state("990001", "1") } },
+    "state_another_patients" => { about: "follow_up_state of referral 1 asked for 990002: it is 990001's",
+                                  run: -> { RpmsRpc::Referral.follow_up_state("990002", "1") } },
     "additional_info" => { about: "record_follow_up of referral 2, whose .34 the INCLUDE flags would clear",
                            run: -> { RpmsRpc::Referral.record_follow_up("2", case_note: "Not filed") } },
     "closed" => { about: "record_follow_up of referral 3, which is cancelled (X)",

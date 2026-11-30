@@ -3,6 +3,7 @@
 require_relative "../shape"
 require_relative "../mappings"
 require_relative "ddr_fileman"
+require_relative "../patient_visit"
 
 module RpmsRpc
   # That a list was reviewed with the patient on a visit (allergies,
@@ -49,7 +50,7 @@ module RpmsRpc
     end
     shape :record, resource: "clinical-reviews", verb: "POST", path: "/patients/{dfn}/clinical-reviews"
 
-    # The reviews filed on a visit.
+    # The reviews filed on one of the patient's visits.
     #
     #   for_visit(dfn, visit_ien) => [{ ien:, action:, kind:, entered_by:, ... }, ...]
     #
@@ -57,8 +58,15 @@ module RpmsRpc
     # IEN ^ ACTION IEN~ACTION ^ KIND (A allergy, P problem, M medication) ^
     # VISIT DATE ^ DATE ENTERED ^ ENTERED BY ^ EVENT DATE ^ ENCOUNTER PROVIDER,
     # dates and names as FileMan prints them.
+    #
+    # Given a visit, GET^BGOVUPD lists by the visit alone (the AD index), so
+    # for_visit reads only one of the patient's visits (PatientVisit.read,
+    # BEHOENCX GETVISIT, as record does; rpms-rpc#919): nil for a visit that
+    # is not the patient's, with only GETVISIT sent; [], with nothing sent,
+    # for a DFN or a visit IEN that is not a positive integer.
     def for_visit(dfn, visit_ien)
       return [] unless ien?(dfn) && ien?(visit_ien)
+      return nil unless PatientVisit.read(dfn, visit_ien)
 
       DataMapper.clinical_reviews.fetch_many("#{dfn}^#{visit_ien}")
     end

@@ -8,23 +8,37 @@ image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-30T00:28:00Z'
+captured_at: '2026-11-30T03:41:46Z'
 note: Synthetic demo data; every flow is a read.
 captures:
 - name: title_of_note/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: ProgressNote.title_ien(4, 1)
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
+- name: title_of_note/2
   rpc: TIU GET DOCUMENT TITLE
   inputs:
   - '1'
-  context: ProgressNote.title_ien(1)
-  raw_return: "5\015"
-  sha256: dd68af3f90f949741180a43f1c11d68bbb90f8ca0a73f861de641d2cefc0fc31
+  context: ProgressNote.title_ien(4, 1)
+  raw_return: "6\015"
+  sha256: 00df10956d220a79c5172cf039c805c47a578f03ee62b91f8d8269949ff35d0a
 - name: title_of_missing_note/1
-  rpc: TIU GET DOCUMENT TITLE
+  rpc: TIU GET ALERT INFO
   inputs:
-  - '999999'
-  context: ProgressNote.title_ien(999999)
-  raw_return: "5\00"
-  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+  - 999999
+  context: ProgressNote.title_ien(4, 999999)
+  raw_return: "5\0-1"
+  sha256: 32c99b62a5c79fad3400bb1766ba9c77419f5b379c3fc5a42730a7d3c713edb7
+- name: title_of_another_patients_note/1
+  rpc: TIU GET ALERT INFO
+  inputs:
+  - 1
+  context: 'ProgressNote.title_ien(99902, 1): DFN 4''s note'
+  raw_return: "5\01^4^903"
+  sha256: baeddcad591b9c3b864203e0fb8c60bebec95b243ae3e0b03e4380b0df95ea31
 - name: print_name/1
   rpc: TIU GET PRINT NAME
   inputs:
