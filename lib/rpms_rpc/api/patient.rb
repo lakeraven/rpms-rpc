@@ -715,6 +715,8 @@ module RpmsRpc
         hrn: row[:hrn],
         ssn: (masked || ssn.empty?) ? nil : ssn,
         ssn_masked: masked,
+        # The last four digits, from the whole number or the masked form; nil when neither carries them.
+        ssn_last4: ssn[/(\d{4})\z/, 1],
         dob: row[:dob],
         dod: row[:dod],
         sens_flag: row[:sens_flag],

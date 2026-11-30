@@ -1,0 +1,86 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb registration-candidates.rb.
+---
+rpc: AGG LOOKUP PATIENTS
+entry_point: FND^AGGPTLKP
+release_tag: br1434-fea7e657-ydb
+image: openrpms@sha256:b74154adc165eab9be6394aa7a4c804d31cdb7dfcd60c9dab8e91463a9b58609
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,REG (PREG123, the front desk clerk test role's published demo
+  pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T19:03:47Z'
+note: 'Run on a fresh throwaway container, flows in order: register files a new synthetic
+  patient, and the DFN and derived HRN are the ones that container assigned.'
+captures:
+- name: register/1
+  rpc: AGG WINDOW DATA VALIDATION
+  inputs:
+  - New Patient
+  - "AGGPTSSN=666554321\x1CAGGNOSSN=\x1CDFN="
+  context: register LASTFOURDEMO,UNA with a synthetic SSN
+  raw_return: "5\0I00010RESULT^T00100MSG^T00001HANDLER^I00010IEN^T00008CODE^T00100REVALIDATE\x1E1^^^^^\x1E"
+  sha256: 35a76b03ec87933fdac3352b38ada2cac003f3621cecf939dbd8c49eaf42abbc
+- name: register/2
+  rpc: AGG WINDOW DATA VALIDATION
+  inputs:
+  - New Patient
+  - "AGGNOSSN=\x1CAGGPTSSN=666554321\x1CDFN="
+  context: register LASTFOURDEMO,UNA with a synthetic SSN
+  raw_return: "6\0I00010RESULT^T00100MSG^T00001HANDLER^I00010IEN^T00008CODE^T00100REVALIDATE\x1E1^^^^^\x1E"
+  sha256: 3716a6f135dd355212cbda0bae26f12d8ffb21e71efca8a7ef5c55d1b8b14e49
+- name: register/3
+  rpc: AGG WINDOW DATA VALIDATION
+  inputs:
+  - New Patient
+  - "AGGPTDOB=04/04/1904\x1CDFN="
+  context: register LASTFOURDEMO,UNA with a synthetic SSN
+  raw_return: "7\0I00010RESULT^T00100MSG^T00001HANDLER^I00010IEN^T00008CODE^T00100REVALIDATE\x1E1^^^^^\x1E"
+  sha256: 178170fa4c676375c1c4893b9c9f913d2ecf0810a69c640f66e4873d5cb6ec8a
+- name: register/4
+  rpc: AGG ADD NEW PATIENT
+  inputs:
+  - New Patient
+  - ''
+  - "AGGPTLNM=LASTFOURDEMO\x1CAGGPTFNM=UNA\x1CAGGPTDOB=04/04/1904\x1CAGGPTSEX=FEMALE\x1CAGGPTSSN=666554321"
+  context: register LASTFOURDEMO,UNA with a synthetic SSN
+  raw_return: "8\0I00010RESULT^T00080MESSAGE^I00010DFN\x1E1^^990057\x1E"
+  sha256: dad423ce7e2fdfeccb23bd3a982e2d36683ac2f673220b2dd0dff7c7c55c6af9
+- name: register/5
+  rpc: AGG WINDOW DATA VALIDATION
+  inputs:
+  - New Patient
+  - "AGGPTHRN=990057\x1CDFN=990057"
+  context: register LASTFOURDEMO,UNA with a synthetic SSN
+  raw_return: "9\0I00010RESULT^T00100MSG^T00001HANDLER^I00010IEN^T00008CODE^T00100REVALIDATE\x1E1^^^^^\x1E"
+  sha256: 683c333829131d6a8ce554d74ffb1e8cb789ce16bbed07300dcb915718c43f11
+- name: register/6
+  rpc: AGG UPDATE PATIENT
+  inputs:
+  - Mini Registration
+  - '990057'
+  - AGGPTHRN=990057
+  context: register LASTFOURDEMO,UNA with a synthetic SSN
+  raw_return: "1\0I00010RESULT^T01024ERROR^T01024OTHER_PARMS\x1E1^^\x1E"
+  sha256: 0bbc907b19191be57bf874ed9eed0b8fa6ed72f4f69ea7fe27bc2b7f5b72d6c7
+- name: register/7
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9000001.41'
+    IENS: ",990057,"
+    FIELDS: "@;.02"
+    FLAGS: IP
+  context: register LASTFOURDEMO,UNA with a synthetic SSN
+  raw_return: "2\0[Data]\r7819^990057\r"
+  sha256: 04fe004c55e68353539f8b867f7f4eeebb96a21863ce39f183dd61e4612a212a
+- name: candidates/1
+  rpc: AGG LOOKUP PATIENTS
+  inputs:
+  - "AGGPTLNM=LASTFOURDEMO\x1CAGGPTFNM=UNA\x1CAGGPTMNM=\x1CAGGPTSFX=\x1CAGGPTDOB=04/04/1904"
+  - ''
+  - '1'
+  - '1'
+  context: Agg.registration_candidates for LASTFOURDEMO,UNA (04/04/1904)
+  raw_return: "5\0I00010DFN^T00030PATIENT_NAME^T00030HRN^T00009SSN^D00030DOB^D00030DOD^T00003SENS_FLAG^T01024ALIAS^T00001INACTIVE\x1E990057^LASTFOURDEMO,UNA^990057-DIC^666554321^APR
+    4,1904^^NO^^N\x1E"
+  sha256: 114815f821d8c0c421db646a44c97ba257505336afad77285852fac75825850e

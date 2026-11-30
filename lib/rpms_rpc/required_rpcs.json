@@ -721,6 +721,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/agg-registration.yml",
+        "test/fixtures/captured_replies/registration-candidates.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-hrn-readback.yml",
         "test/fixtures/captured_replies/registration-safety.yml"
@@ -879,6 +880,7 @@
       "replies": [
         "test/fixtures/captured_replies/agg-lookup-patients.yml",
         "test/fixtures/captured_replies/agg-patient-lookup.yml",
+        "test/fixtures/captured_replies/registration-candidates.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-hrn-readback.yml",
         "test/fixtures/captured_replies/registration-safety.yml"
@@ -1024,6 +1026,7 @@
       "replies": [
         "test/fixtures/captured_replies/agg-registration.yml",
         "test/fixtures/captured_replies/patient-profile.yml",
+        "test/fixtures/captured_replies/registration-candidates.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-edits.yml",
         "test/fixtures/captured_replies/registration-hrn-readback.yml",
@@ -1080,6 +1083,7 @@
       "replies": [
         "test/fixtures/captured_replies/agg-registration.yml",
         "test/fixtures/captured_replies/patient-profile.yml",
+        "test/fixtures/captured_replies/registration-candidates.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-hrn-readback.yml",
         "test/fixtures/captured_replies/registration-refused-validation.yml",
@@ -3502,6 +3506,7 @@
         "test/fixtures/captured_replies/referral-diagnosis.yml",
         "test/fixtures/captured_replies/referral-follow-up.yml",
         "test/fixtures/captured_replies/registration-bprm418.yml",
+        "test/fixtures/captured_replies/registration-candidates.yml",
         "test/fixtures/captured_replies/registration-create.yml",
         "test/fixtures/captured_replies/registration-edits.yml",
         "test/fixtures/captured_replies/registration-hrn-readback.yml",
