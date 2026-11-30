@@ -99,7 +99,7 @@ class MissingRpcLiveTest < LiveSpec::Test
     "Referral.health_summary_types" => [ :read, [ "BMC HEALTH SUMMARY TYPE" ], -> { RpmsRpc::Referral.health_summary_types } ],
     "Referral.add" => [ :write, [ "BMC ADD REFERRAL" ], -> { RpmsRpc::Referral.add(*Array.new(RpmsRpc::Referral::ADD_PARAMETERS, "")) } ],
     "Referral.update" => [ :write, [ "BMC UPDATE REFERRAL" ], -> { RpmsRpc::Referral.update("0") } ],
-    "Referral.print" => [ :write, [ "BMC PRINT REFERRAL" ], -> { RpmsRpc::Referral.print("0") } ],
+    "Referral.print" => [ :write, [ "BMC SEARCH REFERRAL", "BMC PRINT REFERRAL" ], -> { RpmsRpc::Referral.print(DFN, "1") } ],
     "Referral.update_status" => [ :write, [ "BMC REFERRAL STATUS UPDATE" ], -> { RpmsRpc::Referral.update_status("0", "") } ],
     "Referral.update_consultation_status" => [ :write, [ "BMC CONSULTATION STATUS UPDATE" ], -> { RpmsRpc::Referral.update_consultation_status("0", status: "P", reviewed_by: "0", reviewed_at: Time.now) } ],
     "Referral.check_year_site_param" => [ :write, [ "BMC CHK YEAR SITE PARAM" ], -> { RpmsRpc::Referral.check_year_site_param } ],

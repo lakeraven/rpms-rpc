@@ -39,21 +39,40 @@ class ReferralFollowUpLiveTest < LiveSpec::Test
   REFERRAL_FILE = "90001"
   COMMENTS_FILE = "90001.03"
   FIXTURE_DFN = "990001"
+  OTHER_DFN = "4" # DEMO,PATIENT ONE, whose referral the fixture is not
   ACTIVE = "A"
   APPOINTMENT = Date.new(2026, 12, 4)
   FILED = "3261204.093" # 12/4/2026 09:30, FileMan internal: no trailing zero
   NOTE = "SYNTHETIC rpms-rpc#722 live spec: patient says the cardiology appointment is booked for 12/4."
 
+  # BMC PRINT REFERRAL and DDR GETS ENTRY DATA take the referral alone, so
+  # print and follow_up_state take the patient too and answer only for a
+  # referral on that patient's list (rpms-rpc#919). The referral is a new
+  # minimal one of DFN #{FIXTURE_DFN}; asked for DEMO,PATIENT ONE (DFN 4),
+  # whose list does not give it, each answers nil.
+  def test_print_and_follow_up_state_answer_only_the_referrals_own_patient
+    ien = file_fixture
+    other = OTHER_DFN
+    refute_includes RpmsRpc::Referral.for_patient(other).map { |row| row[:ien].to_s }, ien.to_s, "referral #{ien} is on DFN #{other}'s list"
+
+    letter = RpmsRpc::Referral.print(FIXTURE_DFN, ien)
+    assert_includes letter.to_s, "Referral", "Referral.print(#{FIXTURE_DFN}, #{ien}) printed no letter: #{letter.inspect}"
+    assert_equal ACTIVE, RpmsRpc::Referral.follow_up_state(FIXTURE_DFN, ien)&.fetch(:status)
+
+    assert_nil RpmsRpc::Referral.print(other, ien), "Referral.print(#{other}, #{ien}) printed DFN #{FIXTURE_DFN}'s referral"
+    assert_nil RpmsRpc::Referral.follow_up_state(other, ien), "Referral.follow_up_state(#{other}, #{ien}) read DFN #{FIXTURE_DFN}'s referral"
+  end
+
   def test_a_follow_up_files_the_date_and_a_case_note_and_reads_back
     ien = active_referral
-    before = RpmsRpc::Referral.follow_up_state(ien)
+    before = RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)
     refute_nil before, "follow_up_state(#{ien}) read nothing before the update"
     untouched = untouched_fields(ien)
     begin
       result = RpmsRpc::Referral.record_follow_up(ien, appointment_on: APPOINTMENT, time: "09:30", case_note: NOTE)
       assert result[:success], "record_follow_up(#{ien}) answered #{result.inspect}"
 
-      after = RpmsRpc::Referral.follow_up_state(ien)
+      after = RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)
       assert_equal ACTIVE, after[:status], "the update changed the referral's status"
       assert_equal FILED, after[:appointment], "1106 does not read back 12/4/2026 09:30 in FileMan's form"
       assert_equal FILED, result[:appointment]
@@ -73,19 +92,19 @@ class ReferralFollowUpLiveTest < LiveSpec::Test
   # live, before record_follow_up resent the date on file.
   def test_a_note_only_follow_up_keeps_the_date_of_service
     ien = active_referral
-    before = RpmsRpc::Referral.follow_up_state(ien)
+    before = RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)
     refute_nil before, "follow_up_state(#{ien}) read nothing before the update"
     untouched = untouched_fields(ien)
     begin
       dated = RpmsRpc::Referral.record_follow_up(ien, appointment_on: APPOINTMENT, time: "09:30")
       assert dated[:success], "record_follow_up(#{ien}) with a date answered #{dated.inspect}"
       assert_nil dated[:case_note_ien]
-      assert_equal FILED, RpmsRpc::Referral.follow_up_state(ien)[:appointment]
+      assert_equal FILED, RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)[:appointment]
 
       result = RpmsRpc::Referral.record_follow_up(ien, case_note: NOTE)
       assert result[:success], "note-only record_follow_up(#{ien}) answered #{result.inspect}"
 
-      after = RpmsRpc::Referral.follow_up_state(ien)
+      after = RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)
       assert_equal FILED, after[:appointment], "the note-only follow-up changed the date of service"
       assert_equal FILED, result[:appointment]
       added = after[:case_notes].map { |n| n[:ien] } - before[:case_notes].map { |n| n[:ien] }
@@ -106,7 +125,7 @@ class ReferralFollowUpLiveTest < LiveSpec::Test
       assert_equal :closed, result[:error]
     ensure
       client.with_context(RpmsRpc::Referral::CONTEXT) { RpmsRpc::Referral.update_status(ien, ACTIVE) }
-      assert_equal ACTIVE, RpmsRpc::Referral.follow_up_state(ien)[:status], "referral #{ien} left cancelled"
+      assert_equal ACTIVE, RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)[:status], "referral #{ien} left cancelled"
     end
   end
 
@@ -133,7 +152,7 @@ class ReferralFollowUpLiveTest < LiveSpec::Test
   def test_a_referral_locked_by_another_session_is_refused_and_nothing_changes
     ien = active_referral
     node = "^BMCREF(#{ien})"
-    before = RpmsRpc::Referral.follow_up_state(ien)
+    before = RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)
     refute_nil before, "follow_up_state(#{ien}) read nothing before the update"
     untouched = untouched_fields(ien)
     mine = client
@@ -142,7 +161,7 @@ class ReferralFollowUpLiveTest < LiveSpec::Test
     RpmsRpc.configure { |cfg| cfg.client = mine }
 
     result = RpmsRpc::Referral.record_follow_up(ien, appointment_on: APPOINTMENT, time: "09:30", case_note: NOTE)
-    after = RpmsRpc::Referral.follow_up_state(ien)
+    after = RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)
     assert_equal [ false, :locked, nil ], result.values_at(:success, :error, :raw), result.inspect
     assert_equal before, after, "the referral changed under another session's lock"
     assert_equal untouched, untouched_fields(ien)
@@ -182,6 +201,12 @@ class ReferralFollowUpLiveTest < LiveSpec::Test
     found ? found[:ien] : file_fixture
   end
 
+  # The referral's patient (.03), as find, print and follow_up_state take it.
+  def patient_of(ien)
+    entry = RpmsRpc::DdrFileman.gets_entry(file: REFERRAL_FILE, iens: "#{ien},", fields: ".03", flags: "I")
+    entry && !entry[:error] ? entry[:fields].dig(".03", :internal) : nil
+  end
+
   # A minimal ACTIVE referral (date, patient, in-house, outpatient), filed
   # with DDR FILER because BMC ADD REFERRAL cannot be called on YottaDB.
   def file_fixture
@@ -202,7 +227,7 @@ class ReferralFollowUpLiveTest < LiveSpec::Test
     Array(added_notes).each { |n| rows << { file: COMMENTS_FILE, field: ".01", iens: "#{n},", value: "@" } }
     restored = RpmsRpc::DdrFileman.filer(mode: "EDIT", rows: rows)
     assert restored && restored[:success], "could not restore referral #{ien}: #{restored.inspect}"
-    after = RpmsRpc::Referral.follow_up_state(ien)
+    after = RpmsRpc::Referral.follow_up_state(patient_of(ien), ien)
     assert_equal before[:appointment], after[:appointment], "referral #{ien} 1106 not restored"
     assert_equal before[:case_notes].map { |n| n[:ien] }, after[:case_notes].map { |n| n[:ien] }, "case note not removed"
   end

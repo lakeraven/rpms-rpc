@@ -233,7 +233,7 @@ unless ctx[:note]
   ctx[:note], ctx[:note_dfn] = document[:ien], document[:pieces].first if document
 end
 # The note's title, for the title reads the note editor makes.
-ctx[:title] = run.call("ProgressNote.title_ien") { RpmsRpc::ProgressNote.title_ien(ctx[:note]) } if ctx[:note]
+ctx[:title] = run.call("ProgressNote.title_ien") { RpmsRpc::ProgressNote.title_ien(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
 orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
 # Order.summaries takes ORDER (#100) ids: the discovered patient's first order, or when it has none the first order on file.
@@ -394,7 +394,7 @@ cases["Encounter.providers"] = -> { RpmsRpc::Encounter.providers(d, ctx[:own_vis
 cases["Notifications.message"] = -> { RpmsRpc::Notifications.message(ctx[:alert]) } if ctx[:alert]
 cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
 # what VueCentric asks before it edits or signs a note, and the PCE reads that find the note's visit
-cases["ProgressNote.authorize"] = -> { RpmsRpc::ProgressNote.authorize(ctx[:note]) } if ctx[:note]
+cases["ProgressNote.authorize"] = -> { RpmsRpc::ProgressNote.authorize(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
 cases["ESignature.which_action"] = -> { RpmsRpc::ESignature.which_action(ctx[:note_dfn], ctx[:note], duz) } if ctx[:note]
 cases["ClinicalEvent.visit_for_note"] = -> { RpmsRpc::ClinicalEvent.visit_for_note(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
 cases["ClinicalEvent.visit_status"] = -> { RpmsRpc::ClinicalEvent.visit_status(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
@@ -403,10 +403,10 @@ cases["ProgressNote.title_print_name"] = -> { RpmsRpc::ProgressNote.title_print_
 cases["ProgressNote.consult_title?"] = -> { RpmsRpc::ProgressNote.consult_title?(ctx[:title]) } if ctx[:title]
 cases["ProgressNote.record_flag_title?"] = -> { RpmsRpc::ProgressNote.record_flag_title?(ctx[:title]) } if ctx[:title]
 cases["ProgressNote.requires_cosignature?"] = -> { RpmsRpc::ProgressNote.requires_cosignature?(ctx[:title]) } if ctx[:title]
-cases["ProgressNote.has_text?"] = -> { RpmsRpc::ProgressNote.has_text?(ctx[:note]) } if ctx[:note]
-cases["ProgressNote.request_reference"] = -> { RpmsRpc::ProgressNote.request_reference(ctx[:note]) } if ctx[:note]
-cases["ProgressNote.interdisciplinary_attachable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_attachable(ctx[:note]) } if ctx[:note]
-cases["ProgressNote.interdisciplinary_receivable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_receivable(ctx[:note]) } if ctx[:note]
+cases["ProgressNote.has_text?"] = -> { RpmsRpc::ProgressNote.has_text?(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ProgressNote.request_reference"] = -> { RpmsRpc::ProgressNote.request_reference(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ProgressNote.interdisciplinary_attachable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_attachable(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
+cases["ProgressNote.interdisciplinary_receivable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_receivable(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
 cases["ProgressNote.titles"] = -> { RpmsRpc::ProgressNote.titles }
 cases["Medication.valid_schedule?(\"Q2H\")"] = -> { RpmsRpc::Medication.valid_schedule?("Q2H") }
 cases["Medication.valid_quantity?(90)"] = -> { RpmsRpc::Medication.valid_quantity?(90) }

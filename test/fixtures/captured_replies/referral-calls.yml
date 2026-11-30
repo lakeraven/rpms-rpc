@@ -3,12 +3,12 @@
 ---
 rpc: BMC ADD REFERRAL
 entry_point: SETREFRL^BMCRPC2
-release_tag: main-969143e3-ydb
-image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, a published demo pair; DUZ 206)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-29T23:00:14Z'
+captured_at: '2026-11-30T03:50:52Z'
 note: Run on a fresh throwaway container, flows in order. Setup files referrals 1
   (11/01/2026) and 2 (11/02/2026) for demo patient 990002. 183555005 is the SNOMED
   concept of the build's first referral purpose.
@@ -74,11 +74,25 @@ captures:
     ONLY^^^N^O^^^^^^^^^^^^^^^^^^^^^^<UNKNOWN>^^^^^^ACTIVE^^^~`D'~D~`M'~M~`B'~B~`C'~C"
   sha256: 67bec5861b014ced5271af1de8a8b870ac6b35f7c5b9ef25715a142c67507064
 - name: print/1
+  rpc: BMC SEARCH REFERRAL
+  inputs:
+  - '990002'
+  - ''
+  - ''
+  - ''
+  - ''
+  - ''
+  context: print referral 1 of 990002
+  raw_return: "5\0~`1^NOV 01, 2026^9000000000201^990002^BRAVO,ALEX^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/08/1965^^~`2^NOV 02, 2026^9000000000202^990002^BRAVO,ALEX^^^<UNKNOWN>^^ACTIVE^^^DIRECT
+    ONLY^^^^^^^^^^05/08/1965^^"
+  sha256: f56a314f1f8a34e8a05d4e4ef2b46b0a49a7543f1b620b61c4bd6431980a0e45
+- name: print/2
   rpc: BMC PRINT REFERRAL
   inputs:
   - '1'
-  context: print referral 1
-  raw_return: "5\0                  Referral for Contract Professional Services     NOV
+  context: print referral 1 of 990002
+  raw_return: "6\0                  Referral for Contract Professional Services     NOV
     01, 2026\r\n********************************************************************************\r\n
     \                    Patient Identification, Address, Phone\r\nPatient Name:  BRAVO,ALEX
     \                        ID Number:  DIC 990002\r\n                                                        Sex:
@@ -92,7 +106,7 @@ captures:
     Provider\r\n________________________________________________________________________________\r\nReferring
     Provider (ELECTRONIC SIGNATURE): XXXXX\r\nOur records indicate that the patient
     has no third party coverage as of today.\r\n\r\n********************************************************************************\r\n"
-  sha256: 981b0e74c4c954b372b779731078900b284d06b1fc9ed96ca507f55906758924
+  sha256: 536a8f7a2e6a2358ea576805a1f7ff0598aee8e13905eccad8a8ada53bff9198
 - name: add/1
   rpc: BMC ADD REFERRAL
   inputs:
@@ -527,7 +541,7 @@ captures:
     corrections.\n  ^ \r\n                     *** CONFIDENTIAL PATIENT INFORMATION
     ***\r\n                                 DEMO IHS CLINIC\r\n                          AMBULATORY
     CARE RECORD BRIEF\r\n                         ------------------------------\r\nNOV
-    29, 2026@23:00:13                                                 Page: 1\r\n===============================================================================\r\nPATIENT:
+    30, 2026@03:50:51                                                 Page: 1\r\n===============================================================================\r\nPATIENT:
     ALPHA,CASEY                                       CHART #: 990001\r\n===============================================================================\r\nCOMPUTER
     FILE EST:                                LAST EDIT: NOV 29, 2026 (SM)\r\n-------------------------------------------------------------------------------\r\nCLASS:
     INDIAN/ALASKA NATIVE                             BIRTH SEX: FEMALE\r\nCOMMUNITY:
@@ -544,7 +558,7 @@ captures:
     CONTACT:                                        EM PHONE: \r\nEM ADDRESS:\r\n-------------------------------------------------------------------------------\r\n
     \                      *** THIRD PARTY ELIGIBILITY ***\r\n \r\n-------------------------------------------------------------------------------\r\n
     \   ***  ELIGIBILITY FOR CARE: DIRECT ONLY  *** \r\n \r\n\x1E\x1F"
-  sha256: c7faa72353d3674bf8ae8cd8d93f8297174406b125cfb167070b8392219337be
+  sha256: dcd8b20f24477682ed15225cf5ea06ab47b4db2736baaae6c710a7754a5eb2fa
 - name: patient_health_summary/1
   rpc: BMC PATIENT HEALTH SUMMARY
   inputs:
@@ -552,7 +566,7 @@ captures:
   - '7'
   context: patient_health_summary of 990001, type 7 (ADULT REGULAR)
   raw_return: "5\0T00120REPORT_TEXT\x1E \r\n******* CONFIDENTIAL PATIENT INFORMATION
-    -- 11/29/2026 11:00 PM  [MD] *******\r\n************ ALPHA,CASEY #990001    (ADULT
+    -- 11/30/2026  3:50 AM  [MD] *******\r\n************ ALPHA,CASEY #990001    (ADULT
     REGULAR SUMMARY)  pg 1 ************\r\n \r\n----------------------------- DEMOGRAPHIC
     DATA -----------------------------\r\n \r\nALPHA,CASEY                       DOB:
     MAY 26,1952 74 YRS  FEMALE  no blood type\r\nINDIAN - TRIBE UNSPECIFIED\r\n \r\n(H)
@@ -599,7 +613,7 @@ captures:
     Forecasting disabled (see Site Parameters). #314\r\n \r\nPHYSICAL EXAM                       05/26/70\r\n
     \r\nTD-ADULT                            05/26/64\r\nALCOHOL USE SCREENING               05/26/65\r\n
     \r\nTOBACCO USE SCREENING               05/26/65\r\n\f\r\n \r\nDIABETES PATIENT
-    CARE SUMMARY          Report Date:  11/29/2026\r\n \r\nPatient: ALPHA,CASEY                                               HRN:
+    CARE SUMMARY          Report Date:  11/30/2026\r\n \r\nPatient: ALPHA,CASEY                                               HRN:
     990001\r\nAge:  74 (DOB 05/26/1952)              Sex: FEMALE\r\nCLASS/BEN: INDIAN/ALASKA
     NATIVE        Designated PCP: \r\n \r\nDate of DM Diagnosis: 04/01/2019 (Problem
     List)\r\nDiabetes type: (1 or 2): 2\r\n \r\nBMI: 26.7  Last Height:  63.00 inches
@@ -633,8 +647,8 @@ captures:
     file >\r\n \r\nEducation Provided (in past yr): \r\n  Last Dietitian Visit (ever):
     \ \r\n      <No Education Topics recorded in past year>\r\n \r\nALPHA,CASEY                       DOB:
     5/26/1952      Chart #DIC 990001\r\n*** END  CONFIDENTIAL PATIENT INFORMATION
-    -- 11/29/2026 11:00 PM  [MD] *******\r\n\f\r\n\x1E\x1F"
-  sha256: 40024caff48c9b93180f8271047ed9eea5924c40427426221a29060e2941393b
+    -- 11/30/2026  3:50 AM  [MD] *******\r\n\f\r\n\x1E\x1F"
+  sha256: 05d2dff7cb9eefce771767e42c26c04ad002386405c0fb766cd63e97a73ed417
 - name: health_summary_types/1
   rpc: BMC HEALTH SUMMARY TYPE
   inputs: []

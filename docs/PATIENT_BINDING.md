@@ -17,12 +17,15 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Measurement.find` | the patient's V MEASUREMENTs: DDR LISTER on the patient index (AC) |
 | `Measurement.for_visit` | the visit's patient: `PatientVisit.read` |
 | `Referral.find` | the patient's referrals: BMC SEARCH REFERRAL |
+| `Referral.follow_up_state` | the patient's referrals: BMC SEARCH REFERRAL |
+| `Referral.print` | the patient's referrals: BMC SEARCH REFERRAL |
 | `Consult.find` | the patient's requests: ORQQCN LIST |
 | `Consult.resubmittable` | the patient's requests: ORQQCN LIST |
 | `ChiefComplaint.for_visit` | the visit's patient: `PatientVisit.read` |
 | `Pov.for_visit` | the visit's patient: `PatientVisit.read` |
 | `PatientEducation.problem_linked` | the visit's patient: `PatientVisit.read` |
 | `Encounter.activity_time` | the visit's patient: `PatientVisit.read` |
+| `ClinicalReview.for_visit` | the visit's patient: `PatientVisit.read` |
 | `Encounter.providers` | the server: BEHOENCX GETPRV takes the DFN and resolves the visit for it (VIS2VSTR^BEHOENCX) |
 | `EmergencyRoom.visit` | the record's patient: ER VISIT (#9009080) .02, read with the record |
 | `ProgressNote.fetch_text` | the note's patient: `PatientNote` |
@@ -32,6 +35,12 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `ClinicalEvent.has_visit?` | the note's patient: `PatientNote` |
 | `ClinicalEvent.visit_status` | the note's patient: `PatientNote` |
 | `ClinicalEvent.pce_for_note` | the note's patient: `PatientNote` |
+| `ProgressNote.title_ien` | the note's patient: `PatientNote` |
+| `ProgressNote.request_reference` | the note's patient: `PatientNote` |
+| `ProgressNote.has_text?` | the note's patient: `PatientNote` |
+| `ProgressNote.authorize` | the note's patient: `PatientNote` |
+| `ProgressNote.interdisciplinary_attachable` | the note's patient: `PatientNote` |
+| `ProgressNote.interdisciplinary_receivable` | the note's patient: `PatientNote` |
 | `Problem.details` | the patient's problems: ORQQPL PROBLEM LIST, every status |
 | `Problem.integrated_entry` | the patient's problems: ORQQPL PROBLEM LIST, every status |
 | `Problem.audit_history` | the patient's problems: ORQQPL PROBLEM LIST, every status |
@@ -41,15 +50,6 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Order.result_history` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.action_text` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.summaries` | the patient's orders: ORWORR AGET, the :all filter |
-| `ClinicalReview.for_visit` | not yet bound |
-| `ProgressNote.title_ien` | not yet bound |
-| `ProgressNote.request_reference` | not yet bound |
-| `ProgressNote.has_text?` | not yet bound |
-| `ProgressNote.authorize` | not yet bound |
-| `ProgressNote.interdisciplinary_attachable` | not yet bound |
-| `ProgressNote.interdisciplinary_receivable` | not yet bound |
-| `Referral.follow_up_state` | not yet bound |
-| `Referral.print` | not yet bound |
 | `BehavioralHealth.visit_information` | not yet bound: needs BH records to prove |
 | `BehavioralHealth.visit_activity` | not yet bound: needs BH records to prove |
 | `BehavioralHealth.visit_chief_complaint` | not yet bound: needs BH records to prove |

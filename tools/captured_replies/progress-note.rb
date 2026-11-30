@@ -4,7 +4,9 @@ require "rpms_rpc/api/progress_note"
 
 # The TIU calls RpmsRpc::ProgressNote makes, on a note filed in setup as
 # PROFILE,MD on the seed patient DFN 4, title 248, visit 4, on a throwaway
-# container. rpms-rpc#621.
+# container. rpms-rpc#621. ProgressNote.authorize asks whose note it is first
+# (TIU GET ALERT INFO, under OR CPRS GUI CHART, the only option that registers
+# it): the last call records that answer for the note. rpms-rpc#919.
 NOTE_TEXT = "S: cough\nO: afebrile"
 
 def note_text_list(text) = RpmsRpc::ProgressNote.send(:text_list, text, RpmsRpc::ProgressNote::WRAP_WIDTH)
@@ -48,6 +50,8 @@ CAPTURE = {
     { name: "list_all_signed", rpc: "TIU DOCUMENTS BY CONTEXT", inputs: [ "3", "1", "4" ],
       about: "DFN 4's signed progress notes (context 1)" },
     { name: "list_by_date_range", rpc: "TIU DOCUMENTS BY CONTEXT", inputs: [ "3", "5", "4", "3260901", "3261231", "206" ],
-      about: "context 5, bounded by EARLY and LATE, PERSON PROFILE,MD" }
+      about: "context 5, bounded by EARLY and LATE, PERSON PROFILE,MD" },
+    { name: "note_patient", rpc: "TIU GET ALERT INFO", context: "OR CPRS GUI CHART", inputs: ->(s) { [ s[:note] ] },
+      about: "whose note it is: the note, DFN 4" }
   ]
 }.freeze

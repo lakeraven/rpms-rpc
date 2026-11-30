@@ -15,7 +15,8 @@ require "rpms_rpc/api/ddr_fileman"
 # (#90001.01): with one on file, BMC GET REFERRAL faults on this build
 # (https://github.com/lakeraven/openrpms/issues/1271). The letter is printed for
 # referral 2: printing referral 1, a CHS referral filed without the rest of
-# what RCIS files for one, faults in L^DIQ1 (NULSUBSC).
+# what RCIS files for one, faults in L^DIQ1 (NULSUBSC). find and print take the
+# patient and read only a referral on that patient's list (rpms-rpc#919).
 FILE = "90001"
 REFERRAL = {} # the IENs setup files, for the flows
 
@@ -51,7 +52,9 @@ CAPTURE = {
     "pending" => { about: "pending from 11/01/2026 to 11/30/2026: all three, open",
                    run: -> { RpmsRpc::Referral.pending(from: Date.new(2026, 11, 1), to: Date.new(2026, 11, 30)) } },
     "find_full" => { about: "find referral 1 of 990001", run: -> { RpmsRpc::Referral.find("990001", "1") } },
-    "print_plain" => { about: "print referral 2: the referral letter", run: -> { RpmsRpc::Referral.print("2") } },
-    "print_not_found" => { about: "print of an IEN no referral has", run: -> { RpmsRpc::Referral.print("999") } }
+    "print_plain" => { about: "print referral 2 of 990002: the referral letter", run: -> { RpmsRpc::Referral.print("990002", "2") } },
+    "print_not_found" => { about: "print of an IEN no referral has", run: -> { RpmsRpc::Referral.print("990002", "999") } },
+    "print_another_patients" => { about: "print referral 2 asked for 990001: it is 990002's",
+                                  run: -> { RpmsRpc::Referral.print("990001", "2") } }
   }
 }.freeze

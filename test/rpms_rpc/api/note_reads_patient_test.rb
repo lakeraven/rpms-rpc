@@ -8,8 +8,8 @@ require "rpms_rpc/api/e_signature"
 require "rpms_rpc/api/progress_note"
 require_relative "../captured_replies"
 
-# ProgressNote.fetch_text, ESignature.which_action and ClinicalEvent.
-# note_visit_string each take the patient and answer only a note of that
+# ProgressNote.fetch_text and authorize, ESignature.which_action and
+# ClinicalEvent.note_visit_string each take the patient and answer only a note of that
 # patient (rpms-rpc#919): they ask whose note it is first (TIU GET ALERT INFO,
 # PatientNote) and send their own RPC only for the patient's note. Replayed
 # from the replies the demo image sent as the provider
@@ -52,6 +52,13 @@ class NoteReadsPatientTest < Minitest::Test
     assert_match(/STATUS: UNSIGNED/, text)
     assert_match(/^S: cough\nO: afebrile$/, text, "the body setup filed")
     assert_equal [ ALERT_INFO, "TIU GET RECORD TEXT" ], sent.map(&:first)
+    assert_sent_as_recorded
+  end
+
+  # Its author may edit the unsigned note (CANDO^TIUSRVA answers 1).
+  def test_authorize_asks_about_the_patients_own_note
+    assert_equal true, replay("authorize_unsigned") { RpmsRpc::ProgressNote.authorize(4, note) }
+    assert_equal [ ALERT_INFO, "TIU AUTHORIZATION" ], sent.map(&:first)
     assert_sent_as_recorded
   end
 

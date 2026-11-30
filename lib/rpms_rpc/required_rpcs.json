@@ -1776,6 +1776,7 @@
     "BEHOENCX GETVISIT": {
       "methods": {
         "RpmsRpc::ChiefComplaint.for_visit": "read",
+        "RpmsRpc::ClinicalReview.for_visit": "read",
         "RpmsRpc::ClinicalReview.record": "non_idempotent_write",
         "RpmsRpc::Encounter.activity_time": "read",
         "RpmsRpc::Encounter.open": "non_idempotent_write",
@@ -1787,6 +1788,7 @@
         "RpmsRpc::Pov.for_visit": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/clinical-review-for-visit.yml",
         "test/fixtures/captured_replies/encounter.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml",
         "test/fixtures/captured_replies/pcc-vfile-reads.yml"
@@ -2259,7 +2261,9 @@
       "methods": {
         "RpmsRpc::ClinicalReview.for_visit": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/clinical-review-for-visit.yml"
+      ]
     },
     "BGOVUPD SET": {
       "methods": {
@@ -2486,14 +2490,17 @@
     "BMC SEARCH REFERRAL": {
       "methods": {
         "RpmsRpc::Referral.find": "non_idempotent_write",
+        "RpmsRpc::Referral.follow_up_state": "read",
         "RpmsRpc::Referral.for_patient": "read",
-        "RpmsRpc::Referral.pending": "read"
+        "RpmsRpc::Referral.pending": "read",
+        "RpmsRpc::Referral.print": "non_idempotent_write"
       },
       "replies": [
         "test/fixtures/captured_replies/bmc-get-referral.yml",
         "test/fixtures/captured_replies/read-call-formals-bmcrpc.yml",
         "test/fixtures/captured_replies/referral-calls.yml",
         "test/fixtures/captured_replies/referral-diagnosis.yml",
+        "test/fixtures/captured_replies/referral-follow-up.yml",
         "test/fixtures/captured_replies/referral-wire.yml"
       ]
     },
@@ -4289,6 +4296,8 @@
         "RpmsRpc::ProgressNote.update_text": "non_idempotent_write"
       },
       "replies": [
+        "test/fixtures/captured_replies/note-reads-patient.yml",
+        "test/fixtures/captured_replies/note-signing-reads.yml",
         "test/fixtures/captured_replies/note-write-flow-text.yml",
         "test/fixtures/captured_replies/progress-note.yml",
         "test/fixtures/captured_replies/tiu-authorization.yml"
@@ -4333,11 +4342,20 @@
         "RpmsRpc::ClinicalEvent.visit_for_note": "read",
         "RpmsRpc::ClinicalEvent.visit_status": "read",
         "RpmsRpc::ESignature.which_action": "read",
-        "RpmsRpc::ProgressNote.fetch_text": "read"
+        "RpmsRpc::ProgressNote.authorize": "read",
+        "RpmsRpc::ProgressNote.fetch_text": "read",
+        "RpmsRpc::ProgressNote.has_text?": "read",
+        "RpmsRpc::ProgressNote.interdisciplinary_attachable": "read",
+        "RpmsRpc::ProgressNote.interdisciplinary_receivable": "read",
+        "RpmsRpc::ProgressNote.request_reference": "read",
+        "RpmsRpc::ProgressNote.title_ien": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/clinical-event.yml",
-        "test/fixtures/captured_replies/note-reads-patient.yml"
+        "test/fixtures/captured_replies/note-reads-patient.yml",
+        "test/fixtures/captured_replies/note-signing-reads.yml",
+        "test/fixtures/captured_replies/note-title-reads.yml",
+        "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
     "TIU GET DOCUMENT TITLE": {

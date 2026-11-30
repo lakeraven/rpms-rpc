@@ -5,7 +5,8 @@ require_relative "mappings"
 module RpmsRpc
   # One of the patient's visits, for the reads that name a visit by its IEN
   # alone (rpms-rpc#919): BGOCC GET, BGOVMSR GET, BGOVPOV GET, BGOVPED2
-  # GETPVED and BGOVTM GET each take the visit and no patient. So each of
+  # GETPVED, BGOVTM GET and BGOVUPD GET each take the visit and no patient
+  # (BGOVUPD GET is sent the DFN, and lists by the visit alone). So each of
   # those reads takes the patient too and asks here first.
   module PatientVisit
     module_function

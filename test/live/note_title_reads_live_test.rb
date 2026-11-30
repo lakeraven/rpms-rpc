@@ -7,7 +7,8 @@ require "rpms_rpc/api/progress_note"
 # against FileMan where FileMan holds the answer:
 #
 # - ProgressNote.title_ien (TIU GET DOCUMENT TITLE): a note's title is its
-#   TIU DOCUMENT (#8925) .01.
+#   TIU DOCUMENT (#8925) .01, read only for the note's own patient
+#   (rpms-rpc#919): DFN 4's notes asked for DEMO,PATIENT TWO answer nil.
 # - ProgressNote.title_print_name (TIU GET PRINT NAME): the seeded titles head
 #   a note with their own NAME (#8925.1 .01), in mixed case or not.
 # - ProgressNote.consult_title? (TIU IS THIS A CONSULT?): the seeded CARDIOLOGY
@@ -22,6 +23,8 @@ class NoteTitleReadsLiveTest < LiveSpec::Test
   runs_as :provider
 
   NOTES = [ 1, 5 ].freeze # seeded notes of DFN 4: a CLINICAL WARNING and a TELEPHONE NOTE
+  DFN = 4                 # DEMO,PATIENT ONE
+  OTHER_DFN = 99_902      # DEMO,PATIENT TWO, whose notes they are not
   CONSULT_TITLE = 251     # CARDIOLOGY CONSULT
   UNKNOWN_IEN = 999_999
   SEED_CHANGED = "the seed may have changed: is this the demo image?"
@@ -30,9 +33,11 @@ class NoteTitleReadsLiveTest < LiveSpec::Test
     NOTES.each do |note|
       filed = entry("8925", note, ".01").dig(".01", :internal).to_i
       assert_predicate filed, :positive?, "TIU DOCUMENT #{note} has no title; #{SEED_CHANGED}"
-      assert_equal filed, RpmsRpc::ProgressNote.title_ien(note), "TIU GET DOCUMENT TITLE for note #{note}"
+      assert_equal DFN.to_s, entry("8925", note, ".02").dig(".02", :internal), "TIU DOCUMENT #{note} is DFN #{DFN}'s; #{SEED_CHANGED}"
+      assert_equal filed, RpmsRpc::ProgressNote.title_ien(DFN, note), "TIU GET DOCUMENT TITLE for note #{note}"
+      assert_nil RpmsRpc::ProgressNote.title_ien(OTHER_DFN, note), "ProgressNote.title_ien(#{OTHER_DFN}, #{note}) answered DFN #{DFN}'s note"
     end
-    assert_nil RpmsRpc::ProgressNote.title_ien(UNKNOWN_IEN)
+    assert_nil RpmsRpc::ProgressNote.title_ien(DFN, UNKNOWN_IEN)
   end
 
   def test_the_seeded_titles_print_their_own_name

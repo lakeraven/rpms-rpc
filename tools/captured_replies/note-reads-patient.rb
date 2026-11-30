@@ -6,7 +6,7 @@ require "rpms_rpc/api/e_signature"
 require "rpms_rpc/api/progress_note"
 
 # The note reads that take the patient (rpms-rpc#919), recorded as flows as the
-# provider test role: ProgressNote.fetch_text, ESignature.which_action and
+# provider test role: ProgressNote.fetch_text and authorize, ESignature.which_action and
 # ClinicalEvent.note_visit_string each ask whose note it is first (TIU GET
 # ALERT INFO) and read only a note of the patient asked about. Setup files an
 # unsigned note with text on the seed patient DFN 4 (title 248, visit 4), as
@@ -55,6 +55,8 @@ CAPTURE = {
                       run: -> { RpmsRpc::ProgressNote.fetch_text(4, note_reads_note) } },
     "fetch_text_another_patients" => { about: "ProgressNote.fetch_text(99902, <DFN 4's note>)",
                                        run: -> { RpmsRpc::ProgressNote.fetch_text(99_902, note_reads_note) } },
+    "authorize_unsigned" => { about: "ProgressNote.authorize(4, <the note setup filed>): its author asks to edit it",
+                              run: -> { RpmsRpc::ProgressNote.authorize(4, note_reads_note) } },
     "which_action_unsigned" => { about: "ESignature.which_action(4, <the note setup filed>, 206)",
                                  run: -> { RpmsRpc::ESignature.which_action(4, note_reads_note, 206) } },
     "which_action_cosign" => { about: "ESignature.which_action(4, 5, 206): the seed's note 5",
