@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# bin/live_engine - the live specs (`rake test:live`) once per test role against one engine. The openrpms release
+# workflow runs it for each role, and `rake live:ydb` / `rake live:iris` run it on a workstation, so CI and a
+# workstation run the same commands (README, Testing).
+#
+#   bin/live_engine ydb [role...]               a fresh container of IMAGE for each role, removed after its run
+#   bin/live_engine iris <container> [role...]  a running IRIS container, every role in turn
+#
+# Roles default to every role a live spec declares (LiveSpec.roles_in_use, the workflow's matrix).
+#
+# ydb   IMAGE, default the image tmp/openrpms/current.json records (`rake openrpms:fetch`). Each role gets its own
+#       container, CIA (9100) and BMX (9101) published on free 127.0.0.1 ports. The run waits for its health check,
+#       runs the role's specs and removes the container by id, also after a failure or an interrupt. The container
+#       is this run's own, so its specs may write (LIVE_DISPOSABLE=1). An image other than the recorded release is
+#       named in LIVE_BUILD, so its summaries never pass for the release under test.
+# iris  The container is already running (openrpms: make fresh-up-iris DAT=<IRIS.DAT>). CIA is its 9200 and BMX its
+#       9101, read with `docker port`. This script never starts, restarts or removes it. One database serves every
+#       role, so writes accumulate: writing specs run only when the caller declares the container disposable
+#       (LIVE_DISPOSABLE=1), as test/live/live_env.rb requires. LIVE_BUILD names the IRIS.DAT's release; without it
+#       the summaries name the container and its engine image.
+#
+# The operator's published pair (SYS123 / RPMS.000) is a development credential: the -demo image's on YottaDB (label
+# org.openrpms.profile=demo), and the one openrpms' IRIS standup files by default (label org.openrpms.standup=iris).
+# The operator's run refuses any other target.
+#
+# Summaries: <LIVE_SUMMARY_DIR, default coverage/live>/<engine>/<role>.json, each role's output beside it as
+# <role>.log. Ends with a table of each role's counts, and exits 0 only when every role's run passed.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+say() { printf '[live_engine] %s\n' "$*" >&2; }
+die() { say "$*"; exit 1; }
+# A failure that is not a spec's: on stderr, and as an annotation on the run's page in GitHub Actions.
+fault() { say "$*"; [ -z "${GITHUB_ACTIONS:-}" ] || echo "::error::$*"; }
+usage() {
+  echo "usage: bin/live_engine ydb [role...]" >&2
+  echo "       bin/live_engine iris <container> [role...]" >&2
+  exit 2
+}
+
+[ "$#" -ge 1 ] || usage
+engine="$1"
+shift
+case "$engine" in
+  ydb) ;;
+  iris)
+    [ "$#" -ge 1 ] && [ -n "$1" ] || usage
+    container="$1"
+    shift
+    ;;
+  *) usage ;;
+esac
+
+[ "${BROKER_PROTOCOL:-cia}" = cia ] || die "this runs the CIA specs, as the release workflow does; unset BROKER_PROTOCOL=$BROKER_PROTOCOL"
+
+roles=("$@")
+if [ "${#roles[@]}" -eq 0 ]; then
+  while read -r role; do roles+=("$role"); done < <(ruby -e 'require "./test/live/live_env"; puts LiveSpec.roles_in_use')
+  [ "${#roles[@]}" -gt 0 ] || die "no live spec declares a test role"
+fi
+
+# The host port a container publishes for one of its ports (127.0.0.1:NNNNN), or fail naming it.
+host_port() {
+  local published
+  published=$(docker port "$1" "$2/tcp" 2>/dev/null | head -n 1) || true
+  published="${published##*:}"
+  [[ "$published" =~ ^[0-9]+$ ]] || die "$1 publishes no host port for its $2 (docker port $1 $2)"
+  echo "$published"
+}
+
+current="${OPENRPMS_INVENTORIES:-$ROOT/tmp/openrpms}/current.json"
+recorded_image=""
+recorded_tag=""
+if [ -f "$current" ]; then
+  recorded_image=$(jq -r '.image // empty' "$current")
+  recorded_tag=$(jq -r '.tag // empty' "$current")
+fi
+
+export BROKER_HOST=127.0.0.1
+export BROKER_PORT BMX_PORT
+case "$engine" in
+  ydb)
+    image="${IMAGE:-$recorded_image}"
+    [ -n "$image" ] || die "no image: run bundle exec rake openrpms:fetch to record the release under test, or set IMAGE=<ref>"
+    [ "$image" = "$recorded_image" ] || export LIVE_BUILD="${LIVE_BUILD:-$image}"
+    docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
+    export LIVE_DISPOSABLE=1
+    ;;
+  iris)
+    [ "$(docker container inspect -f '{{.State.Running}}' "$container" 2>/dev/null)" = true ] ||
+      die "no running container named $container (openrpms stands one up: make fresh-up-iris DAT=<IRIS.DAT>)"
+    BROKER_PORT=$(host_port "$container" 9200)
+    BMX_PORT=$(host_port "$container" 9101)
+    export LIVE_BUILD="${LIVE_BUILD:-$container on $(docker container inspect -f '{{.Config.Image}}' "$container")}"
+    ;;
+esac
+build="${LIVE_BUILD:-$recorded_tag}"
+
+LIVE_SUMMARY_DIR="${LIVE_SUMMARY_DIR:-coverage/live}/$engine"
+export LIVE_SUMMARY_DIR
+mkdir -p "$LIVE_SUMMARY_DIR"
+
+# The container this run started and has not removed yet (ydb), removed on any exit.
+started=""
+remove_started() {
+  [ -n "$started" ] || return 0
+  docker rm -f "$started" >/dev/null || { fault "could not remove container $started: docker rm -f $started"; return 1; }
+  started=""
+}
+trap 'remove_started || true' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Docker's own health check is the readiness signal. --health-start-interval (on docker run) makes it check every
+# 5 s while the container starts, instead of first at the image's 60 s interval; 90 polls 5 s apart, as CI waited.
+wait_healthy() {
+  local state=""
+  for _ in $(seq 1 90); do
+    state=$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' "$1")
+    case "$state" in
+      "running healthy") return 0 ;;
+      "running starting") sleep 5 ;;
+      *) break ;;
+    esac
+  done
+  docker logs "$1" 2>&1 | tail -20 >&2
+  fault "RPMS in container $1 did not become healthy ($state)"
+  return 1
+}
+
+operator_target_ok() {
+  case "$engine" in
+    ydb) [ "$(docker image inspect -f '{{ index .Config.Labels "org.openrpms.profile" }}' "$image" 2>/dev/null)" = demo ] ;;
+    iris) [ "$(docker container inspect -f '{{ index .Config.Labels "org.openrpms.standup" }}' "$container" 2>/dev/null)" = iris ] ;;
+  esac
+}
+
+# The specs that failed, from minitest's output: on stdout, and in GitHub Actions in the job summary.
+name_failures() {
+  local failed
+  failed=$(grep -E '^ +[0-9]+\) (Failure|Error):' -A1 "$2" | grep -E '^[A-Za-z].*#test_' | sed 's/^/- /') || true
+  [ -n "$failed" ] || return 0
+  printf 'Live specs that failed as %s on %s:\n%s\n' "$1" "$build" "$failed"
+  [ -z "${GITHUB_STEP_SUMMARY:-}" ] || printf '### Live specs that failed as %s on %s\n\n%s\n' "$1" "$build" "$failed" >> "$GITHUB_STEP_SUMMARY"
+}
+
+# One role's specs against BROKER_PORT and BMX_PORT, its output on the terminal and in <role>.log.
+specs() {
+  local log="$LIVE_SUMMARY_DIR/$1.log"
+  say "$1: rake test:live on $engine ($build), CIA on $BROKER_HOST:$BROKER_PORT, BMX on $BMX_PORT"
+  ROLE="$1" bundle exec rake test:live 2>&1 | tee "$log" && return 0
+  name_failures "$1" "$log"
+  return 1
+}
+
+ydb_role() {
+  local status=0
+  started=$(docker run -d --name "rpms-rpc-live-$1-$$" --health-start-interval 5s \
+    -p 127.0.0.1::9100 -p 127.0.0.1::9101 "$image") || { fault "could not start $image"; return 1; }
+  if wait_healthy "$started" && BROKER_PORT=$(host_port "$started" 9100) && BMX_PORT=$(host_port "$started" 9101); then
+    specs "$1" || status=1
+  else
+    status=1
+  fi
+  remove_started || status=1
+  return "$status"
+}
+
+run_role() {
+  # This run's files only: a role that fails before rake starts leaves no earlier run's summary to misread.
+  rm -f "$LIVE_SUMMARY_DIR/$1.json" "$LIVE_SUMMARY_DIR/$1.log"
+  if [ "$1" = operator ] && ! operator_target_ok; then
+    fault "operator refused: its published pair is a development credential, and this $engine target is not an openrpms demo image (org.openrpms.profile=demo) or IRIS standup (org.openrpms.standup=iris)"
+    return 1
+  fi
+  case "$engine" in
+    ydb) ydb_role "$1" ;;
+    iris) specs "$1" ;;
+  esac
+}
+
+results=()
+failed=()
+for role in "${roles[@]}"; do
+  if run_role "$role"; then
+    results+=(passed)
+  else
+    results+=(failed)
+    failed+=("$role")
+  fi
+done
+
+echo
+echo "Live specs on $engine ($build), summaries in $LIVE_SUMMARY_DIR:"
+printf '  %-24s %-7s %6s %9s %7s %6s\n' role result runs failures errors skips
+for i in "${!roles[@]}"; do
+  file="$LIVE_SUMMARY_DIR/${roles[$i]}.json"
+  counts=$'-\t-\t-\t-'
+  if [ -f "$file" ]; then
+    counts=$(jq -r 'if .pending then "pending\t-\t-\t-" else [.runs, .failures, .errors, .skips] | @tsv end' "$file")
+  fi
+  IFS=$'\t' read -r runs failures errors skips <<<"$counts"
+  printf '  %-24s %-7s %6s %9s %7s %6s\n' "${roles[$i]}" "${results[$i]}" "$runs" "$failures" "$errors" "$skips"
+done
+
+[ "${#failed[@]}" -eq 0 ] || die "FAILED on $engine: ${failed[*]}"
+echo "EXPLICIT SUCCESS: every role's live specs passed on $engine ($build)"
