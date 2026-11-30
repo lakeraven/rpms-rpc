@@ -286,6 +286,8 @@ if pharmacy_oi.to_i.positive?
   end
   ctx[:drug] = first_ien(drugs && drugs[:entries], :ien)
 end
+# The outpatient medication dialog (#101.41), for the read that asks whether a dialog is an IV quick order.
+ctx[:dialog] = run.call("Order.dialog_ien") { RpmsRpc::Order.dialog_ien("PSO OERR") }
 roots = run.call("NoteTemplate.roots") { RpmsRpc::NoteTemplate.roots(duz) }
 ctx[:template] = first_ien(roots, :ien, :id)
 hlocs = run.call("Scheduling.hospital_locations") { RpmsRpc::Scheduling.hospital_locations }
@@ -404,6 +406,8 @@ cases["ProgressNote.titles"] = -> { RpmsRpc::ProgressNote.titles }
 cases["Medication.valid_schedule?(\"Q2H\")"] = -> { RpmsRpc::Medication.valid_schedule?("Q2H") }
 cases["Medication.valid_quantity?(90)"] = -> { RpmsRpc::Medication.valid_quantity?(90) }
 cases["Medication.prescriber_authorization"] = -> { RpmsRpc::Medication.prescriber_authorization(duz) }
+cases["Medication.schedules"] = -> { RpmsRpc::Medication.schedules(d) }
+cases["Order.iv_quick_order?"] = -> { RpmsRpc::Order.iv_quick_order?(ctx[:dialog]) } if ctx[:dialog]
 cases["Medication.dea_check_fails?"] = -> { RpmsRpc::Medication.dea_check_fails?(ctx[:orderable], duz) } if ctx[:orderable]
 cases["Order.orderable_inactive_message"] = -> { RpmsRpc::Order.orderable_inactive_message(ctx[:orderable]) } if ctx[:orderable]
 if ctx[:orderable] && ctx[:drug]

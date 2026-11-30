@@ -197,6 +197,19 @@ module RpmsRpc
     end
     shape :max_refills, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/drugs/{drug_ien}/orderables/{orderable_ien}/max-refills"
 
+    # The administration schedules the medication dialog offers:
+    # ORWDPS1 SCHALL (SCHALL^ORWDPS1 -> SCHED^PSS51P1), in OR CPRS GUI CHART,
+    # [{ name:, expansion:, type: }] from ADMINISTRATION SCHEDULE (#51.1) for
+    # the location's ward (none: every ward). The client sends the patient,
+    # which the routine does not read.
+    def schedules(dfn, location_ien: nil)
+      return [] unless positive_integer?(dfn)
+      return [] unless location_ien.nil? || positive_integer?(location_ien)
+
+      DataMapper.medication_schedules.fetch_many!(dfn.to_s, (location_ien || 0).to_s)
+    end
+    shape :schedules, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/schedules"
+
     private
 
     # A 0-or-1 check as a boolean. Anything else raises Client::RpcError.

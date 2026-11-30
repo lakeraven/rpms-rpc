@@ -1,0 +1,49 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb order-dialog-lookups.rb.
+---
+rpc: OREVNTX1 DLGIEN
+entry_point: DLGIEN^OREVNTX1
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T01:48:15Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: dialog_unit_dose/1
+  rpc: OREVNTX1 DLGIEN
+  inputs:
+  - PSJ OR PAT OE
+  context: Order.dialog_ien("PSJ OR PAT OE")
+  raw_return: "5\0129"
+  sha256: 315f45b6c26239118afe9dd106ddd2242d470632ea7ebe96f6e062c8b3e0dfb3
+- name: dialog_missing/1
+  rpc: OREVNTX1 DLGIEN
+  inputs:
+  - NO SUCH DIALOG
+  context: Order.dialog_ien("NO SUCH DIALOG")
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: iv_not_a_quick_order/1
+  rpc: ORIMO ISIVQO
+  inputs:
+  - '129'
+  context: Order.iv_quick_order?(129)
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: iv_missing/1
+  rpc: ORIMO ISIVQO
+  inputs:
+  - '999999'
+  context: Order.iv_quick_order?(999999)
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: schedules/1
+  rpc: ORWDPS1 SCHALL
+  inputs:
+  - '99902'
+  - '0'
+  context: Medication.schedules(99902)
+  raw_return: "5\0Q2H^EVERY 2 HOURS^C^\r"
+  sha256: 399ebc761293ea4a19f0612562d4fed9a3fe68a4e4f30985d9963741e9d5975f
