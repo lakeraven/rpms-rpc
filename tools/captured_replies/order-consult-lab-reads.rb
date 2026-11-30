@@ -24,7 +24,6 @@ CAPTURE = {
                                             run: -> { RpmsRpc::Order.summaries(99_902, [ 1 ]) } },
     "clinical_indications" => { about: "Order.clinical_indications(4)", run: -> { RpmsRpc::Order.clinical_indications(4) } },
     "consult_list" => { about: "Consult.for_patient(99902)", run: -> { RpmsRpc::Consult.for_patient(99_902) } },
-    "consult_resubmittable" => { about: "Consult.resubmittable(1)", run: -> { RpmsRpc::Consult.resubmittable(1) } },
     "lab_result_range" => { about: "Lab.result_date_range(990015)", run: -> { RpmsRpc::Lab.result_date_range(990_015) } }
   }
 }.freeze

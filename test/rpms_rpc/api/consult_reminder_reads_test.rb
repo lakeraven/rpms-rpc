@@ -11,7 +11,7 @@ require_relative "../captured_replies"
 # list row and the linked note below are laid out from the routine
 # (GMRCSLM1.m:76-90, ORQQCN1.m:63-90). Consult.find's binding to the patient
 # is proven on the replies a later demo build sent for the request it files
-# (orqqcn-get-consult.yml, rpms-rpc#919). Proven live in
+# (orqqcn-get-consult.yml, rpms-rpc#919), and so is Consult.resubmittable's. Proven live in
 # test/live/consult_reminder_reads_live_test.rb.
 class ConsultReminderReadsTest < Minitest::Test
   CONSULT_FIND = "orqqcn-get-consult"
@@ -77,7 +77,8 @@ class ConsultReminderReadsTest < Minitest::Test
     assert_nil RpmsRpc::Consult.find(2, 0)
     assert_nil RpmsRpc::Consult.find(0, 12)
     assert_nil RpmsRpc::Consult.find("2^1", 12)
-    assert_nil RpmsRpc::Consult.resubmittable("x")
+    assert_nil RpmsRpc::Consult.resubmittable(2, "x")
+    assert_nil RpmsRpc::Consult.resubmittable("x", 1)
     assert_empty @client.calls
   end
 
@@ -133,13 +134,40 @@ class ConsultReminderReadsTest < Minitest::Test
     assert_equal [ [ "ORQQCN LIST", [ "99902", "", "", "", "" ] ] ], sent(client)
   end
 
+  # The refusal is EDRESOK^GMRCEDT2's for a service no longer orderable (GMRCEDT2.m:79).
   def test_resubmittable_reads_the_flag_and_reason
-    use("ORQQCN CANEDIT" => [ "0^Invalid Consult Number" ])
-    assert_equal({ resubmittable: false, reason: "Invalid Consult Number" }, RpmsRpc::Consult.resubmittable(1))
-    use("ORQQCN CANEDIT" => [ "1" ])
-    assert_equal({ resubmittable: true, reason: nil }, RpmsRpc::Consult.resubmittable(1))
-    use("ORQQCN CANEDIT" => [ "maybe" ])
-    assert_raises(RpmsRpc::Client::RpcError) { RpmsRpc::Consult.resubmittable(1) }
+    listed = { "ORQQCN LIST" => [ "1^3261102.1430^p^CARDIOLOGY^Consult^^Cardiology Cons^55^C" ] }
+    use(listed.merge("ORQQCN CANEDIT" => [ "0^The service for this Consult is no longer orderable." ]))
+    assert_equal({ resubmittable: false, reason: "The service for this Consult is no longer orderable." }, RpmsRpc::Consult.resubmittable(2, 1))
+    use(listed.merge("ORQQCN CANEDIT" => [ "maybe" ]))
+    assert_raises(RpmsRpc::Client::RpcError) { RpmsRpc::Consult.resubmittable(2, 1) }
+  end
+
+  # resubmittable lists the patient's requests, then asks ORQQCN CANEDIT
+  # about the one asked for, which is on that list.
+  def test_resubmittable_lists_the_patients_requests_then_asks_about_its_own
+    client = replay_flow("resubmittable_own")
+
+    assert_equal({ resubmittable: true, reason: nil }, RpmsRpc::Consult.resubmittable(99_902, 1))
+    assert_equal [ [ "ORQQCN LIST", [ "99902", "", "", "", "" ] ], [ "ORQQCN CANEDIT", [ "1" ] ] ], sent(client)
+    assert_equal CapturedReplies.flow_calls(CONSULT_FIND, "resubmittable_own"), sent(client)
+  end
+
+  # ORQQCN CANEDIT takes the request's IEN alone. DFN 4's list does not give
+  # DFN 99902's consult 1, so resubmittable answers nil and sends nothing
+  # after the list (rpms-rpc#919).
+  def test_resubmittable_does_not_answer_for_another_patients_request
+    client = replay_flow("resubmittable_another_patients")
+
+    assert_nil RpmsRpc::Consult.resubmittable(4, 1)
+    assert_equal [ [ "ORQQCN LIST", [ "4", "", "", "", "" ] ] ], sent(client)
+  end
+
+  def test_resubmittable_of_an_ien_not_on_the_patients_list_is_nil_and_sends_only_the_list
+    client = replay_flow("resubmittable_not_listed")
+
+    assert_nil RpmsRpc::Consult.resubmittable(99_902, 999_999)
+    assert_equal [ [ "ORQQCN LIST", [ "99902", "", "", "", "" ] ] ], sent(client)
   end
 
   def test_unevaluated_reads_reminder_iens

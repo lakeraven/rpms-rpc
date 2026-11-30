@@ -59,12 +59,12 @@ class OrderConsultLabCapturedReadsTest < Minitest::Test
     assert_equal [ :problem_list ], indications.map { |i| i[:source] }.uniq
   end
 
-  def test_a_patients_consult_and_whether_it_may_be_resubmitted
+  # Whether the request may be resubmitted is read on its patient's list:
+  # consult_reminder_reads_test.rb, on orqqcn-get-consult.yml (rpms-rpc#919).
+  def test_a_patients_consult
     assert_equal [ { ien: 1, requested_at: Time.new(2026, 11, 29, 23, 19, 19), status: "p", service: "CARDIOLOGY", kind: "Consult",
                      significant_findings: false, title: "CARDIOLOGY Cons", order_ien: 3, type: :consult } ],
                  replay("consult_list") { RpmsRpc::Consult.for_patient(99_902) }
-
-    assert_equal({ resubmittable: true, reason: nil }, replay("consult_resubmittable") { RpmsRpc::Consult.resubmittable(1) })
   end
 
   def test_the_newest_and_oldest_lab_result

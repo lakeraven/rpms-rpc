@@ -84,13 +84,6 @@ captures:
   context: Consult.for_patient(99902)
   raw_return: "5\01^3261129.231919^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
   sha256: ce8e91172c98cca3e7d95270215118527c86fc966e384a1ca853f411c27d5270
-- name: consult_resubmittable/1
-  rpc: ORQQCN CANEDIT
-  inputs:
-  - '1'
-  context: Consult.resubmittable(1)
-  raw_return: "5\01"
-  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
 - name: lab_result_range/1
   rpc: ORWLRR NEWOLD
   inputs:

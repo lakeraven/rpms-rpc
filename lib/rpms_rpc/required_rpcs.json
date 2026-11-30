@@ -3555,7 +3555,7 @@
         "RpmsRpc::Consult.resubmittable": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+        "test/fixtures/captured_replies/orqqcn-get-consult.yml"
       ]
     },
     "ORQQCN GET CONSULT": {
@@ -3569,7 +3569,8 @@
     "ORQQCN LIST": {
       "methods": {
         "RpmsRpc::Consult.find": "read",
-        "RpmsRpc::Consult.for_patient": "read"
+        "RpmsRpc::Consult.for_patient": "read",
+        "RpmsRpc::Consult.resubmittable": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/order-consult-lab-reads.yml",

@@ -92,14 +92,22 @@ module RpmsRpc
     end
     shape :find, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/{consult_ien}"
 
-    # Whether a cancelled request may be edited and resubmitted:
-    # $$EDRESOK^GMRCEDT2 (CANEDIT^ORQQCN1, ORQQCN1.m:117). "1" answers
-    # { resubmittable: true, reason: nil }; "0^text" (an interfacility
-    # request owned by the other site, a service no longer orderable, a
-    # consult not on file) answers false with the routine's reason.
-    # Anything else raises Client::RpcError.
-    def resubmittable(consult_ien)
-      return nil unless positive_id?(consult_ien)
+    # Whether one of the patient's cancelled requests may be edited and
+    # resubmitted: $$EDRESOK^GMRCEDT2 (CANEDIT^ORQQCN1, ORQQCN1.m:117).
+    # "1" answers { resubmittable: true, reason: nil }; "0^text" (an
+    # interfacility request owned by the other site, a service no longer
+    # orderable) answers false with the routine's reason. Anything else
+    # raises Client::RpcError.
+    #
+    # ORQQCN CANEDIT takes the request's IEN alone, so resubmittable binds
+    # it to the patient the way find does (rpms-rpc#919): it lists the
+    # patient's requests first and sends ORQQCN CANEDIT only for an IEN on
+    # that list. nil for an IEN the list does not give, with only the list
+    # sent; nil, with nothing sent, for a DFN or an IEN that is not a
+    # positive integer.
+    def resubmittable(dfn, consult_ien)
+      return nil unless positive_id?(dfn) && positive_id?(consult_ien)
+      return nil unless for_patient(dfn).any? { |row| row[:ien] == consult_ien.to_i }
 
       raw = Array(DataMapper.consult_resubmittable.fetch_scalar(consult_ien.to_s)).first.to_s
       flag, reason = raw.split("^", 2)
@@ -107,7 +115,7 @@ module RpmsRpc
 
       { resubmittable: flag == "1", reason: reason.to_s.empty? ? nil : reason }
     end
-    shape :resubmittable, resource: "consults", verb: "GET", path: "/consults/{consult_ien}/resubmittable"
+    shape :resubmittable, resource: "consults", verb: "GET", path: "/patients/{dfn}/consults/{consult_ien}/resubmittable"
 
     private
 
