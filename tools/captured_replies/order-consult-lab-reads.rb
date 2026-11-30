@@ -17,8 +17,11 @@ CAPTURE = {
   note: "Synthetic demo data; every flow is a read.",
   flows: {
     "delayed_events" => { about: "Order.delayed_events(4)", run: -> { RpmsRpc::Order.delayed_events(4) } },
-    "order_summaries" => { about: "Order.summaries([1, 2])", run: -> { RpmsRpc::Order.summaries([ 1, 2 ]) } },
-    "order_not_on_file" => { about: "Order.summaries([999999999])", run: -> { RpmsRpc::Order.summaries([ 999_999_999 ]) } },
+    "order_summaries" => { about: "Order.summaries(4, [1, 2])", run: -> { RpmsRpc::Order.summaries(4, [ 1, 2 ]) } },
+    "order_not_on_file" => { about: "Order.summaries(4, [999999999]): on no list",
+                             run: -> { RpmsRpc::Order.summaries(4, [ 999_999_999 ]) } },
+    "order_summaries_another_patients" => { about: "Order.summaries(99902, [1]): order 1 is DFN 4's",
+                                            run: -> { RpmsRpc::Order.summaries(99_902, [ 1 ]) } },
     "clinical_indications" => { about: "Order.clinical_indications(4)", run: -> { RpmsRpc::Order.clinical_indications(4) } },
     "consult_list" => { about: "Consult.for_patient(99902)", run: -> { RpmsRpc::Consult.for_patient(99_902) } },
     "consult_resubmittable" => { about: "Consult.resubmittable(1)", run: -> { RpmsRpc::Consult.resubmittable(1) } },

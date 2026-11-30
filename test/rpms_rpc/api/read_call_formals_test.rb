@@ -38,6 +38,8 @@ class ReadCallFormalsTest < Minitest::Test
     captures = CapturedReplies.file(SLUG).fetch("captures")
     script = captures.group_by { |c| c["rpc"] || "ORQQPS LIST" }.transform_values { |cs| cs.map { |c| c.fetch("raw_return").b } }
     script["BMC SEARCH REFERRAL"] = [ CapturedReplies.raw("read-call-formals-bmcrpc", "dfn_4") ]
+    # DFN 4's orders, which Order.result lists first (rpms-rpc#919).
+    script["ORWORR AGET"] = [ CapturedReplies.raw("order-consult-lab-reads", "order_summaries/1") ]
     BRIEF_HEADER.each { |name, rpc| script[rpc] = [ CapturedReplies.raw("patient-brief-header", name) ] }
     script
   end

@@ -43,19 +43,27 @@ class OrderVisitPostingReadsTest < Minitest::Test
     assert_empty RpmsRpc::Order.delayed_events(4)
   end
 
+  # ORWORR AGET for DFN 4 under the :all filter, as the demo build answers it
+  # (order-consult-lab-reads.yml, order_summaries/1): summaries lists the
+  # patient's orders first (rpms-rpc#919).
+  AGET = "ORWORR AGET"
+  AGET_DFN_4 = [ "2^0^0", "1;1^13^3261129.2319^^", "2;1^13^3261129.2319^1^Delayed Demo Discharge" ].freeze
+
   def test_details_send_the_order_list_and_read_header_and_text
-    use("ORWORR GET4LST" => [ "~1;1^13^3261116.033^^^11^2^^^206^PROFILE,MD^^0^^^AP1234563^^^DEMO IHS CLINIC:3^^0^0",
+    use(AGET => AGET_DFN_4,
+        "ORWORR GET4LST" => [ "~1;1^13^3261116.033^^^11^2^^^206^PROFILE,MD^^0^^^AP1234563^^^DEMO IHS CLINIC:3^^0^0",
                               "t>> Ambulate in hallway twice daily as tolerated. *UNSIGNED*", "t" ])
-    details = RpmsRpc::Order.summaries([ 1 ])
+    details = RpmsRpc::Order.summaries(4, [ 1 ])
     assert_equal [ "ORWORR GET4LST", [ "", "", { "1" => "1" } ] ], @client.calls.last
     assert_equal({ order_id: "1;1", display_group_ien: 13, ordered_at: Time.new(2026, 11, 16, 3, 30), start_at: nil, stop_at: nil,
                    status_ien: 11, signature_status: "2", provider_duz: 206, provider: "PROFILE,MD", flagged: false,
                    location: "DEMO IHS CLINIC", location_ien: 3, text: [ ">> Ambulate in hallway twice daily as tolerated. *UNSIGNED*" ] },
                  details.first)
-    use("ORWORR GET4LST" => [ "something" ])
-    assert_raises(RpmsRpc::Client::RpcError) { RpmsRpc::Order.summaries([ 1 ]) }
-    assert_empty RpmsRpc::Order.summaries([ "1^2" ])
-    assert_empty RpmsRpc::Order.summaries([])
+    use(AGET => AGET_DFN_4, "ORWORR GET4LST" => [ "something" ])
+    assert_raises(RpmsRpc::Client::RpcError) { RpmsRpc::Order.summaries(4, [ 1 ]) }
+    assert_empty RpmsRpc::Order.summaries(4, [ "1^2" ])
+    assert_empty RpmsRpc::Order.summaries(4, [])
+    assert_empty RpmsRpc::Order.summaries(nil, [ 1 ])
   end
 
   def test_clinical_indications_read_source_and_codes

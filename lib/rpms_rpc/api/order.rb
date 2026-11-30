@@ -393,9 +393,20 @@ module RpmsRpc
     # PrvNam^Act^Flagged^...^LOC" header (LOC "NAME:IEN") then its "t" text
     # lines (trailing blank ones dropped); an order not on file answers a
     # header with only its id. Lines that are neither raise Client::RpcError.
-    def summaries(order_ids)
+    #
+    #   summaries(dfn, order_ids)
+    #
+    # The patient's orders only (rpms-rpc#919): summaries lists the patient's
+    # orders first (patients_orders, ORWORR AGET under every filter) and sends
+    # ORWORR GET4LST only when every id names one of them; nil for any other,
+    # with only the list sent. [], with nothing sent, for no ids, an id that
+    # is not an IEN or IFN;ACT, or a DFN that is not a positive integer.
+    def summaries(dfn, order_ids)
       ids = Array(order_ids).map(&:to_s)
-      return [] if ids.empty? || !ids.all? { |id| id.match?(/\A[1-9]\d*(;[1-9]\d*)?\z/) }
+      return [] if ids.empty? || !ids.all? { |id| id.match?(/\A[1-9]\d*(;[1-9]\d*)?\z/) } || !strict_positive_id?(dfn.to_s)
+
+      listed = patients_orders(dfn)
+      return nil unless ids.all? { |id| listed.include?(id.split(";").first.to_i) }
 
       list = ids.each_with_index.to_h { |id, i| [ (i + 1).to_s, id ] }
       DataMapper.order_details.lines!("", "", list).each_with_object([]) do |line, orders|
@@ -408,7 +419,7 @@ module RpmsRpc
         end
       end.each { |order| order[:text].pop while order[:text].last&.strip&.empty? }
     end
-    shape :summaries, resource: "orders", verb: "GET", path: "/orders/summaries"
+    shape :summaries, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/summaries"
 
     # The clinical indications an order may name for a patient's visit,
     # from the patient's problems with a SNOMED CT concept: ORWDXIHS
@@ -443,8 +454,13 @@ module RpmsRpc
     # patient variable pointer, and ORDERS^ORCXPND1 reads ID as the file
     # 100 IEN (ORCXPND1.m:91). The order IEN fills both ORID and ID. An
     # IEN-only frame put the IEN in DFN and died in M on ID (#259).
+    #
+    # One of the patient's orders only (rpms-rpc#919): result lists the
+    # patient's orders first (patients_orders) and reads only an IEN on that
+    # list; nil for any other, with only the list sent.
     def result(dfn, order_ien)
       return nil if invalid_id?(dfn) || invalid_id?(order_ien)
+      return nil unless patients_order?(dfn, order_ien)
 
       text = DataMapper.order_result.fetch_text(dfn.to_s, order_ien.to_s, order_ien.to_s)
       return nil if blank?(text)
@@ -457,8 +473,11 @@ module RpmsRpc
     # writes, or nil when the order is unknown or nothing came back.
     # Formals: RESHIST(REF,DFN,ORID,ID) (ORWOR.m:36), the same as RESULT, so
     # the order IEN fills ORID and ID (ORWOR2.m:7 reads +ID).
+    #
+    # One of the patient's orders only, as result (rpms-rpc#919).
     def result_history(dfn, order_ien)
       return nil if invalid_id?(dfn) || invalid_id?(order_ien)
+      return nil unless patients_order?(dfn, order_ien)
 
       text = DataMapper.order_result_history.fetch_text(dfn.to_s, order_ien.to_s, order_ien.to_s)
       return nil if blank?(text)
@@ -477,15 +496,22 @@ module RpmsRpc
     # $O at "" and meets the multiple's 0 header first, so it lists nothing;
     # IFN;0 lists every action. Sending a second actual died in M
     # (ACTLSTTOOLONG, #823).
-    def action_text(order_ien)
-      return nil unless strict_positive_id?(order_ien)
+    #
+    #   action_text(dfn, order_ien)
+    #
+    # One of the patient's orders only (rpms-rpc#919): action_text lists the
+    # patient's orders first (patients_orders) and reads only an IEN on that
+    # list; nil for any other, with only the list sent.
+    def action_text(dfn, order_ien)
+      return nil unless strict_positive_id?(order_ien) && strict_positive_id?(dfn)
+      return nil unless patients_order?(dfn, order_ien)
 
       text = DataMapper.order_action_text.fetch_text("#{order_ien.to_i};0")
       return nil if blank?(text)
 
       text
     end
-    shape :action_text, resource: "orders", verb: "GET", path: "/orders/{order_ien}/action-text"
+    shape :action_text, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/{order_ien}/action-text"
 
     # The date/time (Time) from which to search for expired orders: NOW
     # less the ORWOR EXPIRED ORDERS hours. EXPIRED(ORY) takes no parameter
@@ -807,6 +833,17 @@ module RpmsRpc
     # ("8791abc"); those methods keep this. Order.check does not.
     def invalid_id?(value)
       value.nil? || value.to_s.strip.empty? || value.to_i <= 0
+    end
+
+    # The ORDER (#100) IENs on the patient's own list: ORWORR AGET under the
+    # :all filter and the default display group, as list reads it. The reads
+    # that name an order by its IEN (result, result_history, action_text,
+    # summaries) read nothing else for an order the list does not give
+    # (rpms-rpc#919).
+    def patients_orders(dfn) = list(dfn, filter: :all).filter_map { |row| row[:ien] }
+
+    def patients_order?(dfn, order_ien)
+      strict_positive_id?(order_ien.to_s) && patients_orders(dfn).include?(order_ien.to_i)
     end
 
     # ACCEPT DFN and ORL. A positive Integer, or a canonical digit string.
