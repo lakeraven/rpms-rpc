@@ -401,6 +401,52 @@ module RpmsRpc
     end
     shape :anytime_encounters?, resource: "encounters", verb: "GET", path: "/encounters/anytime"
 
+    # A PCE item, as a variable pointer: "5849;AUTTEDT(" (an education topic),
+    # "188;AUTTHF(" (a health factor), "12;AUTTEXAM(" (an exam).
+    PCE_ITEM = /\A[1-9]\d*;[A-Z][A-Z0-9]*\(\z/
+
+    # Whether each PCE item maps to a CPT code, so recording it also records
+    # a procedure: ORWPCE HASCPT (HASCPT^ORWPCE2), in OR CPRS GUI CHART, the
+    # item's PCE CODE MAPPING (#811.1) entry and its CPT (.05).
+    #
+    #   cpt_mappings(["5849;AUTTEDT(", "188;AUTTHF("]) => { "5849;AUTTEDT(" => false, "188;AUTTHF(" => false }
+    #
+    # An item with no mapping maps to none. Items that are not variable
+    # pointers raise ArgumentError and send nothing; a reply that does not
+    # answer each item in turn raises Client::RpcError.
+    def cpt_mappings(items)
+      items = Array(items).map(&:to_s)
+      return {} if items.empty?
+
+      bad = items.reject { |item| item.match?(PCE_ITEM) }
+      raise ArgumentError, "PCE items are variable pointers (\"5849;AUTTEDT(\"), not #{bad.inspect}" unless bad.empty?
+
+      list = items.each_with_index.to_h { |item, i| [ (i + 1).to_s, item ] }
+      rows = DataMapper.pce_has_cpt.lines!(list).map(&:to_s)
+      answered = rows.map { |row| row.rpartition("=").values_at(0, 2) }
+      unless answered.map(&:first) == items && answered.all? { |_, flag| %w[0 1].include?(flag) }
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORWPCE HASCPT answered #{rows.inspect}, not ITEM=0 or ITEM=1 for each item sent")
+      end
+
+      answered.to_h { |item, flag| [ item, flag == "1" ] }
+    end
+    shape :cpt_mappings, resource: "encounters", verb: "GET", path: "/encounters/cpt-mappings"
+
+    # A field's set of codes, as the encounter dialogs offer it: ORWPCE GET
+    # SET OF CODES (GETSET^ORWPCE2 -> FIELD^DID), in OR CPRS GUI CHART,
+    # [{ code:, text: }] in the data dictionary's order, the text in mixed
+    # case ("3" => "Good" for a V PATIENT ED (#9000010.16) LEVEL OF
+    # UNDERSTANDING). +with_none+ puts { code: "@", text: "(None selected)" }
+    # first. [] for a field that is not a set of codes. A file or field
+    # number that is not one sends nothing and answers []; a file the server
+    # has no data dictionary for is the routine's M error, Client::RpcMError.
+    def field_codes(file, field, with_none: false)
+      return [] unless [ file, field ].all? { |n| n.to_s.match?(/\A\d+(\.\d+)?\z/) || n.to_s.match?(/\A\.\d+\z/) }
+
+      DataMapper.pce_set_of_codes.fetch_many!(file.to_s, field.to_s, with_none ? "1" : "0")
+    end
+    shape :field_codes, resource: "encounters", verb: "GET", path: "/encounters/files/{file}/field-codes"
+
     private
 
     # A 0-or-1 parameter read as a boolean: +empty_is_false+ lets an empty

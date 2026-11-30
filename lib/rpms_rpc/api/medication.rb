@@ -210,7 +210,68 @@ module RpmsRpc
     end
     shape :schedules, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/schedules"
 
+    # The days supply the pharmacy suggests for a prescription's doses:
+    # ORWDPS1 DFLTSPLY (DFLTSPLY^ORWDPS1 -> DSUP^PSOSIGDS), in OR CPRS GUI
+    # CHART, for the patient, the dispense drug (#50) and the orderable item
+    # (#101.43). +doses+ are the sig's doses in order, each { units:,
+    # schedule: } ("1", "Q2H"). nil when the pharmacy suggests none.
+    #
+    #   default_days_supply(99902, drug_ien: 32, orderable_ien: 1521, doses: [{ units: "1", schedule: "Q2H" }]) => 30
+    def default_days_supply(dfn, drug_ien:, orderable_ien:, doses:)
+      return nil unless [ dfn, drug_ien, orderable_ien ].all? { |v| positive_integer?(v) }
+
+      units, schedules = dose_pieces(doses)
+      return nil unless units
+
+      raw = DataMapper.medication_default_days_supply.fetch_scalar(units, schedules, dfn.to_s, drug_ien.to_s, orderable_ien.to_s).to_s
+      return nil if raw.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWDPS1 DFLTSPLY answered #{raw.inspect}, not a number of days") unless raw.match?(/\A\d+\z/)
+
+      raw.to_i
+    end
+    shape :default_days_supply, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/drugs/{drug_ien}/orderables/{orderable_ien}/default-days-supply"
+
+    # The quantity to dispense for a days supply of a prescription's doses:
+    # ORWDPS2 DAY2QTY (DAY2QTY^ORWDPS2 -> QTYX^PSOSIG), in OR CPRS GUI CHART,
+    # for the patient and the dispense drug (#50). +doses+ are the sig's
+    # doses in order, each { units:, schedule: } ("1", "Q2H"), with an
+    # optional +duration+ ("5 DAYS") and +conjunction+ ("AND", "THEN") to the
+    # next. An Integer, or a Float for a part unit; nil when the pharmacy
+    # cannot work it out.
+    #
+    #   quantity_for_days(99902, drug_ien: 32, days_supply: 30, doses: [{ units: "1", schedule: "Q2H" }]) => 360
+    def quantity_for_days(dfn, drug_ien:, days_supply:, doses:)
+      return nil unless [ dfn, drug_ien, days_supply ].all? { |v| positive_integer?(v) }
+
+      units, schedules, durations = dose_pieces(doses)
+      return nil unless units
+
+      raw = DataMapper.medication_quantity_for_days.fetch_scalar(days_supply.to_s, units, schedules, durations, dfn.to_s, drug_ien.to_s).to_s
+      return nil if raw.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWDPS2 DAY2QTY answered #{raw.inspect}, not a quantity") unless raw.match?(/\A\d+(\.\d+)?\z|\A\.\d+\z/)
+
+      raw.include?(".") ? Float(raw) : raw.to_i
+    end
+    shape :quantity_for_days, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/drugs/{drug_ien}/quantity"
+
     private
+
+    # The doses as the dialog's ^-lists, each piece followed by ^: units,
+    # schedules and DURATION~CONJUNCTION. nil when there is no dose or a
+    # dose has no units or schedule, or a piece would break the list.
+    def dose_pieces(doses)
+      doses = Array(doses)
+      return nil if doses.empty?
+
+      fields = doses.map do |dose|
+        dose = dose.to_h
+        values = [ dose[:units], dose[:schedule], dose[:duration], dose[:conjunction] ].map { |v| v.to_s.strip }
+        return nil if values[0, 2].any?(&:empty?) || values.any? { |v| v.match?(/[\^~]/) }
+
+        values
+      end
+      [ fields.map { |f| "#{f[0]}^" }.join, fields.map { |f| "#{f[1]}^" }.join, fields.map { |f| "#{f[2]}~#{f[3]}^" }.join ]
+    end
 
     # A 0-or-1 check as a boolean. Anything else raises Client::RpcError.
     def check_flag!(rpc, raw)

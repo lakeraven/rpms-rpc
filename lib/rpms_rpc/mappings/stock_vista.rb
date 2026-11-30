@@ -1128,6 +1128,66 @@ module RpmsRpc
       m.field 2, :type
     end
 
+    # The encounter, dosing, order and note-title reads VueCentric makes
+    # around a visit, a prescription and a note, in OR CPRS GUI CHART.
+    # HASCPT^ORWPCE2: ITEM=0 or ITEM=1, one row per item sent, 1 when the
+    # item's PCE CODE MAPPING (#811.1) names a CPT.
+    DataMapper.define(:pce_has_cpt) do |m|
+      m.rpc "ORWPCE HASCPT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # GETSET^ORWPCE2 -> FIELD^DID: a field's set of codes, CODE^Text, with
+    # "@^(None selected)" first when asked for.
+    DataMapper.define(:pce_set_of_codes) do |m|
+      m.rpc "ORWPCE GET SET OF CODES"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :code
+      m.field 1, :text
+    end
+
+    # DFLTSPLY^ORWDPS1 -> DSUP^PSOSIGDS: the default days supply for the
+    # doses; nothing when the pharmacy names none.
+    DataMapper.define(:medication_default_days_supply) do |m|
+      m.rpc "ORWDPS1 DFLTSPLY"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :days
+    end
+
+    # DAY2QTY^ORWDPS2 -> QTYX^PSOSIG: the quantity a days supply of the doses
+    # takes; nothing when the pharmacy cannot work it out.
+    DataMapper.define(:medication_quantity_for_days) do |m|
+      m.rpc "ORWDPS2 DAY2QTY"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :quantity
+    end
+
+    # CSVALUE^ORDEA: 1 when the order's orderable item is a controlled
+    # substance for its pharmacy package, else 0.
+    DataMapper.define(:order_controlled_substance) do |m|
+      m.rpc "ORDEA CSVALUE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :controlled
+    end
+
+    # PERSLIST^TIUSRVD: the user's PERSONAL DOCUMENT TYPE LIST (#8925.98) for
+    # a class, iTITLE^NAME rows, then dTITLE^NAME for the user's default.
+    DataMapper.define(:tiu_personal_title_list) do |m|
+      m.rpc "TIU PERSONAL TITLE LIST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
+    # DOCPARM^TIUSRVP1 -> DOCPRM^TIULC1: the TIU DOCUMENT PARAMETERS
+    # (#8925.95) zero node the title inherits, then its USERS REQUIRING
+    # COSIGNATURE (#8925.955) as USR CLASS (#8930) IENs joined by ^.
+    DataMapper.define(:tiu_document_parameters) do |m|
+      m.rpc "TIU GET DOCUMENT PARAMETERS"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,
     # "1^ Another session has this record locked." = not.
     DataMapper.define(:tiu_lock_record) do |m|
