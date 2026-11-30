@@ -388,10 +388,15 @@
 "RpmsRpc::Procedure.add": non_idempotent_write
 "RpmsRpc::Procedure.for_patient": read
 "RpmsRpc::ProgressNote.authorize": read
+"RpmsRpc::ProgressNote.consult_title?": read
 "RpmsRpc::ProgressNote.create": non_idempotent_write
 "RpmsRpc::ProgressNote.fetch_text": read
 "RpmsRpc::ProgressNote.list": read
 "RpmsRpc::ProgressNote.lock": non_idempotent_write
+"RpmsRpc::ProgressNote.record_flag_title?": read
+"RpmsRpc::ProgressNote.requires_cosignature?": read
+"RpmsRpc::ProgressNote.title_ien": read
+"RpmsRpc::ProgressNote.title_print_name": read
 "RpmsRpc::ProgressNote.unlock": non_idempotent_write
 "RpmsRpc::ProgressNote.update_text": non_idempotent_write
 "RpmsRpc::Referral.add": non_idempotent_write

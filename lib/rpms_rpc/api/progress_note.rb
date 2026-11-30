@@ -9,7 +9,9 @@ module RpmsRpc
   #
   # Underlying RPCs: TIU CREATE RECORD, TIU DOCUMENTS BY CONTEXT,
   # TIU GET RECORD TEXT, TIU AUTHORIZATION, TIU LOCK RECORD,
-  # TIU SET DOCUMENT TEXT, TIU UNLOCK RECORD.
+  # TIU SET DOCUMENT TEXT, TIU UNLOCK RECORD, and the note editor's title
+  # reads: TIU GET DOCUMENT TITLE, TIU GET PRINT NAME, TIU IS THIS A
+  # CONSULT?, TIU ISPRF, TIU REQUIRES COSIGNATURE.
   #
   # Each call sends the actuals its routine declares (Text Integration
   # Utility/Routines in the FOIA source) and reads the reply the way the
@@ -88,6 +90,64 @@ module RpmsRpc
       first_piece(raw) == "1"
     end
     shape :authorize, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/authorize"
+
+    # The note's title, a TIU DOCUMENT DEFINITION (#8925.1) IEN: TIU GET
+    # DOCUMENT TITLE (GETTITLE^TIUSRVA). nil for a note not on file (the
+    # routine answers 0), and nil, sending nothing, for an IEN that is not a
+    # positive integer.
+    def title_ien(note_ien)
+      return nil if invalid_id?(note_ien)
+
+      raw = DataMapper.tiu_document_title.fetch_scalar(note_ien.to_s).to_s
+      raise Client::RpcError, "TIU GET DOCUMENT TITLE answered #{raw.inspect}, not an IEN" unless raw.match?(/\A\d+\z/)
+
+      raw.to_i.positive? ? raw.to_i : nil
+    end
+    shape :title_ien, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/title-ien"
+
+    # The name the note editor heads a note of this title with: TIU GET
+    # PRINT NAME (GETPNAME^TIUSRVP1 -> $$PNAME^TIULC1), the PRINT NAME (.03)
+    # of the title, or of its parent class, else that entry's NAME in mixed
+    # case. nil for a title not on file (the routine answers nothing) or an
+    # IEN that is not a positive integer.
+    def title_print_name(title_ien)
+      return nil if invalid_id?(title_ien)
+
+      name = DataMapper.tiu_title_print_name.fetch_scalar(title_ien.to_s).to_s.strip
+      name.empty? ? nil : name
+    end
+    shape :title_print_name, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/print-name"
+
+    # Whether a title is a consult title, so a note of it is attached to a
+    # request: TIU IS THIS A CONSULT? (ISCNSLT^TIUCNSLT). false for a title
+    # not on file.
+    def consult_title?(title_ien)
+      return false if invalid_id?(title_ien)
+
+      flag!("TIU IS THIS A CONSULT?", DataMapper.tiu_title_is_consult.fetch_scalar(title_ien.to_s))
+    end
+    shape :consult_title?, resource: "progress-notes", verb: "GET", path: "/progress-notes/consult-titles/{title_ien}"
+
+    # Whether a title is a patient record flag title (its parent is PATIENT
+    # RECORD FLAG CAT I or CAT II), so a note of it is linked to a flag: TIU
+    # ISPRF (ISPRFTTL^TIUPRF2). false for a title not on file.
+    def record_flag_title?(title_ien)
+      return false if invalid_id?(title_ien)
+
+      flag!("TIU ISPRF", DataMapper.tiu_title_is_record_flag.fetch_scalar(title_ien.to_s))
+    end
+    shape :record_flag_title?, resource: "progress-notes", verb: "GET", path: "/progress-notes/record-flag-titles/{title_ien}"
+
+    # Whether a note of the title needs a cosigner when +user_duz+ writes it
+    # today: TIU REQUIRES COSIGNATURE (REQCOS^TIUSRVA -> $$REQCOSIG^TIULP).
+    # Without +user_duz+ the routine asks for the signed-on user.
+    def requires_cosignature?(title_ien, user_duz: nil)
+      return false if invalid_id?(title_ien) || (!user_duz.nil? && invalid_id?(user_duz))
+
+      raw = DataMapper.tiu_requires_cosignature.fetch_scalar(title_ien.to_s, "", user_duz.to_s, "")
+      flag!("TIU REQUIRES COSIGNATURE", raw)
+    end
+    shape :requires_cosignature?, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/requires-cosignature"
 
     # LOCK(ERR,TIUDA) (TIUSRVP.m:210): true when the lock is held (ERR=0,
     # TIUSRVP.m:211), false on "1^ Another session has this record
@@ -318,6 +378,15 @@ module RpmsRpc
 
     def first_piece(raw)
       raw.to_s.split("^", 2).first.to_s
+    end
+
+    # A 0-or-1 reply as a boolean. Anything else, an empty reply included,
+    # raises Client::RpcError rather than reading as false.
+    def flag!(rpc, raw)
+      text = raw.to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{text.inspect}, neither 0 nor 1") unless %w[0 1].include?(text)
+
+      text == "1"
     end
 
     def success_with_ien(raw)

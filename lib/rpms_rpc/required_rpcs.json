@@ -482,8 +482,13 @@
       "TIU AUTHORIZATION",
       "TIU CREATE RECORD",
       "TIU DOCUMENTS BY CONTEXT",
+      "TIU GET DOCUMENT TITLE",
+      "TIU GET PRINT NAME",
       "TIU GET RECORD TEXT",
+      "TIU IS THIS A CONSULT?",
+      "TIU ISPRF",
       "TIU LOCK RECORD",
+      "TIU REQUIRES COSIGNATURE",
       "TIU SET DOCUMENT TEXT",
       "TIU UNLOCK RECORD"
     ],
@@ -4148,12 +4153,44 @@
         "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
+    "TIU GET DOCUMENT TITLE": {
+      "methods": {
+        "RpmsRpc::ProgressNote.title_ien": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-title-reads.yml"
+      ]
+    },
+    "TIU GET PRINT NAME": {
+      "methods": {
+        "RpmsRpc::ProgressNote.title_print_name": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-title-reads.yml"
+      ]
+    },
     "TIU GET RECORD TEXT": {
       "methods": {
         "RpmsRpc::ProgressNote.fetch_text": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml"
+      ]
+    },
+    "TIU IS THIS A CONSULT?": {
+      "methods": {
+        "RpmsRpc::ProgressNote.consult_title?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-title-reads.yml"
+      ]
+    },
+    "TIU ISPRF": {
+      "methods": {
+        "RpmsRpc::ProgressNote.record_flag_title?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-title-reads.yml"
       ]
     },
     "TIU LOCK RECORD": {
@@ -4163,6 +4200,14 @@
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml",
         "test/fixtures/captured_replies/tiu-authorization.yml"
+      ]
+    },
+    "TIU REQUIRES COSIGNATURE": {
+      "methods": {
+        "RpmsRpc::ProgressNote.requires_cosignature?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/note-title-reads.yml"
       ]
     },
     "TIU SET DOCUMENT TEXT": {
