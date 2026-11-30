@@ -214,6 +214,12 @@ unless ctx[:visit]
   on_file = run.call("DdrFileman.lister(VISIT)") { RpmsRpc::DdrFileman.lister(file: "9000010", fields: ".05", flags: "IP", max: "1") }
   ctx[:visit] = first_ien(on_file && on_file[:entries], :ien)
 end
+# VueCentric's visit list (BEHOENCX VISITLST) gives the discovered patient's own visit, for the read of its providers.
+own_visits = run.call("Encounter.visits") { RpmsRpc::Encounter.visits(ctx[:dfn]) }
+ctx[:own_visit] = first_ien(own_visits, :visit_ien)
+# The signed-on user's first alert, for the read of its message.
+alerts = run.call("Notifications.inbox") { RpmsRpc::Notifications.inbox }
+ctx[:alert] = Array(alerts).map { |a| a[:alert_id].to_s }.find { |id| !id.empty? }
 notes = run.call("ProgressNote.list") { RpmsRpc::ProgressNote.list(ctx[:dfn]) }
 ctx[:note] = first_ien(notes, :ien, :note_ien, :id)
 ctx[:note_dfn] = ctx[:dfn] if ctx[:note]
@@ -284,8 +290,10 @@ cases = {
   "UserManagement.find" => -> { RpmsRpc::UserManagement.find(duz) },
   "Practitioner.search(\"PROV\")" => -> { RpmsRpc::Practitioner.search("PROV") },
   "Practitioner.find" => -> { RpmsRpc::Practitioner.find(duz) },
-  "Notifications.inbox" => -> { RpmsRpc::Notifications.inbox },
   "Order.expired_search_start" => -> { RpmsRpc::Order.expired_search_start },
+  "Authentication.has_security_key?(\"PROVIDER\")" => -> { RpmsRpc::Authentication.has_security_key?(duz, "PROVIDER") },
+  "Agg.available?" => -> { RpmsRpc::Agg.available? },
+  "PatientSelection.find(\"X\")" => -> { RpmsRpc::PatientSelection.find("X") },
   # patient chart
   "Patient.find" => -> { RpmsRpc::Patient.find(d) },
   "Patient.brief_header" => -> { RpmsRpc::Patient.brief_header(d) },
@@ -352,6 +360,8 @@ cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit]) } if ctx[:visi
 cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit]) } if ctx[:visit]
 cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit]) } if ctx[:visit]
 cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit], duz) } if ctx[:visit]
+cases["Encounter.providers"] = -> { RpmsRpc::Encounter.providers(d, ctx[:own_visit]) } if ctx[:own_visit]
+cases["Notifications.message"] = -> { RpmsRpc::Notifications.message(ctx[:alert]) } if ctx[:alert]
 cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note]) } if ctx[:note]
 # what VueCentric asks before it edits or signs a note, and the PCE reads that find the note's visit
 cases["ProgressNote.authorize"] = -> { RpmsRpc::ProgressNote.authorize(ctx[:note]) } if ctx[:note]

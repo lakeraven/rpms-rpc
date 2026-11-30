@@ -1798,7 +1798,8 @@
       "replies": [
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/patient-brief-header.yml",
-        "test/fixtures/captured_replies/patient-designated-providers.yml"
+        "test/fixtures/captured_replies/patient-designated-providers.yml",
+        "test/fixtures/captured_replies/patient-selection-find.yml"
       ]
     },
     "BEHOPTPC GETBDP": {
@@ -1827,7 +1828,9 @@
       "methods": {
         "RpmsRpc::PatientSelection.find": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/patient-selection-find.yml"
+      ]
     },
     "BEHOPTPL LOOKUP": {
       "methods": {
