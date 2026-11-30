@@ -82,6 +82,30 @@ module RpmsRpc
     end
     shape :means_test_required?, resource: "patients", verb: "GET", path: "/patients/{dfn}/means-test-required"
 
+    # GUIMTD^DPTLK6 (DG CHK PAT/DIV MEANS TEST): whether the patient
+    # selection dialog shows MEANS TEST REQUIRED as it opens a chart. This
+    # one is listed in OR CPRS GUI CHART, not CIAV VUECENTRIC, and its
+    # mapping binds that.
+    #
+    #   means_test_message(dfn) => { required: false, message: nil }
+    #
+    # required is true when the patient's current means test status needs
+    # one and the user's MEDICAL CENTER DIVISION (#40.8) displays the
+    # message in the GUI (35.03); message is the division's MEANS TEST TEXT
+    # (35.02). nil when the routine answers -1 (the user's division has no
+    # MEDICAL CENTER DIVISION) and, with nothing sent, for a DFN that is not
+    # a positive integer. Any other first line raises Client::RpcError.
+    def means_test_message(dfn)
+      return nil unless dfn.to_s.match?(/\A[1-9]\d*\z/)
+
+      flag, _title, message = lines(:dg_means_test_message, dfn.to_s)
+      return nil if flag == "-1"
+      raise Client::RpcError, RpmsRpc.sanitize_error("DG CHK PAT/DIV MEANS TEST answered #{flag.inspect}, not 1, 0 or -1") unless %w[0 1].include?(flag)
+
+      { required: flag == "1", message: flag == "1" && !message.to_s.empty? ? message : nil }
+    end
+    shape :means_test_message, resource: "patients", verb: "GET", path: "/patients/{dfn}/means-test-message"
+
     private
 
     # The reply's lines, read under the mapping's option (DataMapper#lines!).

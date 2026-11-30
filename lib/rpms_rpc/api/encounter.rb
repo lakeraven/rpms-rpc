@@ -447,6 +447,34 @@ module RpmsRpc
     end
     shape :field_codes, resource: "encounters", verb: "GET", path: "/encounters/files/{file}/field-codes"
 
+    # The visit types a clinic's encounter form offers, as the encounter
+    # dialog's visit type list shows them: ORWPCE VISIT (VISIT^ORWPCE ->
+    # GETLST^IBDF18A, the DG SELECT VISIT TYPE CPT PROCEDURES selection list),
+    # in OR CPRS GUI CHART.
+    #
+    #   visit_types(location_ien) => [{ group:, code:, text: }, ...]
+    #
+    # The reply is the count, then a ^GROUP row heading each group and a
+    # CPT^TEXT row per visit type; each visit type carries its group's name.
+    # [] for a clinic with no such selection list. A first line that is not
+    # the count raises Client::RpcError; a location that is not a positive
+    # integer sends nothing.
+    def visit_types(location_ien)
+      return [] unless location_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      count, *rows = DataMapper.encounter_visit_types.lines!(location_ien.to_s).map(&:to_s)
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWPCE VISIT answered #{count.inspect}, not a count") unless count.to_s.match?(/\A\d+\z/)
+
+      group = nil
+      rows.each_with_object([]) do |row, types|
+        pieces = row.split("^", -1)
+        next group = pieces[1] if pieces[0].empty?
+
+        types << { group: group, code: pieces[0], text: pieces[1] }
+      end
+    end
+    shape :visit_types, resource: "encounters", verb: "GET", path: "/encounters/locations/{location_ien}/visit-types"
+
     private
 
     # A 0-or-1 parameter read as a boolean: +empty_is_false+ lets an empty

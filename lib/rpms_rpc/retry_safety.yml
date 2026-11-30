@@ -231,6 +231,7 @@
 "RpmsRpc::DgPatientSelect.clinic_date_ranges": read
 "RpmsRpc::DgPatientSelect.date_of_death": read
 "RpmsRpc::DgPatientSelect.last_selected": read
+"RpmsRpc::DgPatientSelect.means_test_message": read
 "RpmsRpc::DgPatientSelect.means_test_required?": read
 "RpmsRpc::DgPatientSelect.primary_care": read
 "RpmsRpc::DgPatientSelect.select": non_idempotent_write
@@ -258,6 +259,7 @@
 "RpmsRpc::Encounter.providers": read
 "RpmsRpc::Encounter.save": non_idempotent_write
 "RpmsRpc::Encounter.visit_string": read
+"RpmsRpc::Encounter.visit_types": read
 "RpmsRpc::Encounter.visits": read
 "RpmsRpc::ExamComponent.add": non_idempotent_write
 "RpmsRpc::ExamComponent.for_patient": read
@@ -289,6 +291,7 @@
 "RpmsRpc::Lab.results": read
 "RpmsRpc::Lab.specimen": read
 "RpmsRpc::Location.find": read
+"RpmsRpc::Location.imo_authorized?": read
 "RpmsRpc::Location.search": read
 "RpmsRpc::Measurement.add": non_idempotent_write
 "RpmsRpc::Measurement.capture_mode_for": read
@@ -358,6 +361,7 @@
 "RpmsRpc::Patient.race": non_idempotent_write
 "RpmsRpc::Patient.register": non_idempotent_write
 "RpmsRpc::Patient.registration_record": non_idempotent_write
+"RpmsRpc::Patient.remote_facilities": read
 "RpmsRpc::Patient.search": read
 "RpmsRpc::Patient.update": non_idempotent_write
 "RpmsRpc::PatientApplication.add": non_idempotent_write
@@ -424,10 +428,12 @@
 "RpmsRpc::ProgressNote.interdisciplinary_receivable": read
 "RpmsRpc::ProgressNote.list": read
 "RpmsRpc::ProgressNote.lock": non_idempotent_write
+"RpmsRpc::ProgressNote.one_visit_note_exists?": read
 "RpmsRpc::ProgressNote.personal_titles": read
 "RpmsRpc::ProgressNote.record_flag_title?": read
 "RpmsRpc::ProgressNote.request_reference": read
 "RpmsRpc::ProgressNote.requires_cosignature?": read
+"RpmsRpc::ProgressNote.saved_state": read
 "RpmsRpc::ProgressNote.title_ien": read
 "RpmsRpc::ProgressNote.title_print_name": read
 "RpmsRpc::ProgressNote.titles": read

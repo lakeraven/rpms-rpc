@@ -38,6 +38,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `ClinicalEvent.pce_for_note` | the note's patient: `PatientNote` |
 | `ProgressNote.title_ien` | the note's patient: `PatientNote` |
 | `ProgressNote.request_reference` | the note's patient: `PatientNote` |
+| `ProgressNote.saved_state` | the note's patient: `PatientNote` |
 | `ProgressNote.has_text?` | the note's patient: `PatientNote` |
 | `ProgressNote.authorize` | the note's patient: `PatientNote` |
 | `ProgressNote.interdisciplinary_attachable` | the note's patient: `PatientNote` |

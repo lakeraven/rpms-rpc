@@ -1236,6 +1236,64 @@ module RpmsRpc
       m.scalar :row
     end
 
+    # The patient and visit setup reads VueCentric makes as it opens a chart,
+    # an encounter or a note, in OR CPRS GUI CHART.
+    # IMOLOC^ORIMO: 0 or more when the location is authorized for inpatient
+    # medications in a clinic (IMO); -1 without PSJ*5.0*111; -3 otherwise
+    # (the IHS change reads a clinic's ADMINISTER INPATIENT MEDS?, #44 2802).
+    DataMapper.define(:location_imo_authorized) do |m|
+      m.rpc "ORIMO IMOLOC"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # GUIMTD^DPTLK6: 1, MEANS TEST REQUIRED and the division's message when
+    # the patient needs a means test and the user's division displays it;
+    # 0 when not; -1 for no patient or a user division with no MEDICAL
+    # CENTER DIVISION (#40.8).
+    DataMapper.define(:dg_means_test_message) do |m|
+      m.rpc "DG CHK PAT/DIV MEANS TEST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # VISIT^ORWPCE -> GETLST^IBDF18A, DG SELECT VISIT TYPE CPT PROCEDURES:
+    # the count, then ^GROUP header rows and CPT^TEXT rows from the clinic's
+    # encounter form selection list.
+    DataMapper.define(:encounter_visit_types) do |m|
+      m.rpc "ORWPCE VISIT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # FACLIST^ORWCIRN: the patient's remote treating facilities,
+    # STATION^NAME^^LAST SEEN^1 rows, or one -1^reason row when remote data
+    # is not available (no CIRN MPI, no remote data view, or the ORWRP CIRN
+    # REMOTE DATA ALLOW parameter off).
+    DataMapper.define(:patient_remote_facilities) do |m|
+      m.rpc "ORWCIRN FACLIST"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # TIUVISIT^TIUSRVA: 1 when the title allows one note per visit (TIU
+    # DOCUMENT PARAMETERS .1 is 0) and the patient has one on the visit,
+    # else 0.
+    DataMapper.define(:tiu_one_visit_note) do |m|
+      m.rpc "TIU ONE VISIT NOTE?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
+    # SAVED^TIUSRVP1: 1 when the note was committed, or 0^reason when its
+    # author, transcriber or expected cosigner was disconnected while
+    # editing it (the "ASAVE" index of #8925).
+    DataMapper.define(:tiu_was_saved) do |m|
+      m.rpc "TIU WAS THIS SAVED?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :answer
+    end
+
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,
     # "1^ Another session has this record locked." = not.
     DataMapper.define(:tiu_lock_record) do |m|

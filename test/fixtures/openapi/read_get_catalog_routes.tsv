@@ -145,6 +145,7 @@ RpmsRpc::DdrFileman.list_all	GET /files/{file}/all
 RpmsRpc::DgPatientSelect.clinic_date_ranges	GET /patients/clinic-date-ranges
 RpmsRpc::DgPatientSelect.date_of_death	GET /patients/{dfn}/date-of-death
 RpmsRpc::DgPatientSelect.last_selected	GET /patients/last-selected
+RpmsRpc::DgPatientSelect.means_test_message	GET /patients/{dfn}/means-test-message
 RpmsRpc::DgPatientSelect.means_test_required?	GET /patients/{dfn}/means-test-required
 RpmsRpc::DgPatientSelect.primary_care	GET /patients/{dfn}/primary-care
 RpmsRpc::DgPatientSelect.sensitivity	GET /patients/{dfn}/sensitivity
@@ -160,6 +161,7 @@ RpmsRpc::Encounter.cpt_mappings	GET /encounters/cpt-mappings
 RpmsRpc::Encounter.field_codes	GET /encounters/files/{file}/field-codes
 RpmsRpc::Encounter.for_patient	GET /patients/{dfn}/encounters
 RpmsRpc::Encounter.providers	GET /patients/{dfn}/encounters/{visit_ien}/providers
+RpmsRpc::Encounter.visit_types	GET /encounters/locations/{location_ien}/visit-types
 RpmsRpc::Encounter.visits	GET /patients/{dfn}/encounters/visits
 RpmsRpc::ExamComponent.for_patient	GET /patients/{dfn}/exam-components
 RpmsRpc::ExamComponent.types	GET /exam-components/types
@@ -187,6 +189,7 @@ RpmsRpc::Lab.result_date_range	GET /patients/{dfn}/labs/result-date-range
 RpmsRpc::Lab.results	GET /patients/{dfn}/labs/results
 RpmsRpc::Lab.specimen	GET /patients/{dfn}/labs/specimen
 RpmsRpc::Location.find	GET /locations/{ien}
+RpmsRpc::Location.imo_authorized?	GET /patients/{dfn}/locations/{location_ien}/imo-authorized
 RpmsRpc::Location.search	GET /locations
 RpmsRpc::Measurement.find	GET /patients/{dfn}/measurements/{measurement_ien}
 RpmsRpc::Measurement.for_visit	GET /patients/{dfn}/measurements/visits/{visit_ien}
@@ -239,6 +242,7 @@ RpmsRpc::Patient.find_by_ssn	GET /patients/by-ssn
 RpmsRpc::Patient.flags	GET /patients/{dfn}/flags
 RpmsRpc::Patient.lookup	GET /patients/lookup
 RpmsRpc::Patient.postings	GET /patients/{dfn}/postings
+RpmsRpc::Patient.remote_facilities	GET /patients/{dfn}/remote-facilities
 RpmsRpc::Patient.search	GET /patients
 RpmsRpc::PatientApplication.for_patient	GET /patients/{dfn}/patient-applications
 RpmsRpc::PatientApplication.types	GET /patient-applications/types
@@ -285,10 +289,12 @@ RpmsRpc::ProgressNote.has_text?	GET /patients/{dfn}/progress-notes/{note_ien}/ha
 RpmsRpc::ProgressNote.interdisciplinary_attachable	GET /patients/{dfn}/progress-notes/{note_ien}/interdisciplinary-attachable
 RpmsRpc::ProgressNote.interdisciplinary_receivable	GET /patients/{dfn}/progress-notes/{note_ien}/interdisciplinary-receivable
 RpmsRpc::ProgressNote.list	GET /patients/{dfn}/progress-notes
+RpmsRpc::ProgressNote.one_visit_note_exists?	GET /patients/{dfn}/progress-notes/titles/{title_ien}/one-visit-note-exists
 RpmsRpc::ProgressNote.personal_titles	GET /progress-notes/personal-titles
 RpmsRpc::ProgressNote.record_flag_title?	GET /progress-notes/record-flag-titles/{title_ien}
 RpmsRpc::ProgressNote.request_reference	GET /patients/{dfn}/progress-notes/{note_ien}/request-reference
 RpmsRpc::ProgressNote.requires_cosignature?	GET /progress-notes/titles/{title_ien}/requires-cosignature
+RpmsRpc::ProgressNote.saved_state	GET /patients/{dfn}/progress-notes/{note_ien}/saved-state
 RpmsRpc::ProgressNote.title_ien	GET /patients/{dfn}/progress-notes/{note_ien}/title-ien
 RpmsRpc::ProgressNote.title_print_name	GET /progress-notes/titles/{title_ien}/print-name
 RpmsRpc::ProgressNote.titles	GET /progress-notes/titles

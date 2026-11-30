@@ -377,6 +377,38 @@ module RpmsRpc
     end
     shape :postings, resource: "patients", verb: "GET", path: "/patients/{dfn}/postings"
 
+    # The patient's remote treating facilities, as VueCentric's remote data
+    # list shows them: ORWCIRN FACLIST (FACLIST^ORWCIRN), in OR CPRS GUI
+    # CHART.
+    #
+    #   remote_facilities(dfn) => { facilities: [{ station:, name: }, ...], unavailable: nil }
+    #
+    # When there is no remote data to offer the routine answers one
+    # -1^reason row (no CIRN MPI, no remote data view, the ORWRP CIRN REMOTE
+    # DATA ALLOW parameter off, or only local data): { facilities: [],
+    # unavailable: reason }. nil, with nothing sent, for a DFN that is not a
+    # positive integer. A row that is neither raises Client::RpcError.
+    def remote_facilities(dfn)
+      return nil unless dfn.to_s.match?(/\A[1-9]\d*\z/)
+
+      mapping = DataMapper.patient_remote_facilities
+      client = RpmsRpc.client
+      reply = mapping.in_context(client) { client.call_rpc(mapping.rpc_name, dfn.to_s) }
+      lines = Array(reply.is_a?(String) ? reply.split(/\r\n|\r|\n/) : reply).map(&:to_s).reject(&:empty?)
+      if (reason = lines.first.to_s[/\A-1\^(.+)\z/, 1])
+        return { facilities: [], unavailable: reason }
+      end
+
+      facilities = lines.map do |line|
+        station, name = line.split("^", -1)
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORWCIRN FACLIST answered #{line.inspect}, not a facility row") if station.to_s.empty? || name.to_s.empty?
+
+        { station: station, name: name }
+      end
+      { facilities: facilities, unavailable: nil }
+    end
+    shape :remote_facilities, resource: "patients", verb: "GET", path: "/patients/{dfn}/remote-facilities"
+
     shape :brief_header, resource: "patients", verb: "POST", path: "/patients/{dfn}/brief-header"
 
     # Patient telecom (FHIR Patient.telecom source) — home / work / cell /
