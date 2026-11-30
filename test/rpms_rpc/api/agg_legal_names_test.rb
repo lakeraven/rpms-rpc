@@ -9,8 +9,8 @@ require "rpms_rpc/api/ddr_fileman"
 require_relative "behavioral_health/amhg_replay"
 
 # Agg.update_legal_names: LEGL^AGGPTNAM (AGG UPDATE LEGAL NAMES), EDIT and
-# DELETE of an existing #9000033 row only (rpms-rpc#627). A blank-RIEN add is
-# refused in this slice. Each reply is the build's, captured as PROFILE,REG
+# DELETE of an existing #9000033 row (rpms-rpc#627). The add (proc "A", blank
+# RIEN) is agg_legal_name_add_test.rb's. Each reply is the build's, captured as PROFILE,REG
 # on a throwaway container (test/fixtures/captured_replies/agg-legal-names.yml),
 # where DFN 990031's row is RIEN 3 and DFN 990032's RIEN 4. The fail-closed
 # cases keep that layout and change one thing in it (owner_reply, legl_reply).
@@ -50,13 +50,12 @@ class AggLegalNamesTest < Minitest::Test
     end
   end
 
-  def test_refuses_blank_rien_for_every_proc_and_says_add_is_unsupported
-    [ "A", "D", "" ].each do |proc|
+  # A blank RIEN with proc "A" is an add (agg_legal_name_add_test.rb).
+  def test_refuses_blank_rien_for_an_edit_or_a_delete
+    [ "D", "" ].each do |proc|
       [ "", nil, "  " ].each do |blank|
-        result = assert_refused :invalid_rien, "proc #{proc.inspect} rien #{blank.inspect}",
-                                dfn: DFN, proc: proc, rien: blank, params: proc == "D" ? {} : EDIT
-        assert_match(/add/i, result[:message]) if proc == "A"
-        assert_match(/not supported/i, result[:message]) if proc == "A"
+        assert_refused :invalid_rien, "proc #{proc.inspect} rien #{blank.inspect}",
+                       dfn: DFN, proc: proc, rien: blank, params: proc == "D" ? {} : EDIT
       end
     end
   end
@@ -114,15 +113,16 @@ class AggLegalNamesTest < Minitest::Test
 
   # AGGLNEBY's EXEC files DUZ whatever the value, and ALIASCK has no field:
   # both answer success while filing nothing the caller asked. AGGLNPRF (.04)
-  # is a screened pointer to #9000030 that LEGL files unchecked.
-  def test_legal_name_parms_allowlist_is_the_three_fields_legl_files_as_asked
-    assert_equal %w[AGGLNDTC AGGLNMC AGGLGDOC], Agg::LEGAL_NAME_PARMS
+  # is sent only after a read of its #9000030 entry passes the field's screen.
+  def test_legal_name_parms_allowlist_is_the_four_fields_legl_files_as_asked
+    assert_equal %w[AGGLNDTC AGGLNMC AGGLGDOC AGGLNPRF], Agg::LEGAL_NAME_PARMS
   end
 
-  def test_refuses_agglnprf_whatever_its_value
+  # AGGLNPRF is a #9000030 entry number, sent as its digits.
+  def test_refuses_agglnprf_that_is_not_an_entry_number
     seed_happy
     [ "AGGLNPRF", :AGGLNPRF ].each do |name|
-      [ "7", 7 ].each do |value|
+      [ 7, "0", "07", "abc", "1.5", "1" * 16 ].each do |value|
         [ "", "A" ].each do |proc|
           assert_refused :invalid_param, "#{name.inspect} => #{value.inspect} proc #{proc.inspect}",
                          dfn: DFN, proc: proc, rien: RIEN, params: { name => value }

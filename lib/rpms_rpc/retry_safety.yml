@@ -215,6 +215,7 @@
 "RpmsRpc::DdrFileman.lister_param": read
 "RpmsRpc::DdrFileman.lock": non_idempotent_write
 "RpmsRpc::DdrFileman.lock_param": read
+"RpmsRpc::DdrFileman.parse_filer_reply": read
 "RpmsRpc::DdrFileman.parse_gets_reply": read
 "RpmsRpc::DdrFileman.parse_lister_reply": read
 "RpmsRpc::DdrFileman.unlock": non_idempotent_write

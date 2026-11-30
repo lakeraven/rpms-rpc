@@ -20,6 +20,7 @@ Resolution 1 is a stock RPC that already reaches the M tag. Resolution 2 is DDR 
 | Insurance in use | 3 Not supported | `USED^AGUTILS` (scans 3PB bills and claims) | Only an internal guard inside `AGG UPDATE MEDICAID`. No RPC returns it | `Registration.insurance_in_use` |
 | Patient applications (Medicaid, Medicare) | 2 DDR FILER and DDR LISTER | `AGEDBED`/`AGEDBEE` (roll-and-scroll `^DIC`/`^DIE`): `#9000045` (.01 patient, found on "B"), `#9000045.11` (.01 date obtained, not future; .02 type, required; .03 receiving; .04 overall status; .05 case), `#9000045.1101` (.01 submitted, .02 via, .03 reason, .04 by), `#9000045.110101` (.01 date, .02 status). Each screen ends with `UPDATE1^AGED`: `#9000001` .03/.16 today and .12 DUZ, filed in the same call; its `^AGPATCH` stamp is not FileMan and is not done. No deletes: entered in error is status E (`EDAPPDT^AGEDBED`) | None (openrpms#1053) | `PatientApplication.types`, `for_patient`, `add`, `update_status` |
 | Holidays add/remove | 2 DDR FILER | HOLIDAY `#40.5` (`.01` DATE, `2` NAME; the only xref is `B`). The only writer is interactive `GO^SDHOL` (`DIC`/`DIE`) | None | `SchedulingSetup.add_holiday`, `SchedulingSetup.remove_holiday` |
+| Legal name add | 2 DDR LISTER and DDR FILER, then 1 | `LEGL^AGGPTNAM` (`AGGPTNAM.m:57-109`): PATIENT NAME CHANGES `#9000033` (`.01` DATE CHANGED, `.02` PATIENT, `.03` new name, `.04` PROOF PROVIDED, a pointer to `#9000030` screened to a TYPE holding `N`, `.05` DOCUMENT NUMBER, `.06` ENTERED BY), then `#9000001` `.03` and `.12` and `EDIT^AGGEXPRT` | `AGG UPDATE LEGAL NAMES` edits the new row by its RIEN | `Agg.update_legal_names` (proc `A`, blank RIEN) |
 
 DDR calls bind `CIAV VUECENTRIC` for the call and restore the caller's option.
 
@@ -75,5 +76,31 @@ What this path skips: anything `AG2A` does interactively beyond the `.23` delete
 `retry_safety.yml` classes `set_sex` as `non_idempotent_write`. The `.02` xrefs fire again, the cascade always runs, and the call binds `CIAV VUECENTRIC` (restore is best-effort). A retry after `:partial` finishes the job. A `:partial` on the cascade is retried by repeating the call, because the cascade always runs when rows exist and the earlier EDITs on that call succeeded.
 
 `Registration.update(dfn, sex:)` (and `Patient.update`) goes through `Agg.update_patient` / `AGG UPDATE PATIENT` (`UPD^AGGPTUPD`). That RPC files `#2` `.02` from the window parameter `AGGPTSEX` and does not call `SEXELIG^AGUTL`. Passing `sex:` there is not a substitute for `SEXELIG^AGUTL`.
+
+## Legal name add
+
+`Agg.update_legal_names` with proc `A` and a blank RIEN adds a legal name.
+It always creates a new `#9000033` row of the patient's own, and a repeat of the same add is refused.
+`AGG UPDATE LEGAL NAMES` is sent only as an edit of that new row, by its RIEN.
+
+The caller gives `AGGLNDTC` (an absolute `MM/DD/YYYY` day), `AGGLNMC` (3 to 45 bytes) and `AGGLNPRF` (the `#9000030` entry number of the proof), and `AGGLGDOC` (3 to 20 bytes) when there is a document number.
+The date is the caller's: there is no server-day default and no `ORWU DT`.
+The name and the proof are the file's identifiers (`^DD(9000033,0,"ID")`), so `UPDATE^DIE` refuses a new row without them ("The new record '+1,' lacks some required identifiers."); the stock Legal Names window also marks the proof required.
+`RIEN` and `DFN` are never parameters.
+A missing or unlisted parameter, or a value outside its rule, is `:invalid_param` with no RPC sent.
+
+Inside `Agg.editing(dfn:)` (`AGG LOCK PATIENT`, `AGG UNLOCK PATIENT` under `AGGRPC`; a patient AG does not know is `:invalid_dfn` there), each DDR call under `CIAV VUECENTRIC`:
+
+1. DDR GETS ENTRY DATA reads the proof's TYPE (`#9000030` `.02`, flags `I`). An entry not on file, a TYPE without `N` (the `.04` screen), or a read that is not exactly `[Data]` and the one row is `:proof_unverified`, and nothing is filed.
+2. DDR LISTER lists the patient's rows on the `C` index (`.02`; `fields` `"@;.01;.02;.03"`, `flags` `"IP"`, `part` the DFN). A row whose `.01`, `.02` and `.03` are the add's FileMan date, the DFN and the name is `:legal_name_exists`, with its `ien:`, and nothing is filed, so a retry or a second submit adds no second row. Another patient's row on the same day is not compared. A read with no reply, bytes the client had to repair, an error, no data section, or a continuation is `:lookup_failed`, and nothing is filed.
+3. DDR FILER mode `ADD` at IENS `"+1,"` files `.01`, `.02`, `.03`, `.04`, and `.05` when given: a new row every time. A refusal is `:filer_failed` with `UPDATE^DIE`'s text; no reply is nil, the outcome unknown. `#9000033` has the `B` (`.01`) and `C` (`.02`) cross-references and no triggers, and both are set by the write.
+4. The edit (`legal_name_send`): the ownership read of the new row's `.02`, then `AGG UPDATE LEGAL NAMES` with that RIEN and `AGGLNMC` set to the same name. LEGL files `.06` ENTERED BY (`DUZ`), `#9000001` `.03` and `.12`, and flags the patient for export. When it does not answer success for that RIEN, the row stands: `{ success: false, error: :legal_name_unstamped, written: true, ien: }`, and proc `D` on that RIEN removes it.
+
+Success is `{ success: true, ien: }`.
+The lock, the reads, the add and the edit run inside one `synchronize_wire` block, and the AG lock keeps out, between the row read and the add, any other session that takes the same lock.
+`retry_safety.yml` classes `update_legal_names` as `non_idempotent_write`: a retry after a lost reply finds the row on file and is `:legal_name_exists`.
+
+`AGGLNPRF` is accepted on an edit too, after the same read of the proof.
+The live spec is `test/live/agg_legal_name_add_live_test.rb`, run as the front desk clerk; the provider, who holds no `AGGRPC`, is refused before anything is read.
 
 Undo check-in moved to rpms-rpc#570, which needs live evidence on a build with a BSDX resource.
