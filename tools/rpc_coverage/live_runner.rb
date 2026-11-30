@@ -272,6 +272,20 @@ unless ctx[:snomed]
   end
   ctx[:snomed] = Array(coded && coded[:entries]).map { |e| e[:pieces].first.to_s }.find { |c| c.match?(/\A[1-9]\d{5,17}\z/) }
 end
+# An outpatient pharmacy orderable item (#101.43, ID ending 99PSP) and a dispense drug (#50) of it, for the medication
+# dialog's checks.
+pharmacy_items = run.call("DdrFileman.lister(ORDERABLE ITEMS)") do
+  RpmsRpc::DdrFileman.lister(file: "101.43", fields: "2", flags: "IP", max: "1", screen: "I $P($G(^ORD(101.43,Y,0)),U,2)[\"99PSP\"")
+end
+pharmacy_item = Array(pharmacy_items && pharmacy_items[:entries]).first
+ctx[:orderable] = pharmacy_item && pharmacy_item[:ien]
+pharmacy_oi = pharmacy_item && pharmacy_item[:pieces].first.to_i
+if pharmacy_oi.to_i.positive?
+  drugs = run.call("DdrFileman.lister(DRUG)") do
+    RpmsRpc::DdrFileman.lister(file: "50", fields: ".01", flags: "IP", max: "1", screen: "I +$G(^PSDRUG(Y,2))=#{pharmacy_oi}")
+  end
+  ctx[:drug] = first_ien(drugs && drugs[:entries], :ien)
+end
 roots = run.call("NoteTemplate.roots") { RpmsRpc::NoteTemplate.roots(duz) }
 ctx[:template] = first_ien(roots, :ien, :id)
 hlocs = run.call("Scheduling.hospital_locations") { RpmsRpc::Scheduling.hospital_locations }
@@ -387,6 +401,16 @@ cases["ProgressNote.request_reference"] = -> { RpmsRpc::ProgressNote.request_ref
 cases["ProgressNote.interdisciplinary_attachable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_attachable(ctx[:note]) } if ctx[:note]
 cases["ProgressNote.interdisciplinary_receivable"] = -> { RpmsRpc::ProgressNote.interdisciplinary_receivable(ctx[:note]) } if ctx[:note]
 cases["ProgressNote.titles"] = -> { RpmsRpc::ProgressNote.titles }
+cases["Medication.valid_schedule?(\"Q2H\")"] = -> { RpmsRpc::Medication.valid_schedule?("Q2H") }
+cases["Medication.valid_quantity?(90)"] = -> { RpmsRpc::Medication.valid_quantity?(90) }
+cases["Medication.prescriber_authorization"] = -> { RpmsRpc::Medication.prescriber_authorization(duz) }
+cases["Medication.dea_check_fails?"] = -> { RpmsRpc::Medication.dea_check_fails?(ctx[:orderable], duz) } if ctx[:orderable]
+cases["Order.orderable_inactive_message"] = -> { RpmsRpc::Order.orderable_inactive_message(ctx[:orderable]) } if ctx[:orderable]
+if ctx[:orderable] && ctx[:drug]
+  cases["Medication.max_refills"] = lambda {
+    RpmsRpc::Medication.max_refills(d, drug_ien: ctx[:drug], days_supply: 90, orderable_ien: ctx[:orderable])
+  }
+end
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
 cases["Order.summaries"] = -> { RpmsRpc::Order.summaries([ ctx[:any_order] ]) } if ctx[:any_order]
