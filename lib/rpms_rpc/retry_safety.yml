@@ -447,6 +447,11 @@
 "RpmsRpc::Referral.update_consultation_status": non_idempotent_write
 "RpmsRpc::Referral.update_status": non_idempotent_write
 "RpmsRpc::Referral.users_providers": read
+"RpmsRpc::RefillRequest.detail": read
+"RpmsRpc::RefillRequest.mapping": read
+"RpmsRpc::RefillRequest.queue": read
+"RpmsRpc::RefillRequest.queue_count": read
+"RpmsRpc::RefillRequest.status": read
 "RpmsRpc::Registration.add_eligibility_modifier": non_idempotent_write
 "RpmsRpc::Registration.add_mbi": non_idempotent_write
 "RpmsRpc::Registration.address_history": read

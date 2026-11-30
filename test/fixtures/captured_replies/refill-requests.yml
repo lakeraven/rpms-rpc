@@ -1,0 +1,152 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb refill-requests.rb.
+---
+rpc: APSPESG GETLIST
+entry_point: GETLIST^APSPESG
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T05:00:18Z'
+note: Synthetic demo data. The setup files a synthetic pharmacy (#9009033.9) and one
+  synthetic renewal request (#9009033.91, status 5, TO BE MAPPED) for DFN 990001 through
+  DDR FILER; every flow is a read.
+captures:
+- name: getlist_without_arguments
+  rpc: APSPESG GETLIST
+  inputs: []
+  context: 'APSPESG GETLIST with no arguments: GETLIST^APSPESG reads TCHK unguarded,
+    and the broker answers the M error'
+  raw_return: "8\x011\rThe server has reported the following error:\r\rGETLIST+8^APSPESG,
+    Undefined local variable: TCHK,150373850,-%YDB-E-LVUNDEF\r\rA detailed log of
+    the error has been created.\r"
+  sha256: 6a201536fa6c30e04b64750a1c488efe87e3af31e85719901a612c41993d18b3
+- name: queue/1
+  rpc: APSPESG GETLIST
+  inputs:
+  - '01456'
+  - '0'
+  - '0'
+  - '0'
+  - R
+  context: 'RefillRequest.queue: the unprocessed renewal requests, by status'
+  raw_return: "5\01^DEMO959RR1;3^990001;ALPHA,CASEY;05/26/1952;FEMALE^1521;^3261129.210015;11/29/2026
+    21:00:15^1;DEMO PHARMACY^(406)555-0100;(406)555-0101^990001;ALPHA,CASEY^206;PROFILE,MD^10;DEMO
+    PRIMARY CARE^TAKE ONE TABLET BY MOUTH EVERY DAY^^1 DEMO WAY ANYWHERE ,MT 59000^;^^^DMP^D:30
+    QTY:30 RF:2 DAW:NO Indication: ^^Failed to map Order Number;[MAP OR DENY]^R^^ALPHA,CASEY^5^^\r"
+  sha256: 9dfb5121c42fb06bc60697f4ec57b8681eb9ecb9cfdc9e05ab381f1c5728949d
+- name: queue_by_date/1
+  rpc: APSPESG GETLIST
+  inputs:
+  - '01456'
+  - '1'
+  - '3261128'
+  - '3261129'
+  - RC
+  context: 'RefillRequest.queue(types: [:renewal, :change], from: yesterday, to: today)'
+  raw_return: "5\01^DEMO959RR1;3^990001;ALPHA,CASEY;05/26/1952;FEMALE^1521;^3261129.210015;11/29/2026
+    21:00:15^1;DEMO PHARMACY^(406)555-0100;(406)555-0101^990001;ALPHA,CASEY^206;PROFILE,MD^10;DEMO
+    PRIMARY CARE^TAKE ONE TABLET BY MOUTH EVERY DAY^^1 DEMO WAY ANYWHERE ,MT 59000^;^^^DMP^D:30
+    QTY:30 RF:2 DAW:NO Indication: ^^Failed to map Order Number;[MAP OR DENY]^R^^ALPHA,CASEY^5^^\r"
+  sha256: 9dfb5121c42fb06bc60697f4ec57b8681eb9ecb9cfdc9e05ab381f1c5728949d
+- name: queue_denied/1
+  rpc: APSPESG GETLIST
+  inputs:
+  - '3'
+  - '0'
+  - '0'
+  - '0'
+  - R
+  context: 'RefillRequest.queue(statuses: [3]): no denied request'
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: status/1
+  rpc: APSPES2 RREQSTAT
+  inputs:
+  - '1'
+  context: RefillRequest.status of the request
+  raw_return: "5\05"
+  sha256: 41e0acbd36041ad44a87c05d4803843042d97481871e925f3fcb48bad792dd31
+- name: status_not_on_file/1
+  rpc: APSPES2 RREQSTAT
+  inputs:
+  - '999999'
+  context: RefillRequest.status(999999)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: mapping/1
+  rpc: APSPES2 RREQSTAT
+  inputs:
+  - '1'
+  context: RefillRequest.mapping of the request
+  raw_return: "5\05"
+  sha256: 41e0acbd36041ad44a87c05d4803843042d97481871e925f3fcb48bad792dd31
+- name: mapping/2
+  rpc: APSPESG GETREC
+  inputs:
+  - '1'
+  context: RefillRequest.mapping of the request
+  raw_return: "6\00\r1521;ASPIRIN TAB,SA ^30^30^\rd~30 TABLET\rs~TAKE ONE TABLET BY
+    MOUTH EVERY DAY\r"
+  sha256: a29d57d4a9fcdd2ac1c067a9bb2e0c16125effd88615eac9cdaf8fe5664b9085
+- name: mapping_not_on_file/1
+  rpc: APSPES2 RREQSTAT
+  inputs:
+  - '999999'
+  context: RefillRequest.mapping(999999)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: detail/1
+  rpc: APSPES2 RREQSTAT
+  inputs:
+  - '1'
+  context: RefillRequest.detail of the request
+  raw_return: "5\05"
+  sha256: 41e0acbd36041ad44a87c05d4803843042d97481871e925f3fcb48bad792dd31
+- name: detail/2
+  rpc: APSPESG1 DETAIL
+  inputs:
+  - '1'
+  context: RefillRequest.detail of the request
+  raw_return: "6\0-------------------------------------------------------------------------------\r
+    \ DISPLAYING Ordered med HL7 data:\r\r        PON:     \r        Patient: **UNKNOWN**\r
+    \       Pt Data: DOB:  SEX:  HRCN: 0\r     Pt Address: \r        Pt Comm: \r                 Unknown:
+    \r       Provider: , Ph: \r   Prov Address: \r\r     Medication: \r            SIG:
+    \r         Supply: \r       Quantity:  \r        Refills:  \r             Dx:
+    \r            Sub: Allow Therapeutic Substitutions\r       Pharmacy:  Ph \r     Ph
+    Address: \r Notes to Pharm: \r\r  DISPENSED Drug HL7 Information\r\r Dispensed
+    Drug: \r            SIG: \r         Supply: \r       Quantity:  \r          Fills:
+    \r            Sub: Allow Therapeutic Substitutions\r   Written Date: \r  Notes
+    to Prov: \r-------------------------------------------------------------------------------\r
+    \  MAPPED DATA:\r\r       Patient: ALPHA,CASEY\r       Pt Data: DOB: MAY 26, 1952
+    SEX: FEMALE HRCN: 990001\r       Address: 107 BIRCHWOOD ST ANYWHERE ,MONTANA 59000\r
+    \     Pt Phone: (406)555-1001  \r      Provider: PROFILE,MD Ph: (801)555-4321
+    \ \r  Prov Address: 123 MEDICINE WAY SALT LAKE ,UTAH 84101\r\r    Medication:
+    ASPIRIN TAB,SA \r           SIG: TAKE ONE TABLET BY MOUTH EVERY DAY\r        Supply:
+    30\r      Quantity: 30 \r       Refills: 2\r            Dx: \r           Sub:
+    Allow Substitution\r      Pharmacy: DEMO PHARMACY Ph: (406)555-0100\r    Ph Address:
+    1 DEMO WAY ANYWHERE ,MT 59000\r\r  Dosing information: (multiple line items indicates
+    complex dosing)\r-------------------------------------------------------------------------------\r"
+  sha256: 8a9b8a5e7fa0f6e70450dec7ce485ee24c4904a67528048d4d8fa491c70072f7
+- name: detail_not_on_file/1
+  rpc: APSPES2 RREQSTAT
+  inputs:
+  - '999999'
+  context: RefillRequest.detail(999999)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: queue_count/1
+  rpc: APSPESG QUEVWCNT
+  inputs:
+  - '990001'
+  context: RefillRequest.queue_count(990001), the request's patient
+  raw_return: "5\01^1"
+  sha256: 488fd9383c8e7ff04c7d558805b8c50c9312c489f97e054d1cd5e53722238f68
+- name: queue_count_other_patient/1
+  rpc: APSPESG QUEVWCNT
+  inputs:
+  - '990002'
+  context: RefillRequest.queue_count(990002)
+  raw_return: "5\01^0"
+  sha256: c846b8b57f7903d2af42e4ea263bcc84a25f630d5995a1d835c3ea5f2724d4e2

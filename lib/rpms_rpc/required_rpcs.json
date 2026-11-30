@@ -545,6 +545,13 @@
       "DDR LISTER",
       "DDR LOCK/UNLOCK NODE"
     ],
+    "RpmsRpc::RefillRequest": [
+      "APSPES2 RREQSTAT",
+      "APSPESG GETLIST",
+      "APSPESG GETREC",
+      "APSPESG QUEVWCNT",
+      "APSPESG1 DETAIL"
+    ],
     "RpmsRpc::Registration": [
       "AGG ADD NEW PATIENT",
       "AGG BUILD WINDOW DISPLAY",
@@ -1698,6 +1705,48 @@
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-encounters.yml"
+      ]
+    },
+    "APSPES2 RREQSTAT": {
+      "methods": {
+        "RpmsRpc::RefillRequest.detail": "read",
+        "RpmsRpc::RefillRequest.mapping": "read",
+        "RpmsRpc::RefillRequest.status": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/refill-requests.yml"
+      ]
+    },
+    "APSPESG GETLIST": {
+      "methods": {
+        "RpmsRpc::RefillRequest.queue": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/refill-requests.yml"
+      ]
+    },
+    "APSPESG GETREC": {
+      "methods": {
+        "RpmsRpc::RefillRequest.mapping": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/refill-requests.yml"
+      ]
+    },
+    "APSPESG QUEVWCNT": {
+      "methods": {
+        "RpmsRpc::RefillRequest.queue_count": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/refill-requests.yml"
+      ]
+    },
+    "APSPESG1 DETAIL": {
+      "methods": {
+        "RpmsRpc::RefillRequest.detail": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/refill-requests.yml"
       ]
     },
     "BEHOART SIGNLIST": {

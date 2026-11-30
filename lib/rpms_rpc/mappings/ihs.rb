@@ -2355,5 +2355,32 @@ module RpmsRpc
         m.context VUECENTRIC
       end
     end
+
+    # ========================================================================
+    # E-PRESCRIBING REFILL QUEUE (APSPES*; RpmsRpc::RefillRequest, rpms-rpc#959)
+    # ========================================================================
+
+    # The refill request component's reads of APSP REFILL REQUESTS
+    # (#9009033.91, ^APSPRREQ). The build lists them in CIAV VUECENTRIC only,
+    # so each binds it (ADR 0011). Each answers lines; RefillRequest reads them.
+    {
+      refill_queue: "APSPESG GETLIST",      # GETLIST^APSPESG: one GETITM row per request, a GLOBAL ARRAY
+      refill_mapping: "APSPESG GETREC",     # GETREC^APSPESG: 0, then OI;name^qty^days^drug, then d~ and s~ lines
+      refill_queue_count: "APSPESG QUEVWCNT", # QUEVWCNT^APSPESG -> QUECHECK^APSPESG3: COUNT^PATIENT FLAG
+      refill_status: "APSPES2 RREQSTAT"     # RREQSTAT^APSPES2A: the request's .03 STATUS, empty when not on file
+    }.each do |name, rpc|
+      DataMapper.define(name) do |m|
+        m.rpc rpc
+        m.context VUECENTRIC
+      end
+    end
+
+    # DETAIL^APSPESG1 with FLG unset: the request's HL7 and mapped data as the
+    # text DISPHL7^APSPESG1 writes, captured by CAPTURE^CIAUHFS.
+    DataMapper.define(:refill_detail) do |m|
+      m.rpc "APSPESG1 DETAIL"
+      m.context VUECENTRIC
+      m.text_blob :report
+    end
   end
 end

@@ -293,6 +293,11 @@ RpmsRpc::Referral.rcis_templates	GET /referrals/rcis-templates
 RpmsRpc::Referral.reference_data	GET /referrals/reference-data
 RpmsRpc::Referral.search_referred_to	GET /referrals/referred-to
 RpmsRpc::Referral.users_providers	GET /referrals/users-providers
+RpmsRpc::RefillRequest.detail	GET /refill-requests/{ien}
+RpmsRpc::RefillRequest.mapping	GET /refill-requests/{ien}/mapping
+RpmsRpc::RefillRequest.queue	GET /refill-requests/queue
+RpmsRpc::RefillRequest.queue_count	GET /patients/{dfn}/refill-requests/queue-count
+RpmsRpc::RefillRequest.status	GET /refill-requests/{ien}/status
 RpmsRpc::Registration.address_history	GET /patients/{dfn}/registrations/address-history
 RpmsRpc::Registration.advance_directive_types	GET /registrations/advance-directive-types
 RpmsRpc::Registration.advance_directives	GET /patients/{dfn}/registrations/advance-directives
