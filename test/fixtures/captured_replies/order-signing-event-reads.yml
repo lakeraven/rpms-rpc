@@ -1,0 +1,127 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb order-signing-event-reads.rb.
+---
+rpc: ORWORR GETBYIFN
+entry_point: GETBYIFN^ORWORR
+release_tag: br1434-fea7e657-ydb
+image: openrpms@sha256:b74154adc165eab9be6394aa7a4c804d31cdb7dfcd60c9dab8e91463a9b58609
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T19:58:28Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: dea_text/1
+  rpc: ORDEA DEATEXT
+  inputs: []
+  context: Order.dea_text
+  raw_return: "5\0By completing the two-factor authentication protocol at this time,
+    you are legally signing the prescription(s) and authorizing the transmission of
+    the above information to the pharmacy for dispensing.  \rThe two-factor authentication
+    protocol may only be completed by the practitioner whose name and DEA registration
+    number appear above.\r"
+  sha256: f2f06ad3220bd2c171d2b110ce7c09c58c25924f5b76079276053be098f3db95
+- name: dea_signing_info/1
+  rpc: ORDEA SIGINFO
+  inputs:
+  - '99902'
+  - '206'
+  context: Order.dea_signing_info(99902, 206)
+  raw_return: "5\0DEMO,PATIENT TWO\rDate of Issuance: Nov 30, 2026\rProvider: PROFILE,MD\r123
+    ELM STREET\rANYWHERE, ILLINOIS  99999\rDEA: AP1234563\r"
+  sha256: fa78f1a820bf9102b0bf8f4148b5c705eb4c46b9b12ba38e129ed5829d73e3ce
+- name: find/1
+  rpc: ORWORR AGET
+  inputs:
+  - '99902'
+  - '1'
+  - '1'
+  context: Order.find(99902, 4)
+  raw_return: "5\05^0^0\r6;1^6^3261130.173954^^\r4;1^4^3261130.1739^^\r4;2^4^3261130.1739^^\r5;1^4^3261130.1739^^\r3;1^11^3261130.1739^^\r"
+  sha256: '0499df050a02218b7acbda7696b00b1943293b88cb0113a93d8d24d7862fdd63'
+- name: find/2
+  rpc: ORWORR GETBYIFN
+  inputs:
+  - '4'
+  context: Order.find(99902, 4)
+  raw_return: "6\0~4;2^4^3261130.1739^3261130^3271130^6^6^^^206^PROFILE,MD^^0^^^AP1234563^^^DEMO
+    IHS CLINIC:3^^0^0^0^0\rt*ASPIRIN TAB,SA  800MG\rtTAKE 1 TABLET BY MOUTH EVERY
+    DAY  (RPMS-OPS DEMO SEED PRESCRIPTION 1, SYNTHETIC)\rtQuantity: 30 TAB Days: 30
+    Refills: 3 *Chronic Med: NO\rt\r"
+  sha256: 1ec539da1456db38c9b1d5e4bd6b87336d6c2a614ca77aab034313cad50f76f0
+- name: find_action/1
+  rpc: ORWORR AGET
+  inputs:
+  - '99902'
+  - '1'
+  - '1'
+  context: Order.find(99902, "4;1")
+  raw_return: "5\05^0^0\r6;1^6^3261130.173954^^\r4;1^4^3261130.1739^^\r4;2^4^3261130.1739^^\r5;1^4^3261130.1739^^\r3;1^11^3261130.1739^^\r"
+  sha256: '0499df050a02218b7acbda7696b00b1943293b88cb0113a93d8d24d7862fdd63'
+- name: find_action/2
+  rpc: ORWORR GETBYIFN
+  inputs:
+  - 4;1
+  context: Order.find(99902, "4;1")
+  raw_return: "6\0~4;1^4^3261130.1739^3261130^3271130^12^1^^^206^PROFILE,MD^^0^^^AP1234563^^^DEMO
+    IHS CLINIC:3^^0^0^0^0\rt*ASPIRIN TAB,SA \rtTAKE ONE TABLET BY MOUTH DAILY\rtQuantity:
+    30 TAB Days: 30 Refills: 3\rtNotes to Pharmacist: (rpms-ops demo seed prescription
+    1, synthetic)\rt\r"
+  sha256: b9ea2e52b3514623e33298f52f261246c0056ce485fe6575e21149cc290e2e8e
+- name: find_other_patient/1
+  rpc: ORWORR AGET
+  inputs:
+  - '4'
+  - '1'
+  - '1'
+  context: Order.find(4, 4), an order of another patient
+  raw_return: "5\02^0^0\r1;1^13^3261130.1739^^\r2;1^13^3261130.1739^1^Delayed Demo
+    Discharge\r"
+  sha256: 36ab01d6cd51644dac1af85d48bd56481806087233977c84e79e65d2d645b3f1
+- name: patient_event_ien/1
+  rpc: ORWORR AGET
+  inputs:
+  - '4'
+  - '1'
+  - '1'
+  context: Order.patient_event_ien(4, 2)
+  raw_return: "5\02^0^0\r1;1^13^3261130.1739^^\r2;1^13^3261130.1739^1^Delayed Demo
+    Discharge\r"
+  sha256: 36ab01d6cd51644dac1af85d48bd56481806087233977c84e79e65d2d645b3f1
+- name: patient_event_ien/2
+  rpc: OREVNTX1 ODPTEVID
+  inputs:
+  - '2'
+  context: Order.patient_event_ien(4, 2)
+  raw_return: "6\01"
+  sha256: 6eff1937e808320fe4b7c06e5d01df487ff1857993cce09081dd27095cfc672a
+- name: patient_event_ien_other_patient/1
+  rpc: ORWORR AGET
+  inputs:
+  - '99902'
+  - '1'
+  - '1'
+  context: Order.patient_event_ien(99902, 2), an order of another patient
+  raw_return: "5\05^0^0\r6;1^6^3261130.173954^^\r4;1^4^3261130.1739^^\r4;2^4^3261130.1739^^\r5;1^4^3261130.1739^^\r3;1^11^3261130.1739^^\r"
+  sha256: '0499df050a02218b7acbda7696b00b1943293b88cb0113a93d8d24d7862fdd63'
+- name: event/1
+  rpc: OREVNTX PAT
+  inputs:
+  - '4'
+  context: Order.event(4, 1)
+  raw_return: "5\01\r1^Delayed Demo Discharge\r"
+  sha256: f4913e4676895a9a660b52017c4ccc27f98958aa4d03f0526037dde0274811ac
+- name: event/2
+  rpc: OREVNTX1 GTEVT
+  inputs:
+  - '1'
+  context: Order.event(4, 1)
+  raw_return: "6\0D^1^LKR DEMO DISCHARGE^Demo Discharge^"
+  sha256: 792b2d0b8d8d6bf64f440d1dc516f8c658c601e3d6c05c8a14ddaa1c8ae1b111
+- name: event_other_patient/1
+  rpc: OREVNTX PAT
+  inputs:
+  - '99902'
+  context: Order.event(99902, 1), an event of another patient
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
