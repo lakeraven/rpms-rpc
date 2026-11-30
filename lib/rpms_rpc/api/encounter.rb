@@ -382,7 +382,27 @@ module RpmsRpc
     end
     shape :save, resource: "encounters", verb: "POST", path: "/patients/{dfn}/encounters/pcc"
 
+    # Whether the signed-on user may record an encounter at any time, not
+    # only for a visit already on file: ORWPCE ANYTIME (ANYTIME^ORWPCE2), the
+    # ORWPCE ANYTIME ENCOUNTERS parameter for the user, their service, the
+    # division or the system, in OR CPRS GUI CHART. false when it is not set.
+    def anytime_encounters?
+      parameter_flag!("ORWPCE ANYTIME", DataMapper.pce_anytime_encounters.fetch_scalar, empty_is_false: true)
+    end
+    shape :anytime_encounters?, resource: "encounters", verb: "GET", path: "/encounters/anytime"
+
     private
+
+    # A 0-or-1 parameter read as a boolean: +empty_is_false+ lets an empty
+    # reply (a parameter not set) read as false. Anything else raises
+    # Client::RpcError.
+    def parameter_flag!(rpc, raw, empty_is_false: false)
+      text = raw.to_s
+      return false if empty_is_false && text.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("#{rpc} answered #{text.inspect}, neither 0 nor 1") unless %w[0 1].include?(text)
+
+      text == "1"
+    end
 
     def save_datetime(datetime)
       case datetime

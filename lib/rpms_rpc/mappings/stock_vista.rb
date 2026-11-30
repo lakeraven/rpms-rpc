@@ -989,6 +989,66 @@ module RpmsRpc
       m.field 1, :name
     end
 
+    # The date, name and site reads VueCentric makes around a chart and an
+    # order, in OR CPRS GUI CHART. DT^ORWD (ORWD.m:4-6): ^%DT with %DT "TS";
+    # -1 for a string it rejects.
+    DataMapper.define(:orwd_datetime) do |m|
+      m.rpc "ORWD DT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :datetime
+    end
+
+    # VALDT^ORWU (ORWU.m:9-11): ^%DT with the caller's %DT, "TX" when none; -1
+    # for a string it rejects.
+    DataMapper.define(:orwu_valid_datetime) do |m|
+      m.rpc "ORWU VALDT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :datetime
+    end
+
+    # EXTNAME^ORWU (ORWU.m:163-167): piece 1 of the entry's zero node, through
+    # the file's global root (^DIC(file,0,"GL")); empty when there is none.
+    DataMapper.define(:orwu_external_name) do |m|
+      m.rpc "ORWU EXTNAME"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :name
+    end
+
+    # ANYTIME^ORWPCE2 (ORWPCE2.m:126-131): the ORWPCE ANYTIME ENCOUNTERS
+    # parameter for the user, service, division or system; 1 when set, else
+    # the parameter's value (0, or empty when unset).
+    DataMapper.define(:pce_anytime_encounters) do |m|
+      m.rpc "ORWPCE ANYTIME"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :anytime
+    end
+
+    # PKIUSE(RETURN,PRV)^ORWOR, as the IHS EPCS change carries it: 1 when the
+    # provider (DUZ when none is sent) is on #100.7's C index and has a
+    # certificate thumbprint (#200 9999999.2), else 0.
+    DataMapper.define(:orwor_pki_use) do |m|
+      m.rpc "ORWOR PKIUSE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :pki_use
+    end
+
+    # PKISITE^ORWOR, as the IHS EPCS change carries it: 1 when Kernel and
+    # Pharmacy carry PKI and the site's #100.7 entry has piece 2 set, else 0.
+    DataMapper.define(:orwor_pki_site) do |m|
+      m.rpc "ORWOR PKISITE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :pki_site
+    end
+
+    # PFSSACTV^ORWPFSS (ORWPFSS.m:9-): 1 when PFSS is active and an order
+    # carries its visit string, else 0. The IHS build answers 0 whenever IB
+    # patch 286 is in (an IHS/MSC change in the routine).
+    DataMapper.define(:orwpfss_active) do |m|
+      m.rpc "ORWPFSS IS PFSS ACTIVE?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :active
+    end
+
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,
     # "1^ Another session has this record locked." = not.
     DataMapper.define(:tiu_lock_record) do |m|

@@ -234,6 +234,8 @@
 "RpmsRpc::DgSensitive.parse_bulletin_result": read
 "RpmsRpc::DgSensitive.record_bulletin": non_idempotent_write
 "RpmsRpc::ESignature.add": non_idempotent_write
+"RpmsRpc::ESignature.pki_site?": read
+"RpmsRpc::ESignature.pki_user?": read
 "RpmsRpc::ESignature.remove": non_idempotent_write
 "RpmsRpc::ESignature.validate": non_idempotent_write
 "RpmsRpc::ESignature.which_action": read
@@ -241,6 +243,7 @@
 "RpmsRpc::Eligibility.for_patient": read
 "RpmsRpc::EmergencyRoom.visit": read
 "RpmsRpc::Encounter.activity_time": read
+"RpmsRpc::Encounter.anytime_encounters?": read
 "RpmsRpc::Encounter.create": non_idempotent_write
 "RpmsRpc::Encounter.for_patient": read
 "RpmsRpc::Encounter.open": non_idempotent_write
@@ -308,6 +311,7 @@
 "RpmsRpc::Order.display_group_ien": read
 "RpmsRpc::Order.expired_search_start": read
 "RpmsRpc::Order.list": read
+"RpmsRpc::Order.pfss_active?": read
 "RpmsRpc::Order.result": read
 "RpmsRpc::Order.result_history": read
 "RpmsRpc::Order.save": non_idempotent_write
@@ -316,7 +320,10 @@
 "RpmsRpc::Order.summaries": read
 "RpmsRpc::Order.unsigned_for_patient": read
 "RpmsRpc::Organization.find": read
+"RpmsRpc::Orwu.dialog_datetime": read
+"RpmsRpc::Orwu.external_name": read
 "RpmsRpc::Orwu.fileman_datetime": read
+"RpmsRpc::Orwu.valid_datetime": read
 "RpmsRpc::Patient.address": non_idempotent_write
 "RpmsRpc::Patient.brief_header": non_idempotent_write
 "RpmsRpc::Patient.contact": non_idempotent_write

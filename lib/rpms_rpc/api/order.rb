@@ -15,7 +15,8 @@ module RpmsRpc
   # #454, #455, and stock ORWDX.m / ORWU.m, #456):
   # ORWOR UNSIGN, ORWORR AGET, ORWOR RESULT,
   # ORWOR RESULT HISTORY, ORWOR ACTION TEXT, ORWOR EXPIRED, ORWOR SHEETS,
-  # ORWOR TSALL, ORWDXC ACCEPT, ORWDX SAVE, ORWU VALIDSIG, ORWDX SEND.
+  # ORWOR TSALL, ORWDXC ACCEPT, ORWDX SAVE, ORWU VALIDSIG, ORWDX SEND,
+  # ORWPFSS IS PFSS ACTIVE?.
   module Order
     extend self
     extend Shape::Declarable
@@ -308,6 +309,18 @@ module RpmsRpc
       raise Client::RpcError, "ORWDXC ON answered #{raw.inspect}, neither E nor D"
     end
     shape :checking_enabled?, resource: "orders", verb: "GET", path: "/orders/checking-enabled"
+
+    # Whether PFSS (Patient Financial Services System) is active, so an
+    # order carries its visit string: ORWPFSS IS PFSS ACTIVE? (PFSSACTV^ORWPFSS),
+    # in OR CPRS GUI CHART. true for 1, false for 0; any other reply raises
+    # Client::RpcError. The IHS routine answers 0 once IB patch 286 is in.
+    def pfss_active?
+      raw = DataMapper.orwpfss_active.fetch_scalar.to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWPFSS IS PFSS ACTIVE? answered #{raw.inspect}, neither 0 nor 1") unless %w[0 1].include?(raw)
+
+      raw == "1"
+    end
+    shape :pfss_active?, resource: "orders", verb: "GET", path: "/orders/pfss-active"
 
     # The patient's delayed-order events still waiting (admission,
     # transfer, discharge): [{ event_ien:, text: }]. OREVNTX PAT
