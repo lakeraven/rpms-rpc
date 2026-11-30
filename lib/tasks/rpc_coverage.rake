@@ -61,10 +61,11 @@ rpc_inputs = lambda do |task|
   end
   registry = RpcCoverage.load_registry(File.expand_path(ENV["RPC_REGISTRY"] || inv.rpcs_json, rpc_root))
   packages = File.expand_path(ENV["RPC_PACKAGES"] || inv.packages_dump, rpc_root)
-  reviewed = RpcCoverage.load_exclusions(File.join(rpc_root, "data/rpc_coverage/exclusions.yml"))
+  committed = RpcCoverage.load_exclusions(File.join(rpc_root, "data/rpc_coverage/exclusions.yml"))
+  reviewed = RpcCoverage.reviewed_exclusions(rpc_root)
   computed = RpcCoverage.exclusions_for(reviewed, registry.surface || inv.surface, registry)
   { release: inv, registry: registry, packages: packages, reviewed: reviewed, computed: computed,
-    exclusions: computed.exclusions, problems: RpcCoverage.reviewed_problems(reviewed) }
+    exclusions: computed.exclusions, problems: RpcCoverage.reviewed_problems(committed) }
 end
   # The pilot scenarios' report from the live specs' summaries: LIVE_SUMMARY_DIR (any depth, so a directory of CI
   # artifacts works), else coverage/live, against data/rpc_coverage/pilot.yml and the specs' `proves` lines.

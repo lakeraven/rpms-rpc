@@ -54,7 +54,7 @@ module RpcInventory
   # One per registered RPC and release (disposition says which takes precedence).
   DISPOSITIONS = {
     "proven" => "proven: a wrapper sends it and the release's live run passed it",
-    "excluded" => "excluded by review (data/rpc_coverage/exclusions.yml)",
+    "excluded" => "excluded by review (data/rpc_coverage/exclusions.yml, or ADR 0004's legacy tier in data/rpc_tiers/legacy.txt)",
     "unreachable" => "unreachable on the release (its reach class)",
     "unaccounted" => "**not yet accounted for**"
   }.freeze
@@ -87,7 +87,7 @@ module RpcInventory
     "vuecentric_sessions" => "how many recorded VueCentric sessions called it at least once; blank when none did",
     "bprm" => "`entry-point` when a BPRM stored procedure calls its registered entry point (TAG^ROUTINE) in process on either engine (BPRM sends no RPC)",
     "lakeraven_ehr" => "`yes` when a gem method lakeraven-ehr calls sends it",
-    "excluded" => "rpms-rpc's reviewed decision not to wrap it (data/rpc_coverage/exclusions.yml): " \
+    "excluded" => "rpms-rpc's reviewed decision not to wrap it (data/rpc_coverage/exclusions.yml, or the legacy tier in data/rpc_tiers/legacy.txt): " \
                   "#{REVIEWED.map { |r| "`#{r}`" }.join(' or ')}; blank otherwise, and kept when a wrapper sends it anyway",
     "disposition_*" => "how that release accounts for it, the first that holds: `excluded` (the column above), `unreachable` " \
                        "(no client can call it there, by its reach class), `proven` (a wrapper sends it and `live_*` is pass), " \
@@ -249,9 +249,10 @@ module RpcInventory
     end
   end
 
-  # { rpc => reason } for the reviewed exclusions. A reason outside exclusions.yml's vocabulary fails.
+  # { rpc => reason } for the reviewed exclusions: exclusions.yml's, and ADR 0004's legacy tier
+  # (RpcCoverage.legacy_tier_exclusions) for the RPCs it does not name. A reason outside the vocabulary fails.
   def reviewed_exclusions(root)
-    all = RpcCoverage.load_exclusions(File.join(root, EXCLUSIONS))
+    all = RpcCoverage.reviewed_exclusions(root)
     bad = all.reject { |_, reason| RpcCoverage::EXCLUSION_REASONS.key?(reason) }
     raise "#{EXCLUSIONS}: #{bad.first(3).map { |n, r| "#{n} has reason #{r.inspect}" }.join('; ')}, outside its vocabulary" unless bad.empty?
 
@@ -542,7 +543,8 @@ module RpcInventory
       "option #{option.inspect} (#{on.map(&:last).join(', ')}) has no row in #{CONTEXT_CLIENTS}"
     end
     rows.select { |r| r["lakeraven_ehr"] == "yes" && !r["excluded"].empty? }.each do |r|
-      out << "#{r['rpc']} is excluded (#{r['excluded']}) and lakeraven-ehr calls it: take it out of #{EXCLUSIONS} and prove it"
+      from = r["excluded"] == "legacy_tier" ? "the legacy tier (#{RpcCoverage::LEGACY_TIER})" : EXCLUSIONS
+      out << "#{r['rpc']} is excluded (#{r['excluded']}) and lakeraven-ehr calls it: take it out of #{from} and prove it"
     end
     ENGINES.each do |e|
       registered = rows.count { |r| r["registered_#{e}"] == "yes" }
