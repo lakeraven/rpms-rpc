@@ -1,0 +1,946 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb amhg-patient-binding.rb.
+---
+rpc: AMHG GET VISITS
+entry_point: VISITL^AMHGD
+release_tag: main-ba23a823-ydb
+image: openrpms@sha256:8a0b167193266bfdbc92513e85c7817464b3d653cacfcb5c805c167104739cbb
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,BH (PBH123, the bh_provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T15:23:41Z'
+note: Synthetic demo data (openrpms SEEDBH); every flow is a read. Setup files one
+  case (AMHG SAVE CASE MANAGEMENT) and one group (AMHG SAVE GROUP DATA) for DFN 990017.
+captures:
+- name: visit_information/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_information of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_information/2
+  rpc: AMHG GET VISIT INFORMATION
+  inputs:
+  - '1'
+  context: visit_information of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030PrimaryProvider^T00030Program^T00030Clinic^T00030TypeofContact^T00010ArrivalTime^T00020EncounterDate^T00030EncounterLocation^T00010ApptWi^T00030CommofService^T00010Visit^T00001EHR\x1E1^211~PROFILE,BH^MENTAL
+    HEALTH^14~MENTAL HEALTH (PSYCHIATRY)^2~OUTPATIENT^^2026,10,14,10,0^7819~DEMO IHS
+    CLINIC^APPOINTMENT^8542~CALIFORNIA UNK^120^\x1E"
+  sha256: 156540ac329fa59eebb5057ccae1a5aa3b836f6560da3be07cee1dce10573933
+- name: visit_information_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_information of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_activity/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_activity of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_activity/2
+  rpc: AMHG GET VISIT ACTIVITY
+  inputs:
+  - '1'
+  context: visit_activity of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030ActivityType^T00010ActivityTime^T00010Flag^T00030LocalServiceSite^T00010NumberServed^T00001InterpreterUtilized\x1E1^2~ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^50^^1~DEMO BH OUTREACH^1^\x1E"
+  sha256: eb99046b4daec32a3e10fdacbbde952c670b0e23a8c88a413271670d8e601553
+- name: visit_activity_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_activity of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_chief_complaint/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_chief_complaint of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_chief_complaint/2
+  rpc: AMHG GET VISIT CC
+  inputs:
+  - '1'
+  context: visit_chief_complaint of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00100ChiefComplaint\x1E\x1E"
+  sha256: 2cebae682ca4da4da617efd6e00f962604e59a910c41f5c6a43e34e3363c7600
+- name: visit_chief_complaint_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_chief_complaint of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_comment_appointment/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_comment_appointment of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_comment_appointment/2
+  rpc: AMHG GET VISIT COMM APP
+  inputs:
+  - '1'
+  context: visit_comment_appointment of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00250CommentAppointment\x1E"
+  sha256: fe81b32e5cc8476cfaf62db60421751dd27c3602ae5810f37c6af00897d001d9
+- name: visit_comment_appointment_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_comment_appointment of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_soap/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_soap of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_soap/2
+  rpc: AMHG GET VISIT SOAP
+  inputs:
+  - '1'
+  context: visit_soap of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00250Soap\x1E"
+  sha256: 353583225ad5e276e21760a270cb55b9c1bf67d5084922404fe9f3d89dffc815
+- name: visit_soap_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_soap of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_screenings/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_screenings of DFN 990017's screened_visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_screenings/2
+  rpc: AMHG GET VISIT SCREENING
+  inputs:
+  - '2'
+  context: visit_screenings of DFN 990017's screened_visit, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030ScreeningType^T00030ScreeningResult^T00010ScreeningProviderIEN^T00030ScreeningProvider^T00250ScreeningComment\x1E2^Depression^POSITIVE^211^PROFILE,BH^PHQ-9
+    score 21\x1E"
+  sha256: 594a6a56a684e2d55dbc7279a602515d598729a8bfcc1c175d4d2a39de90214d
+- name: visit_screenings_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_screenings of DFN 990017's screened_visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_axis_ii/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_axis_ii of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_axis_ii/2
+  rpc: AMHG GET VISIT AXIS II
+  inputs:
+  - '1'
+  context: visit_axis_ii of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010Code^T00100Narrative\x1E2300^F32.9^MAJOR DEPRESSIVE
+    DISORDER SINGLE EPISODE\x1E"
+  sha256: 8f8445c0ba7385b7b05f73f3b8799e9ffaf08d2276234f725f8a7747f1fad53a
+- name: visit_axis_ii_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_axis_ii of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_axis_iii/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_axis_iii of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_axis_iii/2
+  rpc: AMHG GET VISIT AXIS III
+  inputs:
+  - '1'
+  context: visit_axis_iii of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00250AxisIII\x1E"
+  sha256: 9e20e653726fd280b9e4ece99639d1d30f2296c0f500fa6f21467cee780e2b09
+- name: visit_axis_iii_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_axis_iii of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_axis_iv/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_axis_iv of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_axis_iv/2
+  rpc: AMHG GET VISIT AXIS IV
+  inputs:
+  - '1'
+  context: visit_axis_iv of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010Code^T00100Narrative\x1E"
+  sha256: 17c5513963b0927135ad93c6a6388ddfb0dd6db6c4d7a0676bf8f659a55ae058
+- name: visit_axis_iv_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_axis_iv of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_axis_v/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: visit_axis_v of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: visit_axis_v/2
+  rpc: AMHG GET VISIT AXIS V
+  inputs:
+  - '1'
+  context: visit_axis_v of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00010AxisV^T00020GAF\x1E^\x1E"
+  sha256: 80f35adb8b26b315b73b73c02f6690fe55a1d538b201795bc01abd3a4eb83176
+- name: visit_axis_v_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: visit_axis_v of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: visit_assessment/1
+  rpc: AMHG GET INTAKE DOCUMENTS
+  inputs:
+  - 990017|MENTAL HEALTH||
+  context: visit_assessment of DFN 990017's intake, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00001Type^T00010AMHREC^T00030DateInitial^T00030Program^T00030ProviderInitial^T00030DateUpdate^T00030ProviderUpdate^T00001Signed^T00010IPIen^T00010UpdIen^T00010InitialIntake^T00030UpdateProgram^T00010UserUpdate^T00030DateofLastUpdate\x1E1^I^^10/14/2026^MENTAL
+    HEALTH^PROFILE,BH^^^N^211^211^^^211^3261014\x1E"
+  sha256: 2123ef6de67a41cab36909e723d0f26062638366b1c2d3eaa811a29ada513b04
+- name: visit_assessment/2
+  rpc: AMHG GET VISIT ASSESSMENT
+  inputs:
+  - '1'
+  context: visit_assessment of DFN 990017's intake, asked as DFN 990017
+  raw_return: "6\0T00250Assessment\x1ELow mood and poor sleep for two months; housing
+    unstable.\x1E"
+  sha256: 6148ed7a9cb2bba6eabcc87183e5f82644b5d6a940da5a5dcb4525d695ecd7c9
+- name: visit_assessment_another_patients/1
+  rpc: AMHG GET INTAKE DOCUMENTS
+  inputs:
+  - 990018|MENTAL HEALTH||
+  context: visit_assessment of DFN 990017's intake, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00001Type^T00010AMHREC^T00030DateInitial^T00030Program^T00030ProviderInitial^T00030DateUpdate^T00030ProviderUpdate^T00001Signed^T00010IPIen^T00010UpdIen^T00010InitialIntake^T00030UpdateProgram^T00010UserUpdate^T00030DateofLastUpdate\x1E"
+  sha256: 43ada7d20c28f896d5293335790b120e0209ff7fa59d04ef9d9ff0b6885373e7
+- name: visit_assessment_another_patients/2
+  rpc: AMHG GET INTAKE DOCUMENTS
+  inputs:
+  - 990018|SOCIAL SERVICES||
+  context: visit_assessment of DFN 990017's intake, asked as DFN 990018
+  raw_return: "6\0T00010BMXIEN^T00001Type^T00010AMHREC^T00030DateInitial^T00030Program^T00030ProviderInitial^T00030DateUpdate^T00030ProviderUpdate^T00001Signed^T00010IPIen^T00010UpdIen^T00010InitialIntake^T00030UpdateProgram^T00010UserUpdate^T00030DateofLastUpdate\x1E"
+  sha256: 2ea59ecb0f571d350ea39a114e8f9df9cc1f45ce70c113b1566972b284f1929c
+- name: visit_assessment_another_patients/3
+  rpc: AMHG GET INTAKE DOCUMENTS
+  inputs:
+  - 990018|OTHER||
+  context: visit_assessment of DFN 990017's intake, asked as DFN 990018
+  raw_return: "7\0T00010BMXIEN^T00001Type^T00010AMHREC^T00030DateInitial^T00030Program^T00030ProviderInitial^T00030DateUpdate^T00030ProviderUpdate^T00001Signed^T00010IPIen^T00010UpdIen^T00010InitialIntake^T00030UpdateProgram^T00010UserUpdate^T00030DateofLastUpdate\x1E"
+  sha256: b50f05a046316d8e41e8163d29e79be332e3ec5e9c4f77397de9fff2cfdfb739
+- name: visit_assessment_another_patients/4
+  rpc: AMHG GET INTAKE DOCUMENTS
+  inputs:
+  - 990018|CHEMICAL DEPENDENCY||
+  context: visit_assessment of DFN 990017's intake, asked as DFN 990018
+  raw_return: "8\0T00010BMXIEN^T00001Type^T00010AMHREC^T00030DateInitial^T00030Program^T00030ProviderInitial^T00030DateUpdate^T00030ProviderUpdate^T00001Signed^T00010IPIen^T00010UpdIen^T00010InitialIntake^T00030UpdateProgram^T00010UserUpdate^T00030DateofLastUpdate\x1E"
+  sha256: fa72141d92f13ebccb55bf6fa03ba60e1c339ae70e66ab14918885cd25e1bfa1
+- name: suicide_form/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990017
+  context: suicide_form of DFN 990017's form, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E2^3261102^11/02/2026^DEMO-SF-2^PROFILE,BH^IDEATION
+    W/ PLAN AND INTENT^I\x1E1^3260920^09/20/2026^DEMO-SF-1^PROFILE,BH^ATTEMPT^\x1E"
+  sha256: 25398a2e6be63213af654bb6d07446fcbf9ec5ead1807d348690f78b106a1519
+- name: suicide_form/2
+  rpc: AMHG GET SUICIDE FORM
+  inputs:
+  - '1'
+  context: suicide_form of DFN 990017's form, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030LocalCaseNumber^T00050Provider^T00030DateofAct^T00050CommunityWhereOccurred^T00010RelationshipStatus^T00010EmploymentStatus^T00010Education^T00010HighestGrade^T00010SuicidalBehavior^T00010PreviousAttempts^T00010Lethality^T00010LocationofAct^T00080LocationOther^T00050Disposition^T00080DispositionText\x1E1^DEMO-SF-1^211~PROFILE,BH^3260920^8542~CALIFORNIA
+    UNK^SINGLE^UNEMPLOYED^HIGH SCHOOL GRADUATE/GED^^ATTEMPT^1^^HOME OR VICINITY^^1~MENTAL
+    HEALTH FOLLOW-UP^\x1E"
+  sha256: 862f1f633e5c8615d5c1e6a5eb0d30a1a3dbaeb6347906761f1043308e608be4
+- name: suicide_form_another_patients/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990018
+  context: suicide_form of DFN 990017's form, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E"
+  sha256: d4acd50e63301e69f42e5ebb200f5e45a2862c9094063583730acef64514a3ce
+- name: suicide_form_contributing_factors/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990017
+  context: suicide_form_contributing_factors of DFN 990017's form, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E2^3261102^11/02/2026^DEMO-SF-2^PROFILE,BH^IDEATION
+    W/ PLAN AND INTENT^I\x1E1^3260920^09/20/2026^DEMO-SF-1^PROFILE,BH^ATTEMPT^\x1E"
+  sha256: 25398a2e6be63213af654bb6d07446fcbf9ec5ead1807d348690f78b106a1519
+- name: suicide_form_contributing_factors/2
+  rpc: AMHG GET SUICIDE FORM CF
+  inputs:
+  - '1'
+  context: suicide_form_contributing_factors of DFN 990017's form, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010ContributingFactor^T00050ContributingFactorIfOther\x1E1^6^\x1E1^13^LOSS
+    OF HOUSING\x1E"
+  sha256: f2b341520de1afb0dbf37466c9f8dc691b4469d0885706abc3492b8a805e1eb6
+- name: suicide_form_contributing_factors_another_patients/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990018
+  context: suicide_form_contributing_factors of DFN 990017's form, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E"
+  sha256: d4acd50e63301e69f42e5ebb200f5e45a2862c9094063583730acef64514a3ce
+- name: suicide_form_methods/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990017
+  context: suicide_form_methods of DFN 990017's form, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E2^3261102^11/02/2026^DEMO-SF-2^PROFILE,BH^IDEATION
+    W/ PLAN AND INTENT^I\x1E1^3260920^09/20/2026^DEMO-SF-1^PROFILE,BH^ATTEMPT^\x1E"
+  sha256: 25398a2e6be63213af654bb6d07446fcbf9ec5ead1807d348690f78b106a1519
+- name: suicide_form_methods/2
+  rpc: AMHG GET SUICIDE FORM METHOD
+  inputs:
+  - '1'
+  context: suicide_form_methods of DFN 990017's form, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010Method^T00050MethodIfOther^T00050DrugIfOverdose^T00050DrugIfOther\x1E1^7^^6~PRESCRIBED
+    OPIATES (NARCOTICS)^\x1E1^7^^8~SEDATIVES/BENZODIAZEPINES/BARBITURATES^\x1E"
+  sha256: 6d4d176448351a897a2dd1733dbfd61b6c297a6f2b136d4689d343cc90bbf790
+- name: suicide_form_methods_another_patients/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990018
+  context: suicide_form_methods of DFN 990017's form, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E"
+  sha256: d4acd50e63301e69f42e5ebb200f5e45a2862c9094063583730acef64514a3ce
+- name: suicide_form_substances/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990017
+  context: suicide_form_substances of DFN 990017's form, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E2^3261102^11/02/2026^DEMO-SF-2^PROFILE,BH^IDEATION
+    W/ PLAN AND INTENT^I\x1E1^3260920^09/20/2026^DEMO-SF-1^PROFILE,BH^ATTEMPT^\x1E"
+  sha256: 25398a2e6be63213af654bb6d07446fcbf9ec5ead1807d348690f78b106a1519
+- name: suicide_form_substances/2
+  rpc: AMHG GET SUICIDE FORM SUB
+  inputs:
+  - '1'
+  context: suicide_form_substances of DFN 990017's form, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010Substance^T00050Drug^T00050DrugIfOther\x1E1^2^3~NON-PRESCRIBED
+    OPIATES (HEROIN)^\x1E"
+  sha256: 83856ea54d93af83f6e88d9c51c88af7dec43a48d07b179d6634bdb249541911
+- name: suicide_form_substances_another_patients/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990018
+  context: suicide_form_substances of DFN 990017's form, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E"
+  sha256: d4acd50e63301e69f42e5ebb200f5e45a2862c9094063583730acef64514a3ce
+- name: treatment_plan/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990017
+  context: treatment_plan of DFN 990017's plan, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E1^3261014^10/14/2026^MENTAL
+    HEALTH^^Depressed mood, opioid use and unstable housing^PROFILE,BH^02/11/2027^1^\x1E"
+  sha256: a608e4d39cab43c13a984fa0f75a34c3e842a27d67af650c02792e2a738d55e8
+- name: treatment_plan/2
+  rpc: AMHG GET TREATMENT PLAN
+  inputs:
+  - '1'
+  context: treatment_plan of DFN 990017's plan, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030DateEstablished^T00030Program^T00030TargetDate^T00030ReviewDate^T00030DateClosed^T00030DesignatedProvider^T00240ProblemList^T00030CaseAdmit^T00030ConcurredDate^T00030ConcurSupervisor^T00001dsm4\x1E1^3261014^MENTAL
+    HEALTH^3270414^3270211^^211~PROFILE,BH^Depressed mood, opioid use and unstable
+    housing^3261014^^^\x1E"
+  sha256: 48c4d3265b28fdacd0d2c9246ad16b8690ed1e58e4f0b58a6a86a9769e871c09
+- name: treatment_plan_another_patients/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990018
+  context: treatment_plan of DFN 990017's plan, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E"
+  sha256: '0778135378f28bd077d6309187b62efabe357d0bd1e62dc62cfb6358c5da5177'
+- name: treatment_plan_narrative/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990017
+  context: treatment_plan_narrative of DFN 990017's plan, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E1^3261014^10/14/2026^MENTAL
+    HEALTH^^Depressed mood, opioid use and unstable housing^PROFILE,BH^02/11/2027^1^\x1E"
+  sha256: a608e4d39cab43c13a984fa0f75a34c3e842a27d67af650c02792e2a738d55e8
+- name: treatment_plan_narrative/2
+  rpc: AMHG GET TP NARRATIVE
+  inputs:
+  - '1'
+  context: treatment_plan_narrative of DFN 990017's plan, asked as DFN 990017
+  raw_return: "6\0T00250TreatmentPlanNarrative\x1EWeekly individual counseling and
+    a daily mood log.\x1E"
+  sha256: 627d199e4335155496194bdd8dda53fd77d37adb0cefea07cca851cd524305c6
+- name: treatment_plan_narrative_another_patients/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990018
+  context: treatment_plan_narrative of DFN 990017's plan, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E"
+  sha256: '0778135378f28bd077d6309187b62efabe357d0bd1e62dc62cfb6358c5da5177'
+- name: treatment_plan_participants/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990017
+  context: treatment_plan_participants of DFN 990017's plan, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E1^3261014^10/14/2026^MENTAL
+    HEALTH^^Depressed mood, opioid use and unstable housing^PROFILE,BH^02/11/2027^1^\x1E"
+  sha256: a608e4d39cab43c13a984fa0f75a34c3e842a27d67af650c02792e2a738d55e8
+- name: treatment_plan_participants/2
+  rpc: AMHG GET TP PLAN PARTICIPANTS
+  inputs:
+  - '1'
+  context: treatment_plan_participants of DFN 990017's plan, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030Participant^T00030Relationship\x1E1^QUEBEC,SAGE^CLIENT\x1E"
+  sha256: 3e0cad137cd9a854c3b2768ada76c6897b340a41c3fd0977f7891ea5d93454c2
+- name: treatment_plan_participants_another_patients/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990018
+  context: treatment_plan_participants of DFN 990017's plan, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E"
+  sha256: '0778135378f28bd077d6309187b62efabe357d0bd1e62dc62cfb6358c5da5177'
+- name: treatment_plan_reviews/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990017
+  context: treatment_plan_reviews of DFN 990017's plan, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E1^3261014^10/14/2026^MENTAL
+    HEALTH^^Depressed mood, opioid use and unstable housing^PROFILE,BH^02/11/2027^1^\x1E"
+  sha256: a608e4d39cab43c13a984fa0f75a34c3e842a27d67af650c02792e2a738d55e8
+- name: treatment_plan_reviews/2
+  rpc: AMHG GET TP REVIEW
+  inputs:
+  - '1'
+  context: treatment_plan_reviews of DFN 990017's plan, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010BMXIEN2^T00030ReviewDate^T00030ReviewProvider^T00030ReviewSupervisor^T00030NextReviewDate^T00050ReviewProviderComplete^T00050ReviewSupervisorComplete\x1E1^3261111^11/11/2026^PROFILE,BH^^02/11/2027^211~PROFILE,BH^\x1E"
+  sha256: c8cc64227dbc673603a72390f176df74d904fbe7d58afa25e21707a548419b0b
+- name: treatment_plan_reviews_another_patients/1
+  rpc: AMHG GET TREATMENT PLANS
+  inputs:
+  - 2000101|5001231|990018
+  context: treatment_plan_reviews of DFN 990017's plan, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030DateEstablished^T00030Program^T00030Status^T00080Problem^T00030Provider^T00030ReviewDate^T00010Reviews^T00030ClosedDate\x1E"
+  sha256: '0778135378f28bd077d6309187b62efabe357d0bd1e62dc62cfb6358c5da5177'
+- name: case_management/1
+  rpc: AMHG GET CASE DATES
+  inputs:
+  - 2000101|5001231|990017
+  context: case_management of DFN 990017's case, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030OpenDate^T00030AdmitDate^T00030ClosedDate^T00050Disposition^T00030Program^T00030Provider\x1E1^3261130^11/30/2026^11/30/2026^^^M~MENTAL
+    HEALTH^211~PROFILE,BH\x1E"
+  sha256: 0023e984aed3a0a85a03486e3be6370ef09e38728320db76f36c131de84c6b17
+- name: case_management/2
+  rpc: AMHG GET CASE MANAGEMENT
+  inputs:
+  - '1'
+  context: case_management of DFN 990017's case, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030CaseOpen^T00030CaseAdmit^T00030CaseClosed^T00030Disposition^T00030Program^T00030Provider^T00030Problem^T00030NextReview^T00250Comment\x1E1^3261130^3261130^^^MENTAL
+    HEALTH^211~PROFILE,BH^^^Synthetic case\x1E"
+  sha256: dad1cbbbd6907116eec2606eb581d91d01d2180dfb4d722bfc8a55fb89b676f1
+- name: case_management_another_patients/1
+  rpc: AMHG GET CASE DATES
+  inputs:
+  - 2000101|5001231|990018
+  context: case_management of DFN 990017's case, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030OpenDate^T00030AdmitDate^T00030ClosedDate^T00050Disposition^T00030Program^T00030Provider\x1E"
+  sha256: 6f52c7614bae8395d0ce877f23115410cfeb9a0043841b5691684a8f56e3abeb
+- name: mhss_record_display/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: mhss_record_display of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: mhss_record_display/2
+  rpc: AMHG GET MHSS RECORD DISPLAY
+  inputs:
+  - '1'
+  context: mhss_record_display of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00250Data\x1EPatient Name:          QUEBEC,SAGE\x1EChart #:               990017\x1EDate
+    of Birth:         JUN 09, 2001\x1ESex:                   F\x1E\x1E===============
+    BH RECORD FILE ===============\x1EDATE OF SERVICE:       OCT 14, 2026@10:00\x1EPROGRAM:
+    \              MENTAL HEALTH\x1EPOSTING DATE:          NOV 30, 2026\x1ELOCATION
+    OF ENCOUNTER: DEMO IHS CLINIC\x1ECOMMUNITY OF SERVICE:  CALIFORNIA UNK\x1EACTIVITY
+    TYPE:         12\x1EACTIVITY TYPE NAME:    ASSESSMENT/EVALUATION-PATIENT PRESENT\x1ETYPE
+    OF CONTACT:       OUTPATIENT\x1EPATIENT:               QUEBEC,SAGE\x1EPT AGE:
+    \               25\x1ENUMBER SERVED:         1\x1EAPPT/WALK-IN:          APPOINTMENT\x1EACTIVITY
+    TIME:         50\x1EVISIT:                 OCT 14, 2026@10:00\x1EWHO ENTERED RECORD:
+    \   PROFILE,BH\x1EDATE LAST MODIFIED:    NOV 30, 2026\x1EEXTRACT FLAG:          MODIFY\x1ECLINIC:
+    \               MENTAL HEALTH (PSYCHIATRY)\x1EUSER LAST UPDATE:      PROFILE,BH\x1ELOCAL
+    SERVICE SITE:    DEMO BH OUTREACH\x1EVISIT TYPE:            REGULAR VISIT\x1E\x1E"
+  sha256: 80e6cfa62300ac1c6e27f3a4761ab93c86e6dbd96179ef4b909df794554344f5
+- name: mhss_record_display_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: mhss_record_display of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: mhss_record_summary/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: mhss_record_summary of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: mhss_record_summary/2
+  rpc: AMHBH RECORD DISPLAY
+  inputs:
+  - '1'
+  context: mhss_record_summary of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\052\rPatient Name:          QUEBEC,SAGE\rChart #:               990017\rDate
+    of Birth:         JUN 09, 2001\rSex:                   F\r\r=============== BH
+    RECORD FILE ===============\rDATE OF SERVICE:       OCT 14, 2026@10:00\rPROGRAM:
+    \              MENTAL HEALTH\rLOCATION OF ENCOUNTER: DEMO IHS CLINIC\rCOMMUNITY
+    OF SERVICE:  CALIFORNIA UNK\rACTIVITY TYPE:         12\rACTIVITY TYPE NAME:    ASSESSMENT/EVALUATION-PATIENT
+    PRESENT\rTYPE OF CONTACT:       OUTPATIENT\rPATIENT:               QUEBEC,SAGE\rPT
+    AGE:                25\rCLINIC:                MENTAL HEALTH (PSYCHIATRY)\rNUMBER
+    SERVED:         1\rAPPT/WALK-IN:          APPOINTMENT\rACTIVITY TIME:         50\rVISIT:
+    \                OCT 14, 2026@10:00\rPOSTING DATE:          NOV 30, 2026\rWHO
+    ENTERED RECORD:    PROFILE,BH\rDATE LAST MODIFIED:    NOV 30, 2026\rUSER LAST
+    UPDATE:      PROFILE,BH\rDATE/TIME LAST MODIFI: NOV 30, 2026@04:54:06\rEDIT HISTORY:
+    \r  Nov 30, 2026 4:54:06 am    PROFILE,BH\r  Nov 30, 2026 4:54:06 am    PROFILE,BH\rEXTRACT
+    FLAG:          MODIFY\rLOCAL SERVICE SITE:    DEMO BH OUTREACH\rCREATED BY BH?:
+    \       YES\r\r\rSUBJECTIVE/OBJECTIVE:\r\rCOMMENT/NEXT APPOINTMENT:\r\rNOTE FORWARDED
+    TO:\r\rMEDICATIONS PRESCRIBED:\r\r\r=============== MHSS RECORD PROBLEMS (POVS)
+    ===============\rPROBLEM CODE:          F32.9\rPROBLEM CODE NARRATIV: MAJOR DEPRESSIVE
+    DISORDER, SINGLE EPISODE, UNSPECIFED\rPROVIDER NARRATIVE:    MAJOR DEPRESSIVE
+    DISORDER SINGLE EPISODE\r\r=============== MHSS RECORD PROVIDERS ===============\rPROVIDER:
+    \             PROFILE,BH\rPROVIDER DISCIPLINE:   LICENSED MEDICAL SOCIAL WORKER\rPRIMARY/SECONDARY:
+    \    PRIMARY\r"
+  sha256: 265da256b8aa1d8cd78c7123acc17cdba71f40022aee97e273bb2293d5b7b201
+- name: mhss_record_summary_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: mhss_record_summary of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: pcc_visit/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: pcc_visit of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: pcc_visit/2
+  rpc: AMHG CHECK VISIT EXISTS
+  inputs:
+  - '1'
+  context: pcc_visit of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00001VisitExists\x1E1\x1E"
+  sha256: 8b9ca3f1dfba0f054f9c0752d9144a86ea9f7e6776f8c4113d2abe5f5f629684
+- name: pcc_visit_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: pcc_visit of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: pcc_visit_choices/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: pcc_visit_choices of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: pcc_visit_choices/2
+  rpc: AMHG GET PCC VISITS
+  inputs:
+  - '1'
+  context: pcc_visit_choices of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030Date^T00005Time^T00030Location^T00030Provider^T00030Clinic^T00030ServiceCategory^T00080POV\x1E120^10/14/2026^1000^DEMO
+    IHS CLINIC^PROFILE,BH^MENTAL HEALTH (PSYCHIATRY)^AMBULATORY^F32.9-MAJOR DEPRESSIVE
+    DISORDER SINGLE EPISODE\x1E"
+  sha256: a6e4b61709092327d59706798e5adb831d9d8afefac2968de8c0596e3da0cd44
+- name: pcc_visit_choices_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: pcc_visit_choices of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: pcc_visit_display/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '120'
+  context: pcc_visit_display of DFN 990017's pcc_visit, asked as DFN 990017
+  raw_return: "5\0^3261014.1^A^990017^^0"
+  sha256: 91c7eaf4ca3d4452e54e1a6b9c6de85e1064e02792c529f600232be53934974d
+- name: pcc_visit_display/2
+  rpc: AMHG GET PCC RECORD DISPLAY
+  inputs:
+  - '120'
+  context: pcc_visit_display of DFN 990017's pcc_visit, asked as DFN 990017
+  raw_return: "6\0T00250Data\x1EPatient Name:          QUEBEC,SAGE\x1EChart #:               990017\x1EDate
+    of Birth:         JUN 09, 2001\x1ESex:                   F\x1EVisit IEN:             120\x1E\x1E===============
+    VISIT FILE ===============\x1EVISIT/ADMIT DATE&TIME: OCT 14, 2026@10:00\x1EDATE
+    VISIT CREATED:    NOV 30, 2026\x1ETYPE:                  TRIBE-638 PROGRAM\x1EPATIENT
+    NAME:          QUEBEC,SAGE\x1ELOC. OF ENCOUNTER:     DEMO IHS CLINIC\x1ESERVICE
+    CATEGORY:      AMBULATORY\x1ECLINIC:                MENTAL HEALTH (PSYCHIATRY)\x1EDEPENDENT
+    ENTRY COUNT: 3\x1EDATE LAST MODIFIED:    NOV 30, 2026\x1EWALK IN/APPT:          APPOINTMENT\x1ECREATED
+    BY USER:       PROFILE,BH\x1EUSER LAST UPDATE:      PROFILE,BH\x1EOLD/UNUSED UNIQUE
+    VIS: 6064010000000120\x1EDATE/TIME LAST MODIFI: NOV 30, 2026@04:54:06\x1ECHART
+    AUDIT STATUS:    REVIEWED/COMPLETE\x1ENDW UNIQUE VISIT ID (: 000000000000120\x1E\x1E\x1E===============
+    PROVIDERs ===============\x1EPROVIDER:              PROFILE,BH\x1EAFF.DISC.CODE:
+    \        162\x1EPRIMARY/SECONDARY:     PRIMARY\x1EDATE/TIME ENTERED:     NOV 30,
+    2026@04:54:06\x1EENTERED BY:            PROFILE,BH\x1EDATE/TIME LAST MODIFI: NOV
+    30, 2026@04:54:06\x1ELAST MODIFIED BY:      PROFILE,BH\x1E\x1E===============
+    POVs ===============\x1EPOV:                   F32.9\x1EICD NARRATIVE:         Major
+    depressive disorder, single episode, unspecified\x1EPROVIDER NARRATIVE:    MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE\x1EPRIMARY SNOMED:        63161005\x1EPRIMARY
+    SNOMED PREFER: Principal\x1EDATE/TIME ENTERED:     NOV 30, 2026@04:54:06\x1EENTERED
+    BY:            PROFILE,BH\x1EDATE/TIME LAST MODIFI: NOV 30, 2026@04:54:06\x1ELAST
+    MODIFIED BY:      PROFILE,BH\x1E\x1E=============== ACTIVITY TIMEs ===============\x1EACTIVITY
+    TIME:         50\x1ETOTAL TIME:            50\x1EDATE/TIME ENTERED:     NOV 30,
+    2026@04:54:06\x1EENTERED BY:            PROFILE,BH\x1EDATE/TIME LAST MODIFI: NOV
+    30, 2026@04:54:06\x1ELAST MODIFIED BY:      PROFILE,BH\x1E"
+  sha256: 5fd72118f21b658e9c6d434e81b3d6a9f105abd1b42b62a040690a9e411e39d5
+- name: pcc_visit_display_another_patients/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '120'
+  context: pcc_visit_display of DFN 990017's pcc_visit, asked as DFN 990018
+  raw_return: "5\0^3261014.1^A^990017^^0"
+  sha256: 91c7eaf4ca3d4452e54e1a6b9c6de85e1064e02792c529f600232be53934974d
+- name: signature_status/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: signature_status of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: signature_status/2
+  rpc: AMHG GET ESIG
+  inputs:
+  - '1'
+  context: signature_status of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\0T00250Value\x1E0~0~A note must be entered before an E Sig can be
+    applied-Visit will not pass to PCC~1\x1E"
+  sha256: d75994ef3f36d099a0bb27772fc74ad6372a5a1fc8366678ad43af268b16fc95
+- name: signature_status_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: signature_status of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: suicide_form_other_information/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990017
+  context: suicide_form_other_information of DFN 990017's form, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E2^3261102^11/02/2026^DEMO-SF-2^PROFILE,BH^IDEATION
+    W/ PLAN AND INTENT^I\x1E1^3260920^09/20/2026^DEMO-SF-1^PROFILE,BH^ATTEMPT^\x1E"
+  sha256: 25398a2e6be63213af654bb6d07446fcbf9ec5ead1807d348690f78b106a1519
+- name: suicide_form_other_information/2
+  rpc: AMHG GET SUICIDE FORM ORI
+  inputs:
+  - '1'
+  context: suicide_form_other_information of DFN 990017's form, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00250OtherRelevantInformation\x1E1^Seen after the
+    overdose; safety plan made with the client.\x1E"
+  sha256: 139bf44e6e2baa293553cd963e4410f8240f99b695bfba90266089b9a158a05e
+- name: suicide_form_other_information_another_patients/1
+  rpc: AMHG GET SUICIDE FORMS
+  inputs:
+  - 2000101|5001231|990018
+  context: suicide_form_other_information of DFN 990017's form, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00030LocalCaseNumber^T00030Provider^T00080SuicidalBehavior^T00001Incomplete\x1E"
+  sha256: d4acd50e63301e69f42e5ebb200f5e45a2862c9094063583730acef64514a3ce
+- name: tiu_document/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990017
+  context: tiu_document of DFN 990017's visit, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E2^3261028^10/28/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^INDIVIDUAL TREATMENT/COUNSEL/EDUCATION-PT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E1^3261014^10/14/2026^MAJOR
+    DEPRESSIVE DISORDER SINGLE EPISODE^^MENTAL HEALTH (PSYCHIATRY)^ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^REGULAR VISIT^OUTPATIENT^PROFILE,BH^*^^^DEMO IHS CLINIC^^MENTAL HEALTH^50^3010609^\x1E"
+  sha256: 103f15380b0583f07f5fbecfc77a20e42d1374155cabed89abae37658943f147
+- name: tiu_document/2
+  rpc: AMHBH TIU IEN
+  inputs:
+  - '9002011'
+  - '1'
+  - '1108'
+  context: tiu_document of DFN 990017's visit, asked as DFN 990017
+  raw_return: "6\00"
+  sha256: 357d2d10c7c743bd0a87cd91e7007b7277f67f562cf7314042c70e75588f67c6
+- name: tiu_document_another_patients/1
+  rpc: AMHG GET VISITS
+  inputs:
+  - 2000101|5001231|990018
+  context: tiu_document of DFN 990017's visit, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00030SortDate^T00030Date^T00050POV^T00020Axis V^T00020Clinic^T00020Activity^T00020Visit
+    Type^T00020Contact Type^T00030Provider^T00001Signed^T00001EHR^T00001DeleteIntakes^T00030LocationofEncounter^T00001Group^T00080Program^T00005ActivityTime^T00030DOBI^T00001NeedsCosign\x1E"
+  sha256: 5ef14f1950405e0194eb9c995af5f7821c970ad4cd30711b20aece0194a22581
+- name: group_information/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_information of DFN 990017's group, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_information/2
+  rpc: AMHG GET GROUP INFORMATION
+  inputs:
+  - '1'
+  context: group_information of DFN 990017's group, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030PrimaryProvider^T00030Program^T00030GroupName^T00030Clinic^T00030TypeofContact^T00030EncounterLocation^T00020EncounterDate^T00010ArrivalTime^T00050CommofService^T00050Activity^T00010ActivityTime^T00250ChiefComplaint\x1E1^211~PROFILE,BH^MENTAL
+    HEALTH^SYNTH BINDING GROUP^14~MENTAL HEALTH (PSYCHIATRY)^2~OUTPATIENT^7819~DEMO
+    IHS CLINIC^2026,11,30,10,0^^8542~CALIFORNIA UNK^2~ASSESSMENT/EVALUATION-PATIENT
+    PRESENT^30^SYNTH group complaint\x1E"
+  sha256: 5578e1399d2caf005f78f65113e2f2783e27ad8be1c0d71f966df83373c6fdda
+- name: group_information_another_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_information of DFN 990017's group, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_patients of DFN 990017's group, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_patients_another_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_patients of DFN 990017's group, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_pov/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_pov of DFN 990017's group, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_pov/2
+  rpc: AMHG GET GROUP POV
+  inputs:
+  - '1'
+  context: group_pov of DFN 990017's group, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010Code^T00100Narrative\x1E"
+  sha256: 17c5513963b0927135ad93c6a6388ddfb0dd6db6c4d7a0676bf8f659a55ae058
+- name: group_pov_another_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_pov of DFN 990017's group, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_cpt/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_cpt of DFN 990017's group, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_cpt/2
+  rpc: AMHG GET GROUP CPT
+  inputs:
+  - '1'
+  context: group_cpt of DFN 990017's group, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00010Code^T00050Narrative^T00010Quantity^T00010Mod1IEN^T00010Mod1^T00010Mod2IEN^T00010Mod2\x1E"
+  sha256: a23298c1489e042a3ae1c5cc329f94ae6d36d152c2b4e0a1bb6f0096867be387
+- name: group_cpt_another_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_cpt of DFN 990017's group, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_edu/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_edu of DFN 990017's group, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_edu/2
+  rpc: AMHG GET GROUP EDU
+  inputs:
+  - '1'
+  context: group_edu of DFN 990017's group, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030EducationTopic^T00010TimeSpent^T00030LevelOfUnderstanding^T00100Comment^T00050CPT^T00030Status^T00030Goal^T00050Provider\x1E"
+  sha256: 3a1e15f2250836cffeed1e1d1a3ef82ddb4275a3c031bd941ccc8148e4fe3155
+- name: group_edu_another_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_edu of DFN 990017's group, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_soap/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_soap of DFN 990017's group, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_soap/2
+  rpc: AMHG GET GROUP SOAP
+  inputs:
+  - '1'
+  context: group_soap of DFN 990017's group, asked as DFN 990017
+  raw_return: "6\0T00250Soap\x1E"
+  sha256: 353583225ad5e276e21760a270cb55b9c1bf67d5084922404fe9f3d89dffc815
+- name: group_soap_another_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_soap of DFN 990017's group, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_secondary_providers/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_secondary_providers of DFN 990017's group, asked as DFN 990017
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253
+- name: group_secondary_providers/2
+  rpc: AMHG GET GROUP SEC PROVIDERS
+  inputs:
+  - '1'
+  context: group_secondary_providers of DFN 990017's group, asked as DFN 990017
+  raw_return: "6\0T00010BMXIEN^T00030Provider\x1E"
+  sha256: f7cf6415638f32b9930f0496a536b4d7dbfd3b0544031b6942da553ff154702b
+- name: group_secondary_providers_another_patients/1
+  rpc: AMHG GET GROUP PATIENTS
+  inputs:
+  - '1'
+  context: group_secondary_providers of DFN 990017's group, asked as DFN 990018
+  raw_return: "5\0T00010BMXIEN^T00010PatientIEN^T00010AMHREC^T00030PatientName^T00001Sex^T00010Age^T00020DOB^T00010Chart^T00030DOD\x1E1^990017^^QUEBEC,SAGE^F^25^06/09/2001^990017^\x1E"
+  sha256: b97b72e33aceafc47736237dcf1b0e6b8c374e39b12f532a537e53beb7ea7253

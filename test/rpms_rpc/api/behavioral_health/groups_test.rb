@@ -9,8 +9,9 @@ require_relative "../../captured_replies"
 # container sent (test/fixtures/captured_replies/amhg-groups-cases.yml),
 # replayed through CiaClient's GLOBAL ARRAY read, per ADR 0009: the parameter
 # each read sends, and the empty and not-on-file answers. A fresh container
-# has no BH group, so a filled row is not pinned here (rpms-rpc#622). These
-# replies are why Wire#rows and #text_lines split the frame (#673).
+# has no BH group; a filled group is pinned in patient_records_test.rb
+# (rpms-rpc#622, #919). These replies are why Wire#rows and #text_lines split
+# the frame (#673).
 class BehavioralHealthGroupsTest < Minitest::Test
   G = RpmsRpc::BehavioralHealth::Groups
   SLUG = "amhg-groups-cases"
@@ -37,26 +38,16 @@ class BehavioralHealthGroupsTest < Minitest::Test
     assert_equal [ capture("groups_none")["inputs"] ], sent(client)
   end
 
-  # GRPINFO answers one row for any IEN; for one not on file it is blank but
-  # for the IEN and the encounter-date column's empty $$VCDT text (#882).
-  def test_group_information_for_an_ien_not_on_file_is_nil
-    replay("group_information_not_on_file")
+  # Each read of one group answers only a group the patient is on
+  # (rpms-rpc#919): it reads the group's patients first, and a group not on
+  # file has none, so each answers nil with only that read sent. The group
+  # reads on a group of hers are in patient_records_test.rb.
+  %w[group_information group_patients group_cpt group_edu group_pov group_soap group_secondary_providers].each do |reader|
+    define_method("test_#{reader}_for_a_group_not_on_file_is_nil_with_only_its_patients_read") do
+      client = replay("group_patients_not_on_file")
 
-    assert_nil G.group_information(NOT_ON_FILE)
-  end
-
-  %w[group_patients group_cpt group_edu group_pov group_secondary_providers].each do |reader|
-    define_method("test_#{reader}_for_a_group_not_on_file_is_empty") do
-      client = replay("#{reader}_not_on_file")
-
-      assert_empty G.public_send(reader, NOT_ON_FILE), "#{reader}: the typed header is not a row"
-      assert_equal [ [ NOT_ON_FILE ] ], sent(client), "#{reader} sends the group IEN alone"
+      assert_nil G.public_send(reader, "4", NOT_ON_FILE), "#{reader}: no patient is on a group not on file"
+      assert_equal [ [ NOT_ON_FILE ] ], sent(client), "#{reader} reads the group's patients alone"
     end
-  end
-
-  def test_group_soap_for_a_group_not_on_file_has_no_lines
-    replay("group_soap_not_on_file")
-
-    assert_empty G.group_soap(NOT_ON_FILE), "the SOAP header (with the sequence echo) is not a line of text"
   end
 end

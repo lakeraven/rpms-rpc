@@ -66,7 +66,7 @@ class BehavioralHealthEncountersLiveTest < LiveSpec::Test
   end
 
   def test_a_record_offers_the_pcc_visit_it_links_to_and_says_it_has_one
-    choices = E.pcc_visit_choices(FIRST_VISIT)
+    choices = E.pcc_visit_choices(DFN, FIRST_VISIT)
 
     refute_empty choices
     choice = choices.first
@@ -75,16 +75,16 @@ class BehavioralHealthEncountersLiveTest < LiveSpec::Test
     assert_equal "PROFILE,BH", choice[:provider]
     assert_equal "MENTAL HEALTH (PSYCHIATRY)", choice[:clinic]
     assert_equal "F32.9-MAJOR DEPRESSIVE DISORDER SINGLE EPISODE", choice[:pov]
-    assert E.pcc_visit?(FIRST_VISIT), "SEEDBH links each BH visit to PCC"
+    assert E.pcc_visit?(DFN, FIRST_VISIT), "SEEDBH links each BH visit to PCC"
 
-    display = E.pcc_visit_display(choice[:ien])
+    display = E.pcc_visit_display(DFN, choice[:ien])
     assert_includes display, "Visit IEN:             #{choice[:ien]}"
     assert(display.any? { |line| line.start_with?("PATIENT NAME:") && line.include?("QUEBEC,SAGE") }, display.first(12).inspect)
   end
 
   def test_both_record_displays_show_the_visit_and_its_patient
-    gui = E.mhss_record_display(FIRST_VISIT)
-    vuecentric = E.mhss_record_summary(FIRST_VISIT)
+    gui = E.mhss_record_display(DFN, FIRST_VISIT)
+    vuecentric = E.mhss_record_summary(DFN, FIRST_VISIT)
 
     [ gui, vuecentric ].each do |lines|
       assert_includes lines, "Patient Name:          QUEBEC,SAGE"
@@ -107,8 +107,8 @@ class BehavioralHealthEncountersLiveTest < LiveSpec::Test
 
   def test_the_signature_check_tells_a_signed_note_from_one_still_to_write
     assert_equal({ can_sign: false, satisfied: true, message: "Note already signed, no E Sig necessary." },
-                 E.signature_status(SIGNED_VISIT))
-    unsigned = E.signature_status(FIRST_VISIT)
+                 E.signature_status(DFN, SIGNED_VISIT))
+    unsigned = E.signature_status(DFN, FIRST_VISIT)
     refute unsigned[:can_sign]
     refute unsigned[:satisfied]
     assert_match(/A note must be entered/, unsigned[:message])
@@ -116,7 +116,7 @@ class BehavioralHealthEncountersLiveTest < LiveSpec::Test
 
   def test_a_suicide_form_reads_its_other_relevant_information
     assert_equal "Seen after the overdose; safety plan made with the client.",
-                 E.suicide_form_other_information(COMPLETE_FORM)
+                 E.suicide_form_other_information(DFN, COMPLETE_FORM)
   end
 
   def test_the_patient_banner_and_pcc_problems_are_hers
@@ -140,7 +140,7 @@ class BehavioralHealthEncountersLiveTest < LiveSpec::Test
   def test_the_note_field_goes_through_tiu_and_a_seeded_record_points_at_no_document
     assert_equal 1108, E.tiu_field(3101), "a new record's SOAP note is edited through TIU field 1108"
     assert_equal 1108, E.tiu_field(3101, record_ien: SIGNED_VISIT), "the seeded note is TIU-backed, not word processing"
-    assert_nil E.tiu_document(SIGNED_VISIT, tiu_field: 1108), "SEEDBH files the note in the record, not as a TIU document"
+    assert_nil E.tiu_document(DFN, SIGNED_VISIT, tiu_field: 1108), "SEEDBH files the note in the record, not as a TIU document"
   end
 
   def test_reference_reads_answer_the_package_values
@@ -203,24 +203,27 @@ class BehavioralHealthEncountersRefusedLiveTest < LiveSpec::Test
   E = RpmsRpc::BehavioralHealth::Encounters
   R = RpmsRpc::BehavioralHealth::Reference
   DFN = "990017"
+  # Her BH visit 1's PCC visit on the demo image: its binding read (BEHOENCX
+  # GETVISIT, CIAV VUECENTRIC) answers, and the AMHG read after it is refused.
+  PCC_VISIT = "120"
   CALLS = {
     visit_list: -> { E.visit_list(DFN, from: "3000101", to: "3271231") },
     visits_all_patients: -> { E.visits_all_patients(from: "3000101", to: "3271231") },
     suicide_forms_all_patients: -> { E.suicide_forms_all_patients(from: "3000101", to: "3271231") },
-    pcc_visit_choices: -> { E.pcc_visit_choices("1") },
-    mhss_record_display: -> { E.mhss_record_display("1") },
-    mhss_record_summary: -> { E.mhss_record_summary("1") },
-    pcc_visit_display: -> { E.pcc_visit_display("1") },
+    pcc_visit_choices: -> { E.pcc_visit_choices(DFN, "1") },
+    mhss_record_display: -> { E.mhss_record_display(DFN, "1") },
+    mhss_record_summary: -> { E.mhss_record_summary(DFN, "1") },
+    pcc_visit_display: -> { E.pcc_visit_display(DFN, PCC_VISIT) },
     screening_history: -> { E.screening_history(DFN, from: "3000101", to: "3271231") },
     wellness_activities: -> { E.wellness_activities(DFN, from: "3000101", to: "3271231") },
-    signature_status: -> { E.signature_status("2") },
-    pcc_visit?: -> { E.pcc_visit?("1") },
-    suicide_form_other_information: -> { E.suicide_form_other_information("1") },
+    signature_status: -> { E.signature_status(DFN, "2") },
+    pcc_visit?: -> { E.pcc_visit?(DFN, "1") },
+    suicide_form_other_information: -> { E.suicide_form_other_information(DFN, "1") },
     pcc_problems: -> { E.pcc_problems(DFN) },
     demographics: -> { E.demographics(DFN, facility: "7819") },
     next_pcc_problem_number: -> { E.next_pcc_problem_number(DFN, facility: "7819") },
     tiu_field: -> { E.tiu_field(3101) },
-    tiu_document: -> { E.tiu_document("2", tiu_field: 1108) },
+    tiu_document: -> { E.tiu_document(DFN, "2", tiu_field: 1108) },
     activity_code: -> { R.activity_code("12") },
     activity_passes_to_pcc?: -> { R.activity_passes_to_pcc?("2") },
     health_summary_types: -> { R.health_summary_types },
