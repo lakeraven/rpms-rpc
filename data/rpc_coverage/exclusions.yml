@@ -25,9 +25,13 @@
 "CIAVMRPC SETPAR": gui_plumbing
 "CIAVMRPC SETVAR": gui_plumbing
 "ORQQCN SET ACT MENUS": gui_plumbing
+"ORQQCN2 GET CONTEXT": gui_plumbing
 "ORQQPX GET FOLDERS": gui_plumbing
 "ORQQPX NEW COVER SHEET ACTIVE": gui_plumbing
 "ORQQPX NEW REMINDERS ACTIVE": gui_plumbing
+"ORQQPX REM INSERT AT CURSOR": gui_plumbing
+"ORWCH LOADSIZ": gui_plumbing
+"ORWCH SAVESIZ": gui_plumbing
 "ORWDX WRLST": gui_plumbing
 "ORWGRPC ALLVIEWS": gui_plumbing
 "ORWGRPC GETPREF": gui_plumbing
