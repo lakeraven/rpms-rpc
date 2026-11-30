@@ -454,6 +454,12 @@ if ctx[:any_order]
   cases["Order.patient_event_ien"] = -> { RpmsRpc::Order.patient_event_ien(ctx[:any_order_dfn], ctx[:any_order]) }
 end
 cases["Order.event"] = -> { RpmsRpc::Order.event(ctx[:any_order_dfn], ctx[:patient_event]) } if ctx[:patient_event]
+if ctx[:any_order]
+  cases["Order.action_validity"] = -> { RpmsRpc::Order.action_validity(ctx[:any_order_dfn], ctx[:any_order], :discontinue) }
+  cases["Order.signature_required?"] = -> { RpmsRpc::Order.signature_required?(ctx[:any_order_dfn], ctx[:any_order]) }
+end
+cases["Order.requesting_physician_cancelled_reason_ien"] = -> { RpmsRpc::Order.requesting_physician_cancelled_reason_ien }
+cases["Medication.drug_message"] = -> { RpmsRpc::Medication.drug_message(ctx[:drug]) } if ctx[:drug]
 cases["ProgressNote.personal_titles"] = -> { RpmsRpc::ProgressNote.personal_titles }
 cases["ProgressNote.document_parameters"] = -> { RpmsRpc::ProgressNote.document_parameters(ctx[:title] || RpmsRpc::ProgressNote::PROGRESS_NOTES_CLASS) }
 cases["Medication.dea_check_fails?"] = -> { RpmsRpc::Medication.dea_check_fails?(ctx[:orderable], duz) } if ctx[:orderable]

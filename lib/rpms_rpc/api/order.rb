@@ -520,6 +520,75 @@ module RpmsRpc
     end
     shape :event, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/events/{event_ien}"
 
+    # The actions VALID^ORCACT0 judges, by the code CPRS sends for each.
+    ACTIONS = {
+      discontinue: "DC", hold: "HD", release_hold: "RL", renew: "RN", copy: "RW", change: "XX", transfer: "XFR",
+      flag: "FL", unflag: "UF", sign: "ES", verify: "VR", chart_review: "CR", complete: "CP", alert: "AL",
+      release: "MN", change_event: "EV", refill: "RF"
+    }.freeze
+
+    # Whether an action may be taken on one of the patient's orders, as the
+    # Orders tab asks before it offers the action: ORWDXA VALID (VALID^ORWDXA
+    # -> $$VALID^ORCACT0), in OR CPRS GUI CHART.
+    #
+    #   action_validity(dfn, order_ien, :release_hold)
+    #   => { valid: false, reason: "Orders not on hold cannot be released!" }
+    #
+    # +action+ is a key of ACTIONS (a Symbol or its String); +order_ien+ an ORDER (#100) IEN, or
+    # "IFN;ACT" for one action. { valid: true, reason: nil } when the routine
+    # answers nothing, else false with its reason. +provider_duz+, the
+    # signed-on user by default, is read only to renew an IV order.
+    #
+    # ORWDXA VALID takes the order alone, so this takes the patient too and
+    # asks only about an order on the patient's list (patients_orders, ORWORR
+    # AGET under the :all filter; rpms-rpc#919): nil for an order that is not
+    # the patient's, with only that read sent; nil, with nothing sent, for an
+    # action that is not a key of ACTIONS, or a DFN, id or provider that is
+    # not one.
+    def action_validity(dfn, order_ien, action, provider_duz = nil)
+      code = ACTIONS[action.to_s.to_sym]
+      provider_duz ||= RpmsRpc.client.duz
+      return nil unless code && strict_positive_id?(dfn.to_s) && strict_positive_id?(provider_duz.to_s)
+      return nil unless order_ien.to_s.match?(/\A[1-9]\d*(;[1-9]\d*)?\z/) && patients_order?(dfn, order_ien.to_s.split(";").first)
+
+      reason = DataMapper.order_action_valid.fetch_scalar(order_ien.to_s, code, provider_duz.to_s).to_s.strip
+      { valid: reason.empty?, reason: reason.empty? ? nil : reason }
+    end
+    shape :action_validity, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/{order_ien}/action-validity"
+
+    # Whether one of the patient's orders requires a signature, as the
+    # signing dialog asks of each order: ORWD1 SIG4ONE (SIG4ONE^ORWD1), in OR
+    # CPRS GUI CHART. true for 1, false for 0; any other reply raises
+    # Client::RpcError.
+    #
+    # It takes the order alone, so this asks only about an order on the
+    # patient's list (patients_orders; rpms-rpc#919): nil for an order that
+    # is not the patient's, with only that read sent; nil, with nothing sent,
+    # for a DFN or an id that is not a positive integer or IFN;ACT.
+    def signature_required?(dfn, order_ien)
+      return nil unless strict_positive_id?(dfn.to_s) && order_ien.to_s.match?(/\A[1-9]\d*(;[1-9]\d*)?\z/)
+      return nil unless patients_order?(dfn, order_ien.to_s.split(";").first)
+
+      raw = DataMapper.order_signature_required.fetch_scalar(order_ien.to_s).to_s
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWD1 SIG4ONE answered #{raw.inspect}, neither 0 nor 1") unless %w[0 1].include?(raw)
+
+      raw == "1"
+    end
+    shape :signature_required?, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/{order_ien}/signature-required"
+
+    # The ORDER REASON (#100.03) the discontinue dialog files when the
+    # requesting provider cancels an order, Requesting Physician Cancelled
+    # (synonym REQ): ORWDXA DCREQIEN (DCREQIEN^ORWDXA), in OR CPRS GUI
+    # CHART, as an IEN; nil when the site has no such reason.
+    def requesting_physician_cancelled_reason_ien
+      raw = DataMapper.order_requesting_physician_cancelled_reason.fetch_scalar.to_s
+      return nil if raw.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("ORWDXA DCREQIEN answered #{raw.inspect}, not an IEN") unless strict_positive_id?(raw)
+
+      raw.to_i
+    end
+    shape :requesting_physician_cancelled_reason_ien, resource: "orders", verb: "GET", path: "/orders/requesting-physician-cancelled-reason-ien"
+
     # The fields of each order named, as the Orders tab refreshes a list:
     # ORWORR GET4LST (GET4V11^ORWORR -> GETFLDS). +order_ids+ are ORDER
     # (#100) IENs, or "IFN;ACT" for one action.

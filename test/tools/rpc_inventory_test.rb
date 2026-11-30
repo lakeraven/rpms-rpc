@@ -135,10 +135,12 @@ class RpcInventoryTest < Minitest::Test
   def test_excluded_carries_the_reviewed_reasons_only
     assert_equal 33, rows.count { |r| r["excluded"] == "gui_plumbing" }
     assert_equal 40, rows.count { |r| r["excluded"] == "legacy_tier" }
-    assert_equal [ "", "gui_plumbing", "legacy_tier" ], rows.map { |r| r["excluded"] }.uniq.sort
-    assert_equal %w[gui_plumbing write_needs_fixture legacy_tier], I::REVIEWED
+    assert_equal 1, rows.count { |r| r["excluded"] == "stock_defect" }
+    assert_equal [ "", "gui_plumbing", "legacy_tier", "stock_defect" ], rows.map { |r| r["excluded"] }.uniq.sort
+    assert_equal %w[gui_plumbing write_needs_fixture legacy_tier stock_defect], I::REVIEWED
+    assert_equal %w[excluded excluded], row("AMHBH ENCOUNTER FORM").values_at("disposition_iris", "disposition_ydb")
     assert_equal "", row("ADE APPT ADD")["excluded"]
-    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 33, legacy_tier 40; sent by a wrapper anyway: none."
+    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 33, legacy_tier 40, stock_defect 1; sent by a wrapper anyway: none."
   end
 
   # Every RPC a release registers has exactly one disposition there, the first that holds: excluded by review,
@@ -150,8 +152,8 @@ class RpcInventoryTest < Minitest::Test
       assert registered.all? { |r| I::DISPOSITIONS.key?(r["disposition_#{e}"]) }, "#{e}: an RPC it registers has no disposition"
       assert_equal registered.size, I.tally_dispositions(rows, e).values.sum, "#{e}: the dispositions do not sum to the registered total"
     end
-    assert_equal({ "proven" => 45, "excluded" => 73, "unreachable" => 604, "unaccounted" => 4870 }, I.tally_dispositions(rows, "iris"))
-    assert_equal({ "proven" => 44, "excluded" => 73, "unreachable" => 604, "unaccounted" => 4871 }, I.tally_dispositions(rows, "ydb"))
+    assert_equal({ "proven" => 45, "excluded" => 74, "unreachable" => 604, "unaccounted" => 4869 }, I.tally_dispositions(rows, "iris"))
+    assert_equal({ "proven" => 44, "excluded" => 74, "unreachable" => 604, "unaccounted" => 4870 }, I.tally_dispositions(rows, "ydb"))
     assert_equal %w[proven proven], row("ORWU USERINFO").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[excluded excluded], row("CIAVMRPC GETPAR").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[unreachable unreachable], row("ADE APPT ADD").values_at("disposition_iris", "disposition_ydb")
@@ -159,9 +161,9 @@ class RpcInventoryTest < Minitest::Test
     assert_equal %w[proven unaccounted], row("ORWRP REPORT TEXT").values_at("disposition_iris", "disposition_ydb")
     assert_empty I.problems(rows, releases, I.context_clients(ROOT))
     md = files["rpc-inventory.md"]
-    assert_includes md, "| **not yet accounted for** | 4870 | 4871 |"
+    assert_includes md, "| **not yet accounted for** | 4869 | 4870 |"
     assert_includes md, "| registered (the sum) | 5592 | 5592 |"
-    assert_includes md, "**Not yet accounted for** on either release (4871), VueCentric-observed first, with the recorded calls: `BEHOUSCX HASKEYS` (33),"
+    assert_includes md, "**Not yet accounted for** on either release (4870), VueCentric-observed first, with the recorded calls: `BEHOUSCX HASKEYS` (33),"
   end
 
   # An RPC lakeraven-ehr calls is never excluded: excluding one fails the inventory, naming it.
