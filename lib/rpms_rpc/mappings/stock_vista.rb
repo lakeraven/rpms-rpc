@@ -1219,6 +1219,47 @@ module RpmsRpc
       m.scalar :controlled
     end
 
+    # The order signing and event reads, in OR CPRS GUI CHART.
+    # DEATEXT^ORDEA: the OR DEA TEXT parameter (SYS), one line each.
+    DataMapper.define(:order_dea_text) do |m|
+      m.rpc "ORDEA DEATEXT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # SIGINFO^ORDEA: what the signature dialog shows for controlled
+    # substance orders: the patient's name, "Date of Issuance: ", "Provider: ",
+    # the user's institution's address lines, then "DEA: " (and "  DEA X: ").
+    DataMapper.define(:order_dea_signing_info) do |m|
+      m.rpc "ORDEA SIGINFO"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # GETBYIFN^ORWORR: one order's "~IFN;ACT^..." header and "t" text lines,
+    # as GET4LST answers each order.
+    DataMapper.define(:order_by_ifn) do |m|
+      m.rpc "ORWORR GETBYIFN"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :line
+    end
+
+    # ODPTEVID^OREVNTX1: the order's PATIENT EVENT (#100.2), its #100 piece
+    # 17; nothing when it has none.
+    DataMapper.define(:order_patient_event) do |m|
+      m.rpc "OREVNTX1 ODPTEVID"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :event
+    end
+
+    # GTEVT^OREVNTX1: a PATIENT EVENT's OE/RR RELEASE EVENT (#100.5), as
+    # TYPE^EVENT^NAME^DISPLAY TEXT^DIALOG; nothing for an event not on file.
+    DataMapper.define(:order_event) do |m|
+      m.rpc "OREVNTX1 GTEVT"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :row
+    end
+
     # PERSLIST^TIUSRVD: the user's PERSONAL DOCUMENT TYPE LIST (#8925.98) for
     # a class, iTITLE^NAME rows, then dTITLE^NAME for the user's default.
     DataMapper.define(:tiu_personal_title_list) do |m|

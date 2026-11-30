@@ -246,6 +246,11 @@ unless ctx[:any_order]
   entry = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.end_with?(";DPT(") }
   ctx[:any_order], ctx[:any_order_dfn] = entry[:ien], entry[:pieces].first.split(";").first if entry
 end
+# The release-event read takes the first delayed event of the order's patient.
+if ctx[:any_order]
+  events = run.call("Order.delayed_events(any order's patient)") { RpmsRpc::Order.delayed_events(ctx[:any_order_dfn]) }
+  ctx[:patient_event] = Array(events).first&.dig(:event_ien)
+end
 # Consult.find reads a request only when its patient's list gives it. The discovered demo patient has no consult, so then
 # the consult reads take the first REQUEST/CONSULTATION (#123) on file and its patient (.02).
 consults = run.call("Consult.for_patient") { RpmsRpc::Consult.for_patient(ctx[:dfn]) }
@@ -442,6 +447,13 @@ if ctx[:orderable] && ctx[:drug]
   cases["Medication.quantity_for_days"] = -> { RpmsRpc::Medication.quantity_for_days(d, drug_ien: ctx[:drug], days_supply: 30, doses: q2h) }
 end
 cases["Order.controlled_substance?"] = -> { RpmsRpc::Order.controlled_substance?(ctx[:any_order_dfn], ctx[:any_order]) } if ctx[:any_order]
+cases["Order.dea_text"] = -> { RpmsRpc::Order.dea_text }
+cases["Order.dea_signing_info"] = -> { RpmsRpc::Order.dea_signing_info(d) }
+if ctx[:any_order]
+  cases["Order.find"] = -> { RpmsRpc::Order.find(ctx[:any_order_dfn], ctx[:any_order]) }
+  cases["Order.patient_event_ien"] = -> { RpmsRpc::Order.patient_event_ien(ctx[:any_order_dfn], ctx[:any_order]) }
+end
+cases["Order.event"] = -> { RpmsRpc::Order.event(ctx[:any_order_dfn], ctx[:patient_event]) } if ctx[:patient_event]
 cases["ProgressNote.personal_titles"] = -> { RpmsRpc::ProgressNote.personal_titles }
 cases["ProgressNote.document_parameters"] = -> { RpmsRpc::ProgressNote.document_parameters(ctx[:title] || RpmsRpc::ProgressNote::PROGRESS_NOTES_CLASS) }
 cases["Medication.dea_check_fails?"] = -> { RpmsRpc::Medication.dea_check_fails?(ctx[:orderable], duz) } if ctx[:orderable]

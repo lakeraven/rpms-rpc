@@ -404,6 +404,122 @@ module RpmsRpc
     end
     shape :delayed_events, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/delayed-events"
 
+    # The text the signature dialog requires a provider to read before
+    # signing a controlled substance order: ORDEA DEATEXT (DEATEXT^ORDEA), in
+    # OR CPRS GUI CHART, the system's OR DEA TEXT parameter, one string per
+    # line. [] when the site sets none.
+    def dea_text
+      DataMapper.order_dea_text.lines!.map(&:to_s)
+    end
+    shape :dea_text, resource: "orders", verb: "GET", path: "/orders/dea-text"
+
+    # What the signature dialog shows for a controlled substance order:
+    # ORDEA SIGINFO (SIGINFO^ORDEA), in OR CPRS GUI CHART.
+    #
+    #   dea_signing_info(dfn, provider_duz = nil)
+    #   => { patient:, issued_on:, provider:, address: [lines], dea:, dea_x: }
+    #
+    # +patient+ is the patient's name, +issued_on+ the server's today as a
+    # Date, +provider+ the provider's name (the signed-on user by default),
+    # +address+ the user's INSTITUTION (#4) address lines (or the routine's
+    # "No Address on record" lines), +dea+ the provider's DEA number and
+    # +dea_x+ the detox number, nil when there is none. nil, with nothing
+    # sent, for a DFN or provider that is not a positive integer. A reply off
+    # this layout raises Client::RpcError.
+    def dea_signing_info(dfn, provider_duz = nil)
+      provider_duz ||= RpmsRpc.client.duz
+      return nil unless strict_positive_id?(dfn.to_s) && strict_positive_id?(provider_duz.to_s)
+
+      lines = DataMapper.order_dea_signing_info.lines!(dfn.to_s, provider_duz.to_s).map(&:to_s)
+      issued = lines[1].to_s[/\ADate of Issuance: (.+)\z/, 1]
+      provider = lines[2].to_s[/\AProvider: (.*)\z/, 1]
+      dea, dea_x = lines.last.to_s.match(/\ADEA: (.*?)(?:  DEA X: (.*))?\z/)&.captures
+      unless lines.size >= 4 && issued && provider && lines.last.to_s.start_with?("DEA: ")
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORDEA SIGINFO answered #{lines.size} lines off the signature dialog's layout")
+      end
+
+      { patient: lines[0], issued_on: (Date.strptime(issued, "%b %d, %Y") rescue nil), provider: provider,
+        address: lines[3...-1], dea: dea.to_s.empty? ? nil : dea, dea_x: dea_x.to_s.empty? ? nil : dea_x }
+    end
+    shape :dea_signing_info, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/dea-signing-info"
+
+    # One of the patient's orders, as the Orders tab reads one: ORWORR
+    # GETBYIFN (GETBYIFN^ORWORR), in OR CPRS GUI CHART. +order_id+ is an
+    # ORDER (#100) IEN, the order's current action, or "IFN;ACT" for one
+    # action. The fields are summaries' (the header and its text lines).
+    #
+    # ORWORR GETBYIFN takes the order alone, so find takes the patient too
+    # and reads only an order on the patient's list (patients_orders, ORWORR
+    # AGET under the :all filter; rpms-rpc#919): nil for an order that is not
+    # the patient's, with only that read sent; nil, with nothing sent, for a
+    # DFN or an id that is not a positive integer or IFN;ACT. A line off the
+    # layout raises Client::RpcError.
+    def find(dfn, order_ien)
+      return nil unless strict_positive_id?(dfn.to_s) && order_ien.to_s.match?(/\A[1-9]\d*(;[1-9]\d*)?\z/)
+      return nil unless patients_order?(dfn, order_ien.to_s.split(";").first)
+
+      order = DataMapper.order_by_ifn.lines!(order_ien.to_s).each_with_object([]) do |line, orders|
+        if line.start_with?("~") then orders << details_header(line.delete_prefix("~").split("^", -1))
+        elsif line.start_with?("t") && orders.last then orders.last[:text] << line.delete_prefix("t")
+        else raise Client::RpcError, "ORWORR GETBYIFN answered #{line.inspect}"
+        end
+      end.first
+      order&.tap { |o| o[:text].pop while o[:text].last&.strip&.empty? }
+    end
+    shape :find, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/{order_ien}"
+
+    # The PATIENT EVENT (#100.2) one of the patient's orders is delayed
+    # until: OREVNTX1 ODPTEVID (ODPTEVID^OREVNTX1), in OR CPRS GUI CHART, as
+    # an IEN; nil when the order waits on none.
+    #
+    # It takes the order alone, so this reads only an order on the patient's
+    # list (patients_orders; rpms-rpc#919): nil for an order that is not the
+    # patient's, with only that read sent; nil, with nothing sent, for a DFN
+    # or an order IEN that is not a positive integer.
+    def patient_event_ien(dfn, order_ien)
+      return nil unless strict_positive_id?(dfn.to_s) && strict_positive_id?(order_ien.to_s)
+      return nil unless patients_order?(dfn, order_ien)
+
+      raw = DataMapper.order_patient_event.fetch_scalar(order_ien.to_s).to_s
+      return nil if raw.empty?
+      raise Client::RpcError, RpmsRpc.sanitize_error("OREVNTX1 ODPTEVID answered #{raw.inspect}, not an IEN") unless strict_positive_id?(raw)
+
+      raw.to_i
+    end
+    shape :patient_event_ien, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/{order_ien}/event-ien"
+
+    EVENT_TYPES = { "A" => :admission, "D" => :discharge, "T" => :transfer, "O" => :operating_room, "M" => :manual_release }.freeze
+
+    # One of the patient's delayed-order events, as the release dialog reads
+    # it: OREVNTX1 GTEVT (GTEVT^OREVNTX1), in OR CPRS GUI CHART, the OE/RR
+    # RELEASE EVENT (#100.5) the PATIENT EVENT (#100.2) stands for.
+    #
+    #   event(dfn, event_ien) => { type:, event_ien:, name:, display_name:, dialog_ien: }
+    #
+    # +type+ is :admission, :discharge, :transfer, :operating_room or
+    # :manual_release (the parent event's type when it has one). It takes
+    # the patient event alone, so this reads only an event on the patient's
+    # delayed-event list (delayed_events, OREVNTX PAT): nil for an event the
+    # list does not give, with only that read sent; nil, with nothing sent,
+    # for a DFN or an IEN that is not a positive integer. A reply off the
+    # layout raises Client::RpcError.
+    def event(dfn, event_ien)
+      return nil unless strict_positive_id?(dfn.to_s) && strict_positive_id?(event_ien.to_s)
+      return nil unless delayed_events(dfn).any? { |e| e[:event_ien] == event_ien.to_i }
+
+      raw = DataMapper.order_event.fetch_scalar(event_ien.to_s).to_s
+      return nil if raw.empty?
+
+      type, ien, name, display, dialog = raw.split("^", -1)
+      unless EVENT_TYPES.key?(type) && strict_positive_id?(ien.to_s) && !name.to_s.empty?
+        raise Client::RpcError, RpmsRpc.sanitize_error("OREVNTX1 GTEVT answered #{raw.inspect}, not TYPE^EVENT^NAME^DISPLAY^DIALOG")
+      end
+
+      { type: EVENT_TYPES.fetch(type), event_ien: ien.to_i, name: name, display_name: display.to_s.empty? ? nil : display,
+        dialog_ien: strict_positive_id?(dialog.to_s) ? dialog.to_i : nil }
+    end
+    shape :event, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/events/{event_ien}"
+
     # The fields of each order named, as the Orders tab refreshes a list:
     # ORWORR GET4LST (GET4V11^ORWORR -> GETFLDS). +order_ids+ are ORDER
     # (#100) IENs, or "IFN;ACT" for one action.

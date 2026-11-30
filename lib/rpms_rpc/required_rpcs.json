@@ -385,8 +385,12 @@
     ],
     "RpmsRpc::Order": [
       "ORDEA CSVALUE",
+      "ORDEA DEATEXT",
+      "ORDEA SIGINFO",
       "OREVNTX PAT",
       "OREVNTX1 DLGIEN",
+      "OREVNTX1 GTEVT",
+      "OREVNTX1 ODPTEVID",
       "ORIMO ISIVQO",
       "ORWDX SAVE",
       "ORWDX SEND",
@@ -404,6 +408,7 @@
       "ORWORDG IEN",
       "ORWORR AGET",
       "ORWORR GET4LST",
+      "ORWORR GETBYIFN",
       "ORWPFSS IS PFSS ACTIVE?",
       "ORWU VALIDSIG"
     ],
@@ -3710,12 +3715,30 @@
         "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
       ]
     },
-    "OREVNTX PAT": {
+    "ORDEA DEATEXT": {
       "methods": {
-        "RpmsRpc::Order.delayed_events": "read"
+        "RpmsRpc::Order.dea_text": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+        "test/fixtures/captured_replies/order-signing-event-reads.yml"
+      ]
+    },
+    "ORDEA SIGINFO": {
+      "methods": {
+        "RpmsRpc::Order.dea_signing_info": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-signing-event-reads.yml"
+      ]
+    },
+    "OREVNTX PAT": {
+      "methods": {
+        "RpmsRpc::Order.delayed_events": "read",
+        "RpmsRpc::Order.event": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml",
+        "test/fixtures/captured_replies/order-signing-event-reads.yml"
       ]
     },
     "OREVNTX1 DLGIEN": {
@@ -3724,6 +3747,22 @@
       },
       "replies": [
         "test/fixtures/captured_replies/order-dialog-lookups.yml"
+      ]
+    },
+    "OREVNTX1 GTEVT": {
+      "methods": {
+        "RpmsRpc::Order.event": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-signing-event-reads.yml"
+      ]
+    },
+    "OREVNTX1 ODPTEVID": {
+      "methods": {
+        "RpmsRpc::Order.patient_event_ien": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-signing-event-reads.yml"
       ]
     },
     "ORIMO IMOLOC": {
@@ -4246,7 +4285,9 @@
       "methods": {
         "RpmsRpc::Order.action_text": "read",
         "RpmsRpc::Order.controlled_substance?": "read",
+        "RpmsRpc::Order.find": "read",
         "RpmsRpc::Order.list": "read",
+        "RpmsRpc::Order.patient_event_ien": "read",
         "RpmsRpc::Order.result": "read",
         "RpmsRpc::Order.result_history": "read",
         "RpmsRpc::Order.summaries": "read"
@@ -4254,6 +4295,7 @@
       "replies": [
         "test/fixtures/captured_replies/order-consult-lab-reads.yml",
         "test/fixtures/captured_replies/order-reads.yml",
+        "test/fixtures/captured_replies/order-signing-event-reads.yml",
         "test/fixtures/captured_replies/pce-dosing-title-reads.yml"
       ]
     },
@@ -4263,6 +4305,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/order-consult-lab-reads.yml"
+      ]
+    },
+    "ORWORR GETBYIFN": {
+      "methods": {
+        "RpmsRpc::Order.find": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-signing-event-reads.yml"
       ]
     },
     "ORWPCE ANYTIME": {
