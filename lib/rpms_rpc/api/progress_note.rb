@@ -15,7 +15,7 @@ module RpmsRpc
   # CONSULT?, TIU ISPRF, TIU REQUIRES COSIGNATURE, TIU LONG LIST OF TITLES,
   # and its signing checks: ORWTIU CHKTXT, TIU GET REQUEST, TIU ID CAN
   # ATTACH, TIU ID CAN RECEIVE, TIU PERSONAL TITLE LIST, TIU GET DOCUMENT
-  # PARAMETERS.
+  # PARAMETERS, TIU ONE VISIT NOTE?, TIU WAS THIS SAVED?.
   #
   # Each call sends the actuals its routine declares (Text Integration
   # Utility/Routines in the FOIA source) and reads the reply the way the
@@ -332,6 +332,60 @@ module RpmsRpc
       document_parameters_row(zero, users)
     end
     shape :document_parameters, resource: "progress-notes", verb: "GET", path: "/progress-notes/titles/{title_ien}/document-parameters"
+
+    VISIT_STRING = /\A[1-9]\d*;\d{7}(\.\d+)?;[A-Z]\z/
+
+    # Whether a note of the title can no longer be added to the visit, as
+    # the note editor asks before it creates one: TIU ONE VISIT NOTE?
+    # (TIUVISIT^TIUSRVA), in OR CPRS GUI CHART. True when the title allows
+    # one note per visit (its TIU DOCUMENT PARAMETERS .1, ALLOW >1 RECORDS
+    # PER VISIT, is NO) and the patient already has one on the visit.
+    #
+    #   one_visit_note_exists?(dfn, title_ien, "3;3261130.08;A") => false
+    #
+    # The visit string is LOCATION;FILEMAN DATE;SERVICE CATEGORY. nil, with
+    # nothing sent, for an argument that is not one, and when the routine
+    # answers nothing (a build without OR*3.0*195). A reply other than 0 or
+    # 1 raises Client::RpcError.
+    def one_visit_note_exists?(dfn, title_ien, visit_string)
+      return nil if invalid_id?(dfn) || invalid_id?(title_ien) || !visit_string.to_s.match?(VISIT_STRING)
+
+      raw = DataMapper.tiu_one_visit_note.fetch_scalar(title_ien.to_s, dfn.to_s, visit_string.to_s)
+      return nil if raw.nil?
+      raise Client::RpcError, RpmsRpc.sanitize_error("TIU ONE VISIT NOTE? answered #{raw.inspect}, neither 0 nor 1") unless %w[0 1].include?(raw.to_s)
+
+      raw.to_s == "1"
+    end
+    shape :one_visit_note_exists?, resource: "progress-notes", verb: "GET",
+                                   path: "/patients/{dfn}/progress-notes/titles/{title_ien}/one-visit-note-exists"
+
+    # Whether one of the patient's notes was committed, as the note editor
+    # asks when it opens a note: TIU WAS THIS SAVED? (SAVED^TIUSRVP1), in OR
+    # CPRS GUI CHART.
+    #
+    #   saved_state(dfn, note_ien) => { saved: true, reason: nil }
+    #
+    # "0^reason" answers saved: false with the routine's reason: the user,
+    # the transcriber, the author or the expected cosigner was disconnected
+    # while editing it (the "ASAVE" index of TIU DOCUMENT, #8925). Anything
+    # else raises Client::RpcError.
+    #
+    # TIU WAS THIS SAVED? takes the note alone, so saved_state takes the
+    # patient too and asks only about a note of that patient (PatientNote,
+    # TIU GET ALERT INFO; rpms-rpc#919): nil for a note that is not the
+    # patient's, with only that read sent; nil, with nothing sent, for a DFN
+    # or a note IEN that is not a positive integer.
+    def saved_state(dfn, note_ien)
+      return nil unless note_ids?(dfn, note_ien)
+      return nil unless PatientNote.patients?(dfn, note_ien)
+
+      raw = DataMapper.tiu_was_saved.fetch_scalar(note_ien.to_s).to_s
+      flag, reason = raw.split("^", 2)
+      raise Client::RpcError, RpmsRpc.sanitize_error("TIU WAS THIS SAVED? answered #{raw.inspect}, neither 1 nor 0^reason") unless raw == "1" || (flag == "0" && !reason.to_s.empty?)
+
+      { saved: flag == "1", reason: flag == "1" ? nil : reason }
+    end
+    shape :saved_state, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/saved-state"
 
     # LOCK(ERR,TIUDA) (TIUSRVP.m:210): true when the lock is held (ERR=0,
     # TIUSRVP.m:211), false on "1^ Another session has this record

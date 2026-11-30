@@ -248,6 +248,7 @@
     ],
     "RpmsRpc::DgPatientSelect": [
       "DG CHK PAT MEANS TEST REQUIRED",
+      "DG CHK PAT/DIV MEANS TEST",
       "DGWPT CLINRNG",
       "DGWPT DIEDON",
       "DGWPT SELCHK",
@@ -290,6 +291,7 @@
       "ORWPCE ANYTIME",
       "ORWPCE GET SET OF CODES",
       "ORWPCE HASCPT",
+      "ORWPCE VISIT",
       "ORWPT APPTLST"
     ],
     "RpmsRpc::ExamComponent": [
@@ -336,7 +338,8 @@
     ],
     "RpmsRpc::Location": [
       "DDR GETS ENTRY DATA",
-      "DDR LISTER"
+      "DDR LISTER",
+      "ORIMO IMOLOC"
     ],
     "RpmsRpc::Measurement": [
       "BEHOENCX GETVISIT",
@@ -425,6 +428,7 @@
       "DG SENSITIVE RECORD ACCESS",
       "DG SENSITIVE RECORD BULLETIN",
       "ORPRF HASFLG",
+      "ORWCIRN FACLIST",
       "ORWPT CWAD",
       "ORWPT FULLSSN",
       "ORWPT ID INFO",
@@ -530,10 +534,12 @@
       "TIU ISPRF",
       "TIU LOCK RECORD",
       "TIU LONG LIST OF TITLES",
+      "TIU ONE VISIT NOTE?",
       "TIU PERSONAL TITLE LIST",
       "TIU REQUIRES COSIGNATURE",
       "TIU SET DOCUMENT TEXT",
-      "TIU UNLOCK RECORD"
+      "TIU UNLOCK RECORD",
+      "TIU WAS THIS SAVED?"
     ],
     "RpmsRpc::Referral": [
       "BMC ADD C32 PRINT LOG",
@@ -3543,6 +3549,14 @@
         "test/fixtures/captured_replies/dgwpt.yml"
       ]
     },
+    "DG CHK PAT/DIV MEANS TEST": {
+      "methods": {
+        "RpmsRpc::DgPatientSelect.means_test_message": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/patient-visit-setup-reads.yml"
+      ]
+    },
     "DG SENSITIVE RECORD ACCESS": {
       "methods": {
         "RpmsRpc::DgSensitive.check_access": "non_idempotent_write",
@@ -3657,6 +3671,14 @@
       },
       "replies": [
         "test/fixtures/captured_replies/order-dialog-lookups.yml"
+      ]
+    },
+    "ORIMO IMOLOC": {
+      "methods": {
+        "RpmsRpc::Location.imo_authorized?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/patient-visit-setup-reads.yml"
       ]
     },
     "ORIMO ISIVQO": {
@@ -3917,6 +3939,14 @@
         "test/fixtures/captured_replies/clinical-data.yml",
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml"
+      ]
+    },
+    "ORWCIRN FACLIST": {
+      "methods": {
+        "RpmsRpc::Patient.remote_facilities": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/patient-visit-setup-reads.yml"
       ]
     },
     "ORWD DT": {
@@ -4279,6 +4309,14 @@
         "test/fixtures/captured_replies/clinical-event.yml"
       ]
     },
+    "ORWPCE VISIT": {
+      "methods": {
+        "RpmsRpc::Encounter.visit_types": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/patient-visit-setup-reads.yml"
+      ]
+    },
     "ORWPFSS IS PFSS ACTIVE?": {
       "methods": {
         "RpmsRpc::Order.pfss_active?": "read"
@@ -4558,6 +4596,7 @@
         "RpmsRpc::ProgressNote.interdisciplinary_attachable": "read",
         "RpmsRpc::ProgressNote.interdisciplinary_receivable": "read",
         "RpmsRpc::ProgressNote.request_reference": "read",
+        "RpmsRpc::ProgressNote.saved_state": "read",
         "RpmsRpc::ProgressNote.title_ien": "read"
       },
       "replies": [
@@ -4565,6 +4604,7 @@
         "test/fixtures/captured_replies/note-reads-patient.yml",
         "test/fixtures/captured_replies/note-signing-reads.yml",
         "test/fixtures/captured_replies/note-title-reads.yml",
+        "test/fixtures/captured_replies/patient-visit-setup-reads.yml",
         "test/fixtures/captured_replies/progress-note.yml"
       ]
     },
@@ -4658,6 +4698,14 @@
         "test/fixtures/captured_replies/note-signing-reads.yml"
       ]
     },
+    "TIU ONE VISIT NOTE?": {
+      "methods": {
+        "RpmsRpc::ProgressNote.one_visit_note_exists?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/patient-visit-setup-reads.yml"
+      ]
+    },
     "TIU PERSONAL TITLE LIST": {
       "methods": {
         "RpmsRpc::ProgressNote.personal_titles": "read"
@@ -4741,6 +4789,14 @@
       "replies": [
         "test/fixtures/captured_replies/progress-note.yml",
         "test/fixtures/captured_replies/tiu-authorization.yml"
+      ]
+    },
+    "TIU WAS THIS SAVED?": {
+      "methods": {
+        "RpmsRpc::ProgressNote.saved_state": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/patient-visit-setup-reads.yml"
       ]
     },
     "TIU WHICH SIGNATURE ACTION": {
