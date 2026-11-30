@@ -230,7 +230,9 @@ unless ctx[:note]
   document = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
   ctx[:note], ctx[:note_dfn] = document[:ien], document[:pieces].first if document
 end
-orders =run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
+# The note's title, for the title reads the note editor makes.
+ctx[:title] = run.call("ProgressNote.title_ien") { RpmsRpc::ProgressNote.title_ien(ctx[:note]) } if ctx[:note]
+orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
 # Order.summaries takes ORDER (#100) ids: the discovered patient's first order, or when it has none the first order on file.
 ctx[:any_order] = ctx[:order]
@@ -369,6 +371,10 @@ cases["ESignature.which_action"] = -> { RpmsRpc::ESignature.which_action(ctx[:no
 cases["ClinicalEvent.visit_for_note"] = -> { RpmsRpc::ClinicalEvent.visit_for_note(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
 cases["ClinicalEvent.visit_status"] = -> { RpmsRpc::ClinicalEvent.visit_status(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
 cases["ClinicalEvent.note_visit_string"] = -> { RpmsRpc::ClinicalEvent.note_visit_string(ctx[:note]) } if ctx[:note]
+cases["ProgressNote.title_print_name"] = -> { RpmsRpc::ProgressNote.title_print_name(ctx[:title]) } if ctx[:title]
+cases["ProgressNote.consult_title?"] = -> { RpmsRpc::ProgressNote.consult_title?(ctx[:title]) } if ctx[:title]
+cases["ProgressNote.record_flag_title?"] = -> { RpmsRpc::ProgressNote.record_flag_title?(ctx[:title]) } if ctx[:title]
+cases["ProgressNote.requires_cosignature?"] = -> { RpmsRpc::ProgressNote.requires_cosignature?(ctx[:title]) } if ctx[:title]
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
 cases["Order.summaries"] = -> { RpmsRpc::Order.summaries([ ctx[:any_order] ]) } if ctx[:any_order]

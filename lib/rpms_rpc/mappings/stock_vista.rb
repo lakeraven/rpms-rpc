@@ -904,6 +904,47 @@ module RpmsRpc
       m.scalar :result
     end
 
+    # The note-title reads the note editor makes, in OR CPRS GUI CHART only.
+    # GETTITLE^TIUSRVA: piece 1 of the note's zero node, a #8925.1 IEN, 0 for
+    # a note not on file.
+    DataMapper.define(:tiu_document_title) do |m|
+      m.rpc "TIU GET DOCUMENT TITLE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :title_ien
+    end
+
+    # GETPNAME^TIUSRVP1 -> $$PNAME^TIULC1: the title's print name, empty for
+    # a title not on file.
+    DataMapper.define(:tiu_title_print_name) do |m|
+      m.rpc "TIU GET PRINT NAME"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :print_name
+    end
+
+    # ISCNSLT^TIUCNSLT: 1 when the title is under the CONSULTS class, else 0.
+    DataMapper.define(:tiu_title_is_consult) do |m|
+      m.rpc "TIU IS THIS A CONSULT?"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :consult
+    end
+
+    # ISPRFTTL^TIUPRF2: 1 when the title's parent is PATIENT RECORD FLAG CAT I
+    # or CAT II, else 0.
+    DataMapper.define(:tiu_title_is_record_flag) do |m|
+      m.rpc "TIU ISPRF"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :record_flag
+    end
+
+    # REQCOS(TIUY,TIUTYP,TIUDA,TIUSER,TIUDT)^TIUSRVA -> $$REQCOSIG^TIULP: 1
+    # when a note of the title needs a cosigner for the user on the date,
+    # else 0. A blank TIUSER is the signed-on DUZ; a blank date is today.
+    DataMapper.define(:tiu_requires_cosignature) do |m|
+      m.rpc "TIU REQUIRES COSIGNATURE"
+      m.context "OR CPRS GUI CHART"
+      m.scalar :required
+    end
+
     # LOCK(ERR,TIUDA)^TIUSRVP (TIUSRVP.m:210-212): 0 = locked,
     # "1^ Another session has this record locked." = not.
     DataMapper.define(:tiu_lock_record) do |m|
