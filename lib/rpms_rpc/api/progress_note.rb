@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../mappings"
+require_relative "../patient_note"
 
 module RpmsRpc
   # Symbolic API for TIU progress notes — create, list, fetch, edit, lock.
@@ -75,12 +76,23 @@ module RpmsRpc
     end
     shape :list, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes"
 
-    def fetch_text(note_ien)
-      return nil if invalid_id?(note_ien)
+    # One of the patient's notes, as text: TIU GET RECORD TEXT
+    # (TGET^TIUSRVR1).
+    #
+    #   fetch_text(dfn, note_ien) => "..."
+    #
+    # TIU GET RECORD TEXT takes the note alone, so fetch_text takes the
+    # patient too and reads only a note of that patient (PatientNote,
+    # TIU GET ALERT INFO; rpms-rpc#919). nil for a note that is not the
+    # patient's, with only that read sent; nil, with nothing sent, for a
+    # DFN or a note IEN that is not a positive integer.
+    def fetch_text(dfn, note_ien)
+      return nil unless [ dfn, note_ien ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+      return nil unless PatientNote.patients?(dfn, note_ien)
 
       DataMapper.tiu_get_record_text.fetch_text(note_ien.to_s)
     end
-    shape :fetch_text, resource: "progress-notes", verb: "GET", path: "/progress-notes/{note_ien}/text"
+    shape :fetch_text, resource: "progress-notes", verb: "GET", path: "/patients/{dfn}/progress-notes/{note_ien}/text"
 
     # CANDO(TIUY,TIUDA,TIUACT) (TIUSRVA.m:20): may the signed-on user take
     # +action+ on the note? 1 is yes (TIUSRVA.m:30); "0^reason" is no

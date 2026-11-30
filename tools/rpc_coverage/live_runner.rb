@@ -208,11 +208,13 @@ puts "using DFN=#{ctx[:dfn]}"
 
 visits = run.call("Encounter.for_patient") { RpmsRpc::Encounter.for_patient(ctx[:dfn]) }
 ctx[:visit] = first_ien(visits, :visit_ien, :ien, :id)
+ctx[:visit_dfn] = ctx[:dfn] if ctx[:visit]
 # Encounter.for_patient lists no visit for the demo patients, so the visit-scoped reads take the first VISIT (#9000010)
-# on file, which may be another patient's.
+# on file and its patient (.05): each visit read answers only for a visit of the patient it is asked about.
 unless ctx[:visit]
   on_file = run.call("DdrFileman.lister(VISIT)") { RpmsRpc::DdrFileman.lister(file: "9000010", fields: ".05", flags: "IP", max: "1") }
-  ctx[:visit] = first_ien(on_file && on_file[:entries], :ien)
+  entry = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.match?(/\A[1-9]\d*\z/) }
+  ctx[:visit], ctx[:visit_dfn] = entry[:ien], entry[:pieces].first if entry
 end
 # VueCentric's visit list (BEHOENCX VISITLST) gives the discovered patient's own visit, for the read of its providers.
 own_visits = run.call("Encounter.visits") { RpmsRpc::Encounter.visits(ctx[:dfn]) }
@@ -381,19 +383,19 @@ cases = {
 cases["Vital.template"] = -> { RpmsRpc::Vital.template(d, RpmsRpc::Encounter.visit_string(ctx[:location], today, "A")) } if ctx[:location]
 cases["Reminders.applicable"] = -> { RpmsRpc::Reminders.applicable(d, ctx[:location]) } # location optional: sent empty when unknown (#238)
 cases["BehavioralHealth.visit_information"] = -> { RpmsRpc::BehavioralHealth.visit_information(ctx[:visit]) } if ctx[:visit]
-cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit]) } if ctx[:visit]
-cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit]) } if ctx[:visit]
-cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit]) } if ctx[:visit]
-cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit], duz) } if ctx[:visit]
+cases["Pov.for_visit"] = -> { RpmsRpc::Pov.for_visit(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["ChiefComplaint.for_visit"] = -> { RpmsRpc::ChiefComplaint.for_visit(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["PatientEducation.problem_linked"] = -> { RpmsRpc::PatientEducation.problem_linked(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["Encounter.activity_time"] = -> { RpmsRpc::Encounter.activity_time(ctx[:visit_dfn], ctx[:visit], duz) } if ctx[:visit]
 cases["Encounter.providers"] = -> { RpmsRpc::Encounter.providers(d, ctx[:own_visit]) } if ctx[:own_visit]
 cases["Notifications.message"] = -> { RpmsRpc::Notifications.message(ctx[:alert]) } if ctx[:alert]
-cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note]) } if ctx[:note]
+cases["ProgressNote.fetch_text"] = -> { RpmsRpc::ProgressNote.fetch_text(ctx[:note_dfn], ctx[:note]) } if ctx[:note]
 # what VueCentric asks before it edits or signs a note, and the PCE reads that find the note's visit
 cases["ProgressNote.authorize"] = -> { RpmsRpc::ProgressNote.authorize(ctx[:note]) } if ctx[:note]
-cases["ESignature.which_action"] = -> { RpmsRpc::ESignature.which_action(ctx[:note], duz) } if ctx[:note]
+cases["ESignature.which_action"] = -> { RpmsRpc::ESignature.which_action(ctx[:note_dfn], ctx[:note], duz) } if ctx[:note]
 cases["ClinicalEvent.visit_for_note"] = -> { RpmsRpc::ClinicalEvent.visit_for_note(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
 cases["ClinicalEvent.visit_status"] = -> { RpmsRpc::ClinicalEvent.visit_status(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
-cases["ClinicalEvent.note_visit_string"] = -> { RpmsRpc::ClinicalEvent.note_visit_string(ctx[:note]) } if ctx[:note]
+cases["ClinicalEvent.note_visit_string"] = -> { RpmsRpc::ClinicalEvent.note_visit_string(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
 cases["ProgressNote.title_print_name"] = -> { RpmsRpc::ProgressNote.title_print_name(ctx[:title]) } if ctx[:title]
 cases["ProgressNote.consult_title?"] = -> { RpmsRpc::ProgressNote.consult_title?(ctx[:title]) } if ctx[:title]
 cases["ProgressNote.record_flag_title?"] = -> { RpmsRpc::ProgressNote.record_flag_title?(ctx[:title]) } if ctx[:title]

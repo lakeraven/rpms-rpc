@@ -17,16 +17,20 @@ require_relative "../captured_replies"
 # Piece 21 is SNOMEDTX, piece 4 of $$CONC^BSTSAPI: the concept's
 # description, not its ID (V POV 1101). The concept ID is not in the row.
 # The reply is the build's, recorded in encounter-save.yml (save/6): the
-# V POV BEHOENPC SAVE filed for SNOMED 35489007 on visit 119.
+# V POV BEHOENPC SAVE filed for SNOMED 35489007 on visit 119. for_visit reads
+# the visit's patient first (BEHOENCX GETVISIT, rpms-rpc#919); that reply is
+# the build's answer for one of DFN 4's visits (pcc-vfile-reads.yml,
+# pov_visit/1), standing in here because this test reads only the row.
 class PovGetPiecesTest < Minitest::Test
   def teardown
     RpmsRpc.reset!
   end
 
   def captured_row
-    client = CapturedReplies::ReplayCiaClient.new("BGOVPOV GET" => [ CapturedReplies.raw("encounter-save", "save/6") ])
+    client = CapturedReplies::ReplayCiaClient.new("BEHOENCX GETVISIT" => [ CapturedReplies.raw("pcc-vfile-reads", "pov_visit/1") ],
+                                                  "BGOVPOV GET" => [ CapturedReplies.raw("encounter-save", "save/6") ])
     RpmsRpc.configure { |cfg| cfg.client = client }
-    rows = RpmsRpc::Pov.for_visit(119)
+    rows = RpmsRpc::Pov.for_visit(4, 119)
     assert_equal 1, rows.size, rows.inspect
     rows.first
   end

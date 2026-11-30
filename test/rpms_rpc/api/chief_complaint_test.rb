@@ -38,7 +38,8 @@ class ChiefComplaintTest < Minitest::Test
     [ nil, "", "0", "-3", "12a", "118^1" ].each do |visit|
       assert_equal :invalid_visit, RpmsRpc::ChiefComplaint.record(visit, "Cough")[:error], visit.inspect
     end
-    assert_empty RpmsRpc::ChiefComplaint.for_visit("0")
+    assert_empty RpmsRpc::ChiefComplaint.for_visit(4, "0")
+    assert_empty RpmsRpc::ChiefComplaint.for_visit("0", 118)
     assert_empty @client.calls
   end
 end

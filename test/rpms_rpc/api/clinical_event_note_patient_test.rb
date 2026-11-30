@@ -277,19 +277,28 @@ class ClinicalEventNotePatientTest < Minitest::Test
     assert_empty client.calls
   end
 
-  # -- note_visit_string: NOTEVSTR takes no DFN, so it is unscoped -------------
+  # -- note_visit_string: answers only the requested patient's note (#919) ----
 
-  def test_note_visit_string_makes_no_ownership_read
+  def test_note_visit_string_answers_nil_for_another_patients_note
     client = use RecordingClient.new(owner_reply: "#{NOTE}^#{OTHER}^903")
-    clinical_event.note_visit_string(NOTE)
 
-    assert_equal [ [ "ORWPCE NOTEVSTR", NOTE ] ], client.calls
+    assert_nil clinical_event.note_visit_string(NOTE, OWNER)
+    assert_equal [ [ "TIU GET ALERT INFO", NOTE ] ], client.calls
   end
 
-  def test_note_visit_string_does_not_need_the_ownership_read_served
-    client = use RecordingClient.new(served: IN_SCOPE_RPCS)
-    clinical_event.note_visit_string(NOTE)
+  def test_note_visit_string_answers_nil_when_the_notes_patient_is_not_proven
+    [ "-1", "", "#{NOTE}^^903", "99^#{OWNER}^903" ].each do |reply|
+      client = use RecordingClient.new(owner_reply: reply)
 
-    assert_equal [ [ "ORWPCE NOTEVSTR", NOTE ] ], client.calls
+      assert_nil clinical_event.note_visit_string(NOTE, OWNER), reply.inspect
+      assert_equal [ [ "TIU GET ALERT INFO", NOTE ] ], client.calls, reply.inspect
+    end
+  end
+
+  def test_note_visit_string_needs_the_ownership_read_served
+    client = use RecordingClient.new(served: IN_SCOPE_RPCS)
+
+    assert_nil clinical_event.note_visit_string(NOTE, OWNER)
+    assert_empty client.calls
   end
 end

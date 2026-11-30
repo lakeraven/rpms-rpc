@@ -25,7 +25,8 @@ end
 # TIU GET ALERT INFO (under OR CPRS GUI CHART) and send the ORWPCE RPC only when it
 # is the DFN passed. Any other answer raises ClinicalEvent::NotePatientMismatchError
 # and sends no ORWPCE RPC. Note 0 looks the visit up by DFN on the server and makes
-# no ownership read. note_visit_string takes no DFN and is unscoped.
+# no ownership read. note_visit_string reads the note's patient the same way and
+# answers nil, sending no ORWPCE RPC, for a note that is not the DFN's (#919).
 class ClinicalEventTest < Minitest::Test
   include OrwpceReadHelpers
 
@@ -136,12 +137,12 @@ class ClinicalEventTest < Minitest::Test
     assert_equal [ [ "ORWPCE HASVISIT", "0", "990003", LOCATION, VISIT_DATETIME ] ], client.calls
   end
 
-  def test_note_visit_string_sends_orwpce_notevstr_note_ien
+  def test_note_visit_string_reads_the_notes_patient_then_sends_orwpce_notevstr_note_ien
     client = RecordingClient.new
     use(client)
-    clinical_event.note_visit_string(NOTE_IEN)
+    clinical_event.note_visit_string(NOTE_IEN, DFN)
 
-    assert_equal [ [ "ORWPCE NOTEVSTR", NOTE_IEN ] ], client.calls
+    assert_equal [ [ "TIU GET ALERT INFO", NOTE_IEN ], [ "ORWPCE NOTEVSTR", NOTE_IEN ] ], client.calls
   end
 
   def test_pce_for_note_sends_orwpce_pce4note_params_from_capture
@@ -271,8 +272,10 @@ class ClinicalEventTest < Minitest::Test
   def test_note_visit_string_sends_nothing_for_invalid_note_ien
     use NoWireClient.new
     (INVALID_NOTE_IDS + [ 0, "0" ]).each do |bad|
-      assert_nil clinical_event.note_visit_string(bad), bad.inspect
+      assert_nil clinical_event.note_visit_string(bad, DFN), bad.inspect
     end
+    assert_nil clinical_event.note_visit_string(NOTE_IEN, nil)
+    assert_nil clinical_event.note_visit_string(NOTE_IEN, "0")
   end
 
   def test_pce_for_note_sends_nothing_for_invalid_note_ien
@@ -448,7 +451,7 @@ class ClinicalEventTest < Minitest::Test
     visit_for_note: [ "visit_for_note_3", [ NOTE_IEN, DFN, VISIT_STRING ] ],
     has_visit?: [ "has_visit_3", [ NOTE_IEN, DFN, "", "" ] ],
     visit_status: [ "has_visit_3", [ NOTE_IEN, DFN, "", "" ] ],
-    note_visit_string: [ "note_visit_string_3", [ NOTE_IEN ] ],
+
     pce_for_note: [ "pce_for_note_3", [ NOTE_IEN, DFN, VISIT_STRING ] ],
     immunization_types: [ "immunization_types", [] ],
     skin_test_types: [ "skin_test_types", [] ],
@@ -541,15 +544,6 @@ class ClinicalEventTest < Minitest::Test
     assert_sent_as_recorded
   end
 
-  def test_note_visit_string_returns_the_parsed_visit_string
-    replay("note_visit_string_3")
-
-    row = clinical_event.note_visit_string("3")
-    assert_equal 3, row[:location_ien]
-    assert_equal "3260902.0255", row[:datetime_raw]
-    assert_equal "A", row[:service_category]
-    assert_sent_as_recorded
-  end
 
   def test_has_visit_is_true_for_notes_with_a_visit
     %w[3 5].each do |note|

@@ -48,7 +48,7 @@ class PccVfileCapturedReadsTest < Minitest::Test
   end
 
   def test_a_visits_purpose_of_visit_reads_the_detailed_row
-    pov = only(replay("pov_visit") { RpmsRpc::Pov.for_visit(4) })
+    pov = only(replay("pov_visit") { RpmsRpc::Pov.for_visit(4, 4) })
 
     assert_equal [ 4, "J20.9", "Acute bronchitis | ", "PRIMARY", "MANAGER,SYSTEM", 4, true, "Acute bronchitis", "3", 509_328 ],
                  pov.values_at(:ien, :icd_code, :narrative, :primary_or_secondary, :provider_name, :visit_ien, :visit_locked,
@@ -76,7 +76,7 @@ class PccVfileCapturedReadsTest < Minitest::Test
   end
 
   def test_education_linked_to_a_problem_on_the_visit
-    linked = replay("education_problem_linked") { RpmsRpc::PatientEducation.problem_linked(2) }
+    linked = replay("education_problem_linked") { RpmsRpc::PatientEducation.problem_linked(4, 2) }
 
     assert_equal [ { problem_ien: 3, topic: "Acute bronchitis-EXERCISE", documented_on: Date.new(2026, 9, 3), provider_duz: 4,
                      provider: "MANAGER,SYSTEM", ien: 2, code: "Acute bronchitis", subtopic: "EXERCISE", level: "FAIR", minutes: 5,
@@ -100,13 +100,30 @@ class PccVfileCapturedReadsTest < Minitest::Test
   end
 
   def test_activity_time_of_a_visit_and_provider
-    assert_equal({ ien: 1, activity_minutes: 30, travel_minutes: 30 }, replay("activity_time") { RpmsRpc::Encounter.activity_time(4, 4) })
+    assert_equal({ ien: 1, activity_minutes: 30, travel_minutes: 30 }, replay("activity_time") { RpmsRpc::Encounter.activity_time(4, 4, 4) })
   end
 
   def test_a_visits_chief_complaint_names_its_author
     visit = CapturedReplies.flow_calls(SLUG, "chief_complaint").first.last.first
-    complaint = only(replay("chief_complaint") { RpmsRpc::ChiefComplaint.for_visit(visit) })
+    complaint = only(replay("chief_complaint") { RpmsRpc::ChiefComplaint.for_visit(99_902, visit) })
 
     assert_equal({ ien: 2, author_duz: 206, author_name: "PROFILE,MD", text: "1.) Patient complains of ;Cough for 3 days" }, complaint)
+  end
+
+  # Each visit read sends the visit alone, so it reads the visit's patient
+  # first (BEHOENCX GETVISIT) and answers nil, sending nothing more, for a
+  # visit that is not the requested patient's (rpms-rpc#919). Visits 2 and 4
+  # are DFN 4's; the visit setup opened is DFN 99902's.
+  def test_each_visit_read_answers_only_the_requested_patients_visit
+    visit = CapturedReplies.flow_calls(SLUG, "chief_complaint_another_patients").first.last.first
+    {
+      "pov_visit_another_patients" => -> { RpmsRpc::Pov.for_visit(99_902, 4) },
+      "education_problem_linked_another_patients" => -> { RpmsRpc::PatientEducation.problem_linked(99_902, 2) },
+      "activity_time_another_patients" => -> { RpmsRpc::Encounter.activity_time(99_902, 4, 4) },
+      "chief_complaint_another_patients" => -> { RpmsRpc::ChiefComplaint.for_visit(4, visit) }
+    }.each do |flow, read|
+      assert_nil replay(flow, &read), flow
+      assert_equal [ "BEHOENCX GETVISIT" ], CapturedReplies.flow_calls(SLUG, flow).map(&:first), flow
+    end
   end
 end
