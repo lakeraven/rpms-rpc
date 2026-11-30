@@ -34,9 +34,9 @@ class OrderVisitPostingReadsLiveTest < LiveSpec::Test
   end
 
   def test_order_details_read_back_against_order
-    orders = listed("100", ".02;5;23")
-    refute_empty orders, "#100 has no order: is this the pinned image?"
-    details = RpmsRpc::Order.summaries(orders.first(3).map { |row| row[:ien] })
+    orders = listed("100", ".02;5;23").select { |row| row[:pieces][0].to_s == "#{DFN};DPT(" }
+    refute_empty orders, "DFN #{DFN} has no order in #100: is this the pinned image?"
+    details = RpmsRpc::Order.summaries(DFN, orders.first(3).map { |row| row[:ien] })
     assert_equal orders.first(3).size, details.size
     orders.first(3).zip(details).each do |row, detail|
       assert_equal row[:ien].to_i, detail[:order_id].to_i, detail.inspect
@@ -44,8 +44,8 @@ class OrderVisitPostingReadsLiveTest < LiveSpec::Test
       assert_equal row[:pieces][1].to_i, detail[:status_ien], "status is #100 field 5"
       refute_empty detail[:text], "order #{row[:ien]} has text"
     end
-    missing = RpmsRpc::Order.summaries([ 999_999_999 ]).first
-    assert_nil missing[:ordered_at], "an order not on file answers a header with only its id"
+    assert_nil RpmsRpc::Order.summaries(DFN, [ 999_999_999 ]), "an order on no list answers nil"
+    assert_nil RpmsRpc::Order.summaries(99_902, [ orders.first[:ien] ]), "Order.summaries(99902, ...) answered DFN #{DFN}'s order"
   end
 
   def test_clinical_indications_are_the_patients_coded_problems

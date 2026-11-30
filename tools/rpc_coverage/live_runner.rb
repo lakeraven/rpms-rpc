@@ -238,9 +238,12 @@ orders = run.call("Order.list") { RpmsRpc::Order.list(ctx[:dfn]) }
 ctx[:order] = first_ien(orders, :ien, :order_ien, :id)
 # Order.summaries takes ORDER (#100) ids: the discovered patient's first order, or when it has none the first order on file.
 ctx[:any_order] = ctx[:order]
+ctx[:any_order_dfn] = ctx[:dfn] if ctx[:any_order]
+# Each order read answers only for an order on its patient's list, so the first order on file comes with its patient (.02).
 unless ctx[:any_order]
   on_file = run.call("DdrFileman.lister(ORDER)") { RpmsRpc::DdrFileman.lister(file: "100", fields: ".02", flags: "IP", max: "1") }
-  ctx[:any_order] = first_ien(on_file && on_file[:entries], :ien)
+  entry = Array(on_file && on_file[:entries]).find { |e| e[:pieces].first.to_s.end_with?(";DPT(") }
+  ctx[:any_order], ctx[:any_order_dfn] = entry[:ien], entry[:pieces].first.split(";").first if entry
 end
 # Consult.find reads a request only when its patient's list gives it. The discovered demo patient has no consult, so then
 # the consult reads take the first REQUEST/CONSULTATION (#123) on file and its patient (.02).
@@ -419,7 +422,7 @@ if ctx[:orderable] && ctx[:drug]
 end
 cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
 cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
-cases["Order.summaries"] = -> { RpmsRpc::Order.summaries([ ctx[:any_order] ]) } if ctx[:any_order]
+cases["Order.summaries"] = -> { RpmsRpc::Order.summaries(ctx[:any_order_dfn], [ ctx[:any_order] ]) } if ctx[:any_order]
 cases["Consult.find"] = -> { RpmsRpc::Consult.find(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
 cases["Consult.resubmittable"] = -> { RpmsRpc::Consult.resubmittable(ctx[:consult]) } if ctx[:consult]
 cases["Lab.specimen"] = -> { RpmsRpc::Lab.specimen(ctx[:lab_dfn]) } if ctx[:lab_dfn]

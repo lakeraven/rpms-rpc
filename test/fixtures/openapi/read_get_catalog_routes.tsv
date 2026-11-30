@@ -202,7 +202,7 @@ RpmsRpc::NoteTemplate.items	GET /note-templates/{template_ien}/items
 RpmsRpc::NoteTemplate.roots	GET /users/{user_duz}/note-templates/roots
 RpmsRpc::NoteTemplate.text	GET /patients/{dfn}/note-templates/text
 RpmsRpc::Notifications.message	GET /notifications/{alert_id}/message
-RpmsRpc::Order.action_text	GET /orders/{order_ien}/action-text
+RpmsRpc::Order.action_text	GET /patients/{dfn}/orders/{order_ien}/action-text
 RpmsRpc::Order.all_sheets	GET /orders/all-sheets
 RpmsRpc::Order.checking_enabled?	GET /orders/checking-enabled
 RpmsRpc::Order.clinical_indications	GET /patients/{dfn}/orders/clinical-indications
@@ -217,7 +217,7 @@ RpmsRpc::Order.pfss_active?	GET /orders/pfss-active
 RpmsRpc::Order.result	GET /patients/{dfn}/orders/{order_ien}/result
 RpmsRpc::Order.result_history	GET /patients/{dfn}/orders/{order_ien}/result-history
 RpmsRpc::Order.sheets_for_patient	GET /patients/{dfn}/orders/sheets
-RpmsRpc::Order.summaries	GET /orders/summaries
+RpmsRpc::Order.summaries	GET /patients/{dfn}/orders/summaries
 RpmsRpc::Order.unsigned_for_patient	GET /patients/{dfn}/orders/unsigned
 RpmsRpc::Organization.find	GET /organizations/{ien}
 RpmsRpc::Orwu.dialog_datetime	GET /orwu/dialog-datetime

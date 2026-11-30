@@ -33,7 +33,7 @@ class OrderConsultLabCapturedReadsTest < Minitest::Test
   end
 
   def test_order_summaries_carry_each_orders_fields_and_text
-    orders = replay("order_summaries") { RpmsRpc::Order.summaries([ 1, 2 ]) }
+    orders = replay("order_summaries") { RpmsRpc::Order.summaries(4, [ 1, 2 ]) }
 
     assert_equal [ [ "1;1", 13, 11, "2", 206, "PROFILE,MD", "DEMO IHS CLINIC", 3 ], [ "2;1", 13, 10, "2", 206, "PROFILE,MD", nil, nil ] ],
                  orders.map { |o| o.values_at(:order_id, :display_group_ien, :status_ien, :signature_status, :provider_duz, :provider, :location, :location_ien) }
@@ -43,11 +43,11 @@ class OrderConsultLabCapturedReadsTest < Minitest::Test
                  orders.map { |o| o[:text] }
   end
 
-  def test_an_order_not_on_file_answers_its_id_alone
-    missing = replay("order_not_on_file") { RpmsRpc::Order.summaries([ 999_999_999 ]) }
-
-    assert_equal [ "999999999;1" ], missing.map { |o| o[:order_id] }
-    assert_equal [ [ nil, nil, [] ] ], missing.map { |o| o.values_at(:status_ien, :provider_duz, :text) }
+  # summaries lists the patient's orders first (ORWORR AGET) and sends
+  # ORWORR GET4LST only when every id is on that list (rpms-rpc#919).
+  def test_summaries_answer_only_the_requested_patients_orders
+    assert_nil replay("order_not_on_file") { RpmsRpc::Order.summaries(4, [ 999_999_999 ]) }
+    assert_nil replay("order_summaries_another_patients") { RpmsRpc::Order.summaries(99_902, [ 1 ]) }
   end
 
   def test_clinical_indications_are_the_patients_coded_problems

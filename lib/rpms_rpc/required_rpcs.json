@@ -3966,9 +3966,16 @@
     },
     "ORWORR AGET": {
       "methods": {
-        "RpmsRpc::Order.list": "read"
+        "RpmsRpc::Order.action_text": "read",
+        "RpmsRpc::Order.list": "read",
+        "RpmsRpc::Order.result": "read",
+        "RpmsRpc::Order.result_history": "read",
+        "RpmsRpc::Order.summaries": "read"
       },
-      "replies": []
+      "replies": [
+        "test/fixtures/captured_replies/order-consult-lab-reads.yml",
+        "test/fixtures/captured_replies/order-reads.yml"
+      ]
     },
     "ORWORR GET4LST": {
       "methods": {
