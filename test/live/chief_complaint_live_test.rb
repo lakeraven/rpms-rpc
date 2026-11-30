@@ -18,6 +18,7 @@ class ChiefComplaintLiveTest < LiveSpec::Test
   writes!
 
   DFN = 99_902 # DEMO,PATIENT TWO
+  OTHER_DFN = 4 # DEMO,PATIENT ONE
   LOCATION_IEN = 6
   NARRATIVE_FILE = "9000010.34"
   NARRATIVE_TYPE_FILE = "9999999.89"
@@ -30,9 +31,11 @@ class ChiefComplaintLiveTest < LiveSpec::Test
     assert result[:success], "ChiefComplaint.record answered #{result.inspect}"
     ien = result[:ien]
 
-    listed = RpmsRpc::ChiefComplaint.for_visit(visit)
+    listed = RpmsRpc::ChiefComplaint.for_visit(DFN, visit)
     entry = listed.find { |row| row[:ien] == ien }
     refute_nil entry, "BGOCC GET on visit #{visit} lists #{ien}: #{listed.inspect}"
+    assert_nil RpmsRpc::ChiefComplaint.for_visit(OTHER_DFN, visit),
+               "ChiefComplaint.for_visit(#{OTHER_DFN}, #{visit}) answered DFN #{DFN}'s visit"
     # GET^BGOCC (patch 25) shows a first line that is not numbered as
     # "1.) Patient complains of ;" and the line; the line is stored as sent.
     assert_equal "1.) Patient complains of ;#{text}", entry[:text]

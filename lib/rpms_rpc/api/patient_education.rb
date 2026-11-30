@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../mappings"
+require_relative "../patient_visit"
 
 module RpmsRpc
   # The patient education recorded for a patient, as VueCentric's Patient
@@ -39,7 +40,7 @@ module RpmsRpc
     # Underlying RPC: BGOVPED2 GETPVED (GETPVED^BGOVPED2), one row per
     # entry on the visit's AD index that names a problem:
     #
-    #   problem_linked(visit_ien)
+    #   problem_linked(dfn, visit_ien)
     #     => [{ problem_ien:, topic:, documented_on:, provider_duz:, provider:, ien:,
     #           code:, subtopic:, level:, minutes:, readiness_to_learn:, mnemonic: }, ...]
     #
@@ -47,8 +48,15 @@ module RpmsRpc
     # bronchitis-EXERCISE"), code and subtopic its two halves; level the
     # understanding; documented_on the event date (MM/DD/YYYY on the wire).
     # A -N^text reply raises Client::RpcError.
-    def problem_linked(visit_ien)
-      return [] if invalid_id?(visit_ien)
+    #
+    # GETPVED^BGOVPED2 takes the visit alone, so problem_linked takes the
+    # patient too and reads only one of the patient's visits
+    # (PatientVisit.read, BEHOENCX GETVISIT; rpms-rpc#919). nil for a visit
+    # that is not the patient's, with only GETVISIT sent; [], with nothing
+    # sent, for a DFN or a visit IEN that is not a positive integer.
+    def problem_linked(dfn, visit_ien)
+      return [] if invalid_id?(dfn) || invalid_id?(visit_ien)
+      return nil unless PatientVisit.read(dfn, visit_ien)
 
       DataMapper.problem_linked_education.lines!(visit_ien.to_s).map do |line|
         p = line.split("^", -1)
@@ -59,7 +67,7 @@ module RpmsRpc
           minutes: p[9].to_s.match?(/\A\d+\z/) ? p[9].to_i : nil, readiness_to_learn: blank(p[10]), mnemonic: blank(p[11]) }
       end
     end
-    shape :problem_linked, resource: "patient-education", verb: "GET", path: "/patient-education/visits/{visit_ien}/problem-linked"
+    shape :problem_linked, resource: "patient-education", verb: "GET", path: "/patients/{dfn}/patient-education/visits/{visit_ien}/problem-linked"
 
     private
 

@@ -97,7 +97,7 @@ class ServerClockWritesLiveTest < LiveSpec::Test
       saved = RpmsRpc::Vital.add(VITAL_DFN, vstr, [ { abbreviation: "WT", value: "170", units: "" } ], provider_duz: client.duz)
       assert saved[:success], saved.inspect
 
-      row = Array(RpmsRpc::Measurement.for_visit(made[:visit_ien])).find { |m| m[:type] == "WT" }
+      row = Array(RpmsRpc::Measurement.for_visit(VITAL_DFN, made[:visit_ien])).find { |m| m[:type] == "WT" }
       refute_nil row, "no WT on visit #{made[:visit_ien]}"
       taken = fields("9000010.01", "#{row[:measurement_ien]},", "1201")["1201"]
       assert_equal fm(today), taken.split(".").first, "EVENT DATE AND TIME is on the server's day"

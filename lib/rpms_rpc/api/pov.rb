@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../mappings"
+require_relative "../patient_visit"
 require_relative "../shape"
 require_relative "ddr_fileman"
 
@@ -31,7 +32,7 @@ module RpmsRpc
     # qualifiers, the problem it was recorded against and laterality.
     # Underlying RPC: BGOVPOV GET (GET^BGOVPOV, FORMAT 0, the detailed row).
     #
-    #   for_visit(visit_ien) => [{ ien:, visit_date:, facility_code:, facility:,
+    #   for_visit(dfn, visit_ien) => [{ ien:, visit_date:, facility_code:, facility:,
     #                              icd_code:, episodicity:, narrative:, modifier:,
     #                              onset_date:, stage:, revisit:, cause:,
     #                              injury_date:, external_cause:, place_of_injury:,
@@ -45,12 +46,19 @@ module RpmsRpc
     # and fracture are the "|"-joined pieces as sent. snomed_description is
     # the SNOMED concept's description: the row does not carry its concept
     # ID (rpms-rpc#927). A -n^text reply raises Client::RpcError.
-    def for_visit(visit_ien)
-      return [] if invalid_id?(visit_ien)
+    #
+    # GET^BGOVPOV takes the visit alone, so for_visit takes the patient too
+    # and reads only one of the patient's visits (PatientVisit.read, BEHOENCX
+    # GETVISIT; rpms-rpc#919). nil for a visit that is not the patient's,
+    # with only GETVISIT sent; [], with nothing sent, for a DFN or a visit
+    # IEN that is not a positive integer.
+    def for_visit(dfn, visit_ien)
+      return [] unless [ dfn, visit_ien ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+      return nil unless PatientVisit.read(dfn, visit_ien)
 
       DataMapper.visit_povs.fetch_many!("#{visit_ien}^^")
     end
-    shape :for_visit, resource: "purposes-of-visit", verb: "GET", path: "/visits/{visit_ien}/purposes-of-visit"
+    shape :for_visit, resource: "purposes-of-visit", verb: "GET", path: "/patients/{dfn}/purposes-of-visit/visits/{visit_ien}"
 
     # File a visit diagnosis from a problem-list entry (BGOVPOV SET). The
     # problem is required: GETDATA^BGOVPOV2 walks ^AUPNPROB(PROB,13,...) with

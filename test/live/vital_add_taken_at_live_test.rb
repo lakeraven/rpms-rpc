@@ -34,7 +34,7 @@ class VitalAddTakenAtLiveTest < LiveSpec::Test
     saved = RpmsRpc::Vital.add(DFN, vstr, [ { abbreviation: "WT", value: "169", units: "" } ], provider_duz: client.duz, taken_at: taken)
     assert saved[:success], saved.inspect
 
-    row = Array(RpmsRpc::Measurement.for_visit(visit)).find { |m| m[:type] == "WT" }
+    row = Array(RpmsRpc::Measurement.for_visit(DFN, visit)).find { |m| m[:type] == "WT" }
     refute_nil row, "no WT on visit #{visit}"
     fields = RpmsRpc::DdrFileman.gets_entry(file: "9000010.01", iens: "#{row[:measurement_ien]},", fields: ".03;1201", flags: "I")[:fields]
     assert_equal visit.to_s, fields.dig(".03", :internal)
