@@ -14,7 +14,9 @@ require "rpms_rpc/api/procedure"
 # an exam, education, a health factor, a procedure and, on visit 4, an
 # activity time; visit 2's education names a problem. Setup opens an
 # ambulatory visit for DEMO,PATIENT TWO (DFN 99902) and records a chief
-# complaint on it, as test/live/chief_complaint_live_test.rb does.
+# complaint on it, as test/live/chief_complaint_live_test.rb does. Each
+# visit read takes the patient and reads only that patient's visit; the
+# *_another_patients flows ask for another patient's visit (rpms-rpc#919).
 # rpms-rpc#957.
 PCC_STATE = {}
 
@@ -40,14 +42,23 @@ CAPTURE = {
         "and records a chief complaint on it (ChiefComplaint.record).",
   flows: {
     "pov_recent" => { about: "Pov.for_patient(4)", run: -> { RpmsRpc::Pov.for_patient(4) } },
-    "pov_visit" => { about: "Pov.for_visit(4)", run: -> { RpmsRpc::Pov.for_visit(4) } },
+    "pov_visit" => { about: "Pov.for_visit(4, 4)", run: -> { RpmsRpc::Pov.for_visit(4, 4) } },
+    "pov_visit_another_patients" => { about: "Pov.for_visit(99902, 4): visit 4 is DFN 4's",
+                                      run: -> { RpmsRpc::Pov.for_visit(99_902, 4) } },
     "exams" => { about: "ExamComponent.for_patient(4)", run: -> { RpmsRpc::ExamComponent.for_patient(4) } },
     "education" => { about: "PatientEducation.for_patient(4)", run: -> { RpmsRpc::PatientEducation.for_patient(4) } },
-    "education_problem_linked" => { about: "PatientEducation.problem_linked(2)", run: -> { RpmsRpc::PatientEducation.problem_linked(2) } },
+    "education_problem_linked" => { about: "PatientEducation.problem_linked(4, 2)",
+                                    run: -> { RpmsRpc::PatientEducation.problem_linked(4, 2) } },
+    "education_problem_linked_another_patients" => { about: "PatientEducation.problem_linked(99902, 2): visit 2 is DFN 4's",
+                                                     run: -> { RpmsRpc::PatientEducation.problem_linked(99_902, 2) } },
     "health_factors" => { about: "HealthFactor.for_patient(4)", run: -> { RpmsRpc::HealthFactor.for_patient(4) } },
     "procedures" => { about: "Procedure.for_patient(4)", run: -> { RpmsRpc::Procedure.for_patient(4) } },
-    "activity_time" => { about: "Encounter.activity_time(4, 4)", run: -> { RpmsRpc::Encounter.activity_time(4, 4) } },
-    "chief_complaint" => { about: "ChiefComplaint.for_visit(<the visit setup opened>)",
-                           run: -> { RpmsRpc::ChiefComplaint.for_visit(PCC_STATE.fetch(:visit)) } }
+    "activity_time" => { about: "Encounter.activity_time(4, 4, 4)", run: -> { RpmsRpc::Encounter.activity_time(4, 4, 4) } },
+    "activity_time_another_patients" => { about: "Encounter.activity_time(99902, 4, 4): visit 4 is DFN 4's",
+                                          run: -> { RpmsRpc::Encounter.activity_time(99_902, 4, 4) } },
+    "chief_complaint" => { about: "ChiefComplaint.for_visit(99902, <the visit setup opened>)",
+                           run: -> { RpmsRpc::ChiefComplaint.for_visit(99_902, PCC_STATE.fetch(:visit)) } },
+    "chief_complaint_another_patients" => { about: "ChiefComplaint.for_visit(4, <the visit setup opened for DFN 99902>)",
+                                            run: -> { RpmsRpc::ChiefComplaint.for_visit(4, PCC_STATE.fetch(:visit)) } }
   }
 }.freeze

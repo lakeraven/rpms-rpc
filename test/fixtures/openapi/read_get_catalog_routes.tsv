@@ -112,7 +112,7 @@ RpmsRpc::Bmx.sql_columns	GET /bmx/sql-columns
 RpmsRpc::Bmx.user_keys	GET /users/{duz}/bmx/keys
 RpmsRpc::Bmx.user_name	GET /users/{duz}/bmx/name
 RpmsRpc::Bmx.version	GET /bmx/version
-RpmsRpc::ChiefComplaint.for_visit	GET /visits/{visit_ien}/chief-complaints
+RpmsRpc::ChiefComplaint.for_visit	GET /patients/{dfn}/chief-complaints/visits/{visit_ien}
 RpmsRpc::ClinicalEvent.education_topics	GET /clinical-events/education-topics
 RpmsRpc::ClinicalEvent.exam_types	GET /clinical-events/exam-types
 RpmsRpc::ClinicalEvent.has_visit?	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/has-visit
@@ -149,7 +149,7 @@ RpmsRpc::ESignature.which_action	GET /progress-notes/{note_ien}/signatures/which
 RpmsRpc::Eligibility.codes	GET /eligibility/codes
 RpmsRpc::Eligibility.for_patient	GET /patients/{dfn}/eligibility
 RpmsRpc::EmergencyRoom.visit	GET /patients/{dfn}/emergency-rooms/visits/{visit_ien}
-RpmsRpc::Encounter.activity_time	GET /encounters/{visit_ien}/activity-time
+RpmsRpc::Encounter.activity_time	GET /patients/{dfn}/encounters/{visit_ien}/activity-time
 RpmsRpc::Encounter.anytime_encounters?	GET /encounters/anytime
 RpmsRpc::Encounter.for_patient	GET /patients/{dfn}/encounters
 RpmsRpc::Encounter.providers	GET /patients/{dfn}/encounters/{visit_ien}/providers
@@ -182,7 +182,7 @@ RpmsRpc::Lab.specimen	GET /patients/{dfn}/labs/specimen
 RpmsRpc::Location.find	GET /locations/{ien}
 RpmsRpc::Location.search	GET /locations
 RpmsRpc::Measurement.find	GET /patients/{dfn}/measurements/{measurement_ien}
-RpmsRpc::Measurement.for_visit	GET /visits/{visit_ien}/measurements
+RpmsRpc::Measurement.for_visit	GET /patients/{dfn}/measurements/visits/{visit_ien}
 RpmsRpc::Measurement.latest	GET /patients/{dfn}/measurements/latest
 RpmsRpc::Measurement.newest_by_type	GET /patients/{dfn}/measurements/newest-by-type
 RpmsRpc::Measurement.types	GET /measurements/types
@@ -233,7 +233,7 @@ RpmsRpc::Patient.search	GET /patients
 RpmsRpc::PatientApplication.for_patient	GET /patients/{dfn}/patient-applications
 RpmsRpc::PatientApplication.types	GET /patient-applications/types
 RpmsRpc::PatientEducation.for_patient	GET /patients/{dfn}/patient-education
-RpmsRpc::PatientEducation.problem_linked	GET /patient-education/visits/{visit_ien}/problem-linked
+RpmsRpc::PatientEducation.problem_linked	GET /patients/{dfn}/patient-education/visits/{visit_ien}/problem-linked
 RpmsRpc::PatientGoal.for_patient	GET /patients/{dfn}/patient-goals
 RpmsRpc::PatientProfile.aliases	GET /patients/{dfn}/patient-profiles/aliases
 RpmsRpc::PatientProfile.contacts	GET /patients/{dfn}/patient-profiles/contacts
@@ -250,7 +250,7 @@ RpmsRpc::Phr.for_patient	GET /patients/{dfn}/phr
 RpmsRpc::Phr.has_access?	GET /patients/{dfn}/phr/has-access
 RpmsRpc::Phr.referrals_for_visits	GET /phr/referrals
 RpmsRpc::Pov.for_patient	GET /patients/{dfn}/purposes-of-visit
-RpmsRpc::Pov.for_visit	GET /visits/{visit_ien}/purposes-of-visit
+RpmsRpc::Pov.for_visit	GET /patients/{dfn}/purposes-of-visit/visits/{visit_ien}
 RpmsRpc::Practitioner.find	GET /practitioners/{ien}
 RpmsRpc::Practitioner.roles	GET /users/{duz}/practitioners/roles
 RpmsRpc::Practitioner.search	GET /practitioners

@@ -20,6 +20,7 @@ class OrderVisitPostingReadsLiveTest < LiveSpec::Test
   DFN = 4 # the demo patient with an order, coded problems, a visit's activity time and a clinical warning on the pinned build
   ACTIVITY_VISIT = 4
   EDUCATION_VISIT = 2 # its V PATIENT ED entry names a problem
+  OTHER_DFN = 99_902 # DEMO,PATIENT TWO, whose visits these are not
   FLAGGED_DFN = 990_003 # the synthetic patient with an active record flag
 
   def test_delayed_events_against_patient_event
@@ -69,7 +70,7 @@ class OrderVisitPostingReadsLiveTest < LiveSpec::Test
   end
 
   def test_problem_linked_education_against_v_patient_ed
-    rows = RpmsRpc::PatientEducation.problem_linked(EDUCATION_VISIT)
+    rows = RpmsRpc::PatientEducation.problem_linked(DFN, EDUCATION_VISIT)
     refute_empty rows, "BGOVPED2 GETPVED answered nothing for visit #{EDUCATION_VISIT}: is this the pinned image?"
     rows.each do |row|
       fields = entry("9000010.16", row[:ien], ".01;.03;1103")
@@ -77,7 +78,9 @@ class OrderVisitPostingReadsLiveTest < LiveSpec::Test
       assert_equal row[:problem_ien].to_s, fields.dig("1103", :internal), "the problem is field 1103"
       assert_equal fields.dig(".01", :external), row[:topic]
     end
-    assert_empty RpmsRpc::PatientEducation.problem_linked(999_999_999)
+    assert_nil RpmsRpc::PatientEducation.problem_linked(DFN, 999_999_999), "no visit holds IEN 999999999"
+    assert_nil RpmsRpc::PatientEducation.problem_linked(OTHER_DFN, EDUCATION_VISIT),
+               "PatientEducation.problem_linked(#{OTHER_DFN}, #{EDUCATION_VISIT}) answered DFN #{DFN}'s visit"
   end
 
   def test_activity_time_against_v_activity_time
@@ -85,12 +88,15 @@ class OrderVisitPostingReadsLiveTest < LiveSpec::Test
     row = entries.find { |r| r[:pieces][1].to_s == ACTIVITY_VISIT.to_s }
     refute_nil row, "no V ACTIVITY TIME on visit #{ACTIVITY_VISIT}: is this the pinned image?"
     provider = entry("9000010.19", row[:ien], "1204").dig("1204", :internal).to_i
-    got = RpmsRpc::Encounter.activity_time(ACTIVITY_VISIT, provider)
+    got = RpmsRpc::Encounter.activity_time(DFN, ACTIVITY_VISIT, provider)
     assert_equal({ ien: row[:ien].to_i, activity_minutes: row[:pieces][0].to_i, travel_minutes: row[:pieces][2].to_i }, got)
 
-    bare = entries.map { |r| r[:pieces][1].to_i }
-    other = (1..20).find { |v| !bare.include?(v) }
-    assert_nil RpmsRpc::Encounter.activity_time(other, provider), "visit #{other} has no V ACTIVITY TIME"
+    timed = entries.map { |r| r[:pieces][1].to_i }
+    other = RpmsRpc::Encounter.visits(DFN).map { |v| v[:visit_ien].to_i }.find { |v| !timed.include?(v) }
+    refute_nil other, "every visit of DFN #{DFN} has a V ACTIVITY TIME: nothing to prove none on"
+    assert_nil RpmsRpc::Encounter.activity_time(DFN, other, provider), "visit #{other} has no V ACTIVITY TIME"
+    assert_nil RpmsRpc::Encounter.activity_time(OTHER_DFN, ACTIVITY_VISIT, provider),
+               "Encounter.activity_time(#{OTHER_DFN}, #{ACTIVITY_VISIT}) answered DFN #{DFN}'s visit"
   end
 
   def test_postings_against_tiu_document_and_record_flags

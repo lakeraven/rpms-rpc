@@ -7,7 +7,8 @@ require "rpms_rpc/api/measurement"
 # BEHOENCX GETVISIT, DDR GETS ENTRY DATA and BEHOVM2 VUNITS calls each row's
 # provenance takes. Demo patient 4's vitals (measurements 5-10) are on visit 6;
 # measurement 13 belongs to demo patient 990001 and has no EVENT DATE/TIME.
-# find lists the patient's V MEASUREMENTs (DDR LISTER) before it reads one.
+# find lists the patient's V MEASUREMENTs (DDR LISTER) before it reads one, and
+# for_visit reads the visit's patient (BEHOENCX GETVISIT) before its rows.
 # rpms-rpc#620, #919.
 Measurement = RpmsRpc::Measurement
 
@@ -27,9 +28,11 @@ CAPTURE = {
         "is filed. Every visit on the build with a measurement is ambulatory (A), so no capture holds a reported " \
         "(T, E) visit.",
   flows: {
-    "for_visit" => { about: "for_visit(6): demo patient 4's vitals and their provenance",
-                     run: -> { Measurement.for_visit(6) } },
-    "for_visit_none" => { about: "for_visit of a visit IEN no visit holds", run: -> { Measurement.for_visit(999_999) } },
+    "for_visit" => { about: "for_visit(4, 6): demo patient 4's vitals and their provenance",
+                     run: -> { Measurement.for_visit(4, 6) } },
+    "for_visit_none" => { about: "for_visit of a visit IEN no visit holds", run: -> { Measurement.for_visit(4, 999_999) } },
+    "for_visit_another_patients" => { about: "for_visit(99902, 6): visit 6 is demo patient 4's",
+                                      run: -> { Measurement.for_visit(99_902, 6) } },
     "latest" => { about: "latest(4): the newest of each type", run: -> { Measurement.latest(4) } },
     "latest_types_visit" => { about: "latest(4, types: BP and WT, visit 6)",
                               run: -> { Measurement.latest(4, types: %w[BP WT], visit_ien: 6) } },

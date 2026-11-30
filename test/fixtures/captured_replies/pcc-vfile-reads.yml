@@ -3,12 +3,12 @@
 ---
 rpc: BGOVPOV RECENT
 entry_point: RECENT^BGOVPOV
-release_tag: main-969143e3-ydb
-image: openrpms@sha256:5951e485f8e0bd5020a5d5359be74ea3825d378ebf4d24c2787bc3313d68f2b4
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-29T22:09:29Z'
+captured_at: '2026-11-30T02:25:49Z'
 note: Synthetic demo data; every flow is a read. Setup opens one ambulatory visit
   for DFN 99902 (Encounter.create) and records a chief complaint on it (ChiefComplaint.record).
 captures:
@@ -32,13 +32,27 @@ captures:
     IHS CLINIC^J20.9^Acute bronchitis, unspecified^Acute bronchitis | ^3^2^509328^1^^^10509002^\r"
   sha256: a8e366a31f613f3c9ea5644842f47ed27f9a14bccbdf53ec976b6505842a0a0d
 - name: pov_visit/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '4'
+  context: Pov.for_visit(4, 4)
+  raw_return: "5\0^3260902.12^E^4^^1"
+  sha256: d6a06c66018690aa6f8ba94c4dfce2bfed18348a5c8d976964673c4be909434e
+- name: pov_visit/2
   rpc: BGOVPOV GET
   inputs:
   - 4^^
-  context: Pov.for_visit(4)
-  raw_return: "5\04^09/02/2026^000012^DEMO IHS CLINIC^J20.9^^Acute bronchitis | ^^^^^^^^~^PRIMARY^MANAGER,SYSTEM^4^1^^Acute
+  context: Pov.for_visit(4, 4)
+  raw_return: "6\04^09/02/2026^000012^DEMO IHS CLINIC^J20.9^^Acute bronchitis | ^^^^^^^^~^PRIMARY^MANAGER,SYSTEM^4^1^^Acute
     bronchitis^ ^||^3^^Acute bronchitis, unspecified^509328^^^|\r"
-  sha256: b7d6dd4115ab4a5c43cf94e0d1a9b457dc8a0365bdf0a2dbf7f3423e833ac099
+  sha256: a826634eeb381628efffb080c30da9e7f7b32d1b93ebc447e208ca799eb68466
+- name: pov_visit_another_patients/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '4'
+  context: 'Pov.for_visit(99902, 4): visit 4 is DFN 4''s'
+  raw_return: "5\0^3260902.12^E^4^^1"
+  sha256: d6a06c66018690aa6f8ba94c4dfce2bfed18348a5c8d976964673c4be909434e
 - name: exams/1
   rpc: BGOVEXAM GET
   inputs:
@@ -61,13 +75,27 @@ captures:
     Code Selected^09/02/2026\r"
   sha256: 7cbb582c182fc93f6bf508cf06595d28c4ef48a96744e780110f333f2c958f12
 - name: education_problem_linked/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '2'
+  context: PatientEducation.problem_linked(4, 2)
+  raw_return: "5\03^3260826.1614^A^4^^1"
+  sha256: a5f6b0625c6c62f983147600d2760b43862413e5ccbbf2334cbf81386088ce88
+- name: education_problem_linked/2
   rpc: BGOVPED2 GETPVED
   inputs:
   - '2'
-  context: PatientEducation.problem_linked(2)
-  raw_return: "5\03^Acute bronchitis-EXERCISE^09/03/2026^4^MANAGER,SYSTEM^2^Acute
+  context: PatientEducation.problem_linked(4, 2)
+  raw_return: "6\03^Acute bronchitis-EXERCISE^09/03/2026^4^MANAGER,SYSTEM^2^Acute
     bronchitis^EXERCISE^FAIR^5^DISTRACTION^\r"
-  sha256: d055e04d9cd607a436652dac694466243e51d214f983d8078e14aec51af67178
+  sha256: 5c52bed7b370a4bb9e2ee62e1396b3e76b979af47bbcd3e62d57e304d69ef220
+- name: education_problem_linked_another_patients/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '2'
+  context: 'PatientEducation.problem_linked(99902, 2): visit 2 is DFN 4''s'
+  raw_return: "5\03^3260826.1614^A^4^^1"
+  sha256: a5f6b0625c6c62f983147600d2760b43862413e5ccbbf2334cbf81386088ce88
 - name: health_factors/1
   rpc: BGOVHF GET
   inputs:
@@ -90,16 +118,44 @@ captures:
     IHS CLINIC^J1670^Tetanus immune globulin inj^Tetanus immune globulin inj^^^^^9^11^4726^1^PROFILE,MD^^^0^CPT^\r"
   sha256: 286d23c11b3dbf26e100d927dd57db2c8e71c3894ce67f6e0d8ea6c4ae330cf2
 - name: activity_time/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '4'
+  context: Encounter.activity_time(4, 4, 4)
+  raw_return: "5\0^3260902.12^E^4^^1"
+  sha256: d6a06c66018690aa6f8ba94c4dfce2bfed18348a5c8d976964673c4be909434e
+- name: activity_time/2
   rpc: BGOVTM GET
   inputs:
   - 4^4
-  context: Encounter.activity_time(4, 4)
-  raw_return: "5\01^30^30"
-  sha256: 2d96db722b7b8aa6652d5ced7f53482c533cff366e7f282be22255e27ad60a36
+  context: Encounter.activity_time(4, 4, 4)
+  raw_return: "6\01^30^30"
+  sha256: af745354a83e547577854969b5766d2faa021fc6862a3b2e4f5b5fc79296b94e
+- name: activity_time_another_patients/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '4'
+  context: 'Encounter.activity_time(99902, 4, 4): visit 4 is DFN 4''s'
+  raw_return: "5\0^3260902.12^E^4^^1"
+  sha256: d6a06c66018690aa6f8ba94c4dfce2bfed18348a5c8d976964673c4be909434e
 - name: chief_complaint/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '122'
+  context: ChiefComplaint.for_visit(99902, <the visit setup opened>)
+  raw_return: "5\0^3251130.1^A^99902^^0"
+  sha256: 0f4b5c04dda7a92e325a7c9e7477874b57dc5b6b90569bb004a10a8c141af2a5
+- name: chief_complaint/2
   rpc: BGOCC GET
   inputs:
   - '122'
-  context: ChiefComplaint.for_visit(<the visit setup opened>)
-  raw_return: "5\02^206~PROFILE,MD^1\r1.) Patient complains of ;Cough for 3 days\r"
-  sha256: 9a71ca462e816eb59b61307e3541035358a2865350226e217b0676aad9afd540
+  context: ChiefComplaint.for_visit(99902, <the visit setup opened>)
+  raw_return: "6\02^206~PROFILE,MD^1\r1.) Patient complains of ;Cough for 3 days\r"
+  sha256: bca21d773100f025d71aa909ddcf7e5b135b6f3ce7f189e3c8dfbbd323ae3894
+- name: chief_complaint_another_patients/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '122'
+  context: ChiefComplaint.for_visit(4, <the visit setup opened for DFN 99902>)
+  raw_return: "5\0^3251130.1^A^99902^^0"
+  sha256: 0f4b5c04dda7a92e325a7c9e7477874b57dc5b6b90569bb004a10a8c141af2a5
