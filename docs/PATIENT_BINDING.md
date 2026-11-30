@@ -21,6 +21,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Referral.print` | the patient's referrals: BMC SEARCH REFERRAL |
 | `Consult.find` | the patient's requests: ORQQCN LIST |
 | `Consult.resubmittable` | the patient's requests: ORQQCN LIST |
+| `Consult.fetch_text` | the patient's requests: ORQQCN LIST |
 | `ChiefComplaint.for_visit` | the visit's patient: `PatientVisit.read` |
 | `Pov.for_visit` | the visit's patient: `PatientVisit.read` |
 | `PatientEducation.problem_linked` | the visit's patient: `PatientVisit.read` |

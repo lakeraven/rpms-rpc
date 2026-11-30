@@ -181,9 +181,14 @@
 "RpmsRpc::ClinicalEvent.visit_status": read
 "RpmsRpc::ClinicalReview.for_visit": read
 "RpmsRpc::ClinicalReview.record": non_idempotent_write
+"RpmsRpc::Consult.fetch_text": read
 "RpmsRpc::Consult.find": read
 "RpmsRpc::Consult.for_patient": read
+"RpmsRpc::Consult.prerequisites": read
+"RpmsRpc::Consult.provisional_diagnosis_prompt": read
 "RpmsRpc::Consult.resubmittable": read
+"RpmsRpc::Consult.services": read
+"RpmsRpc::Consult.unresolved": read
 "RpmsRpc::Coverage.add_medicaid": non_idempotent_write
 "RpmsRpc::Coverage.add_medicare": non_idempotent_write
 "RpmsRpc::Coverage.add_private_insurance": non_idempotent_write

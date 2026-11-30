@@ -1,0 +1,135 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb consult-dialog-reads.rb.
+---
+rpc: ORQQCN DETAIL
+entry_point: DETAIL^ORQQCN
+release_tag: main-ba23a823-ydb
+image: openrpms@sha256:8a0b167193266bfdbc92513e85c7817464b3d653cacfcb5c805c167104739cbb
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-11-30T17:01:28Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: text/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: Consult.fetch_text(99902, 1)
+  raw_return: "5\01^3261130.045402^p^CARDIOLOGY^Consult^^CARDIOLOGY Cons^3^C\r"
+  sha256: 276e392ed6929e3494d4d58572fd236c561373e4fc1e2509ed9fe3f5d37eaf13
+- name: text/2
+  rpc: ORQQCN DETAIL
+  inputs:
+  - '1'
+  context: Consult.fetch_text(99902, 1)
+  raw_return: "6\0Current Pat. Status:   Outpatient\r\rOrder Information\rTo Service:
+    \           CARDIOLOGY\rFrom Service:          DEMO IHS CLINIC\rRequesting Provider:
+    \  PROFILE,MD\rService is to be rendered on an OUTPATIENT basis\rPlace:                 Consultant's
+    choice\rUrgency:               \rOrderable Item:        CARDIOLOGY\rConsult:               Consult
+    Request\rReason For Request:\rEvaluate intermittent palpitations. (rpms-ops demo
+    seed consult, synthetic)\r \rInter-facility Information\rThis is not an inter-facility
+    consult request.\r\rStatus:                PENDING\rLast Action:           \r\rFacility\r
+    Activity                Date/Time/Zone      Responsible Person  Entered By\r-------------------------------------------------------------------------------\r
+    20 action?              11/30/26 04:54      PROFILE,MD          PROFILE,MD\r\rNote:
+    TIME ZONE is local if not indicated\r\rNo local TIU results or Medicine results
+    available for this consult\r==================================== END =====================================\r"
+  sha256: 9cf783a551a2a1e3d08b34e38de0c867f702a826d01d7288cb1d248060eaf59e
+- name: text_other_patient/1
+  rpc: ORQQCN LIST
+  inputs:
+  - '990051'
+  - ''
+  - ''
+  - ''
+  - ''
+  context: Consult.fetch_text(990051, 1), a request of another patient
+  raw_return: "5\0< PATIENT DOES NOT HAVE ANY CONSULTS/REQUESTS  ON FILE. >\r"
+  sha256: 73ffd094f64409b12b9c3b841c6712efc459c4d0e81e3822270b0852cb057c39
+- name: services/1
+  rpc: ORQQCN SVC W/SYNONYMS
+  inputs:
+  - '1'
+  - '1'
+  - '1'
+  context: Consult.services
+  raw_return: "5\01^ALL SERVICES^0^+^^1522\r4^CARDIOLOGY^1^^^1516\r3^CARE COORDINATION
+    HOME TELEHEALTH^1^^^1515\r6^GASTROENTEROLOGY^1^^^1518\r5^OPHTHALMOLOGY^1^^^1517\r7^SOCIAL
+    WORK^1^^^1519\r"
+  sha256: 2f2fd3642789282275afdab2500b035e4136708befaaf36b71cd0e6f2dc23288
+- name: services_for_display/1
+  rpc: ORQQCN SVC W/SYNONYMS
+  inputs:
+  - '1'
+  - '0'
+  - '0'
+  context: 'Consult.services(purpose: :display, synonyms: false)'
+  raw_return: "5\01^ALL SERVICES^0^+^^1522\r4^CARDIOLOGY^1^^^1516\r3^CARE COORDINATION
+    HOME TELEHEALTH^1^^^1515\r6^GASTROENTEROLOGY^1^^^1518\r5^OPHTHALMOLOGY^1^^^1517\r7^SOCIAL
+    WORK^1^^^1519\r"
+  sha256: 2f2fd3642789282275afdab2500b035e4136708befaaf36b71cd0e6f2dc23288
+- name: services_tracking_only/1
+  rpc: ORQQCN SVC W/SYNONYMS
+  inputs:
+  - '2'
+  - '1'
+  - '1'
+  context: 'Consult.services(start_ien: 2)'
+  raw_return: "5\02^SUICIDE HOTLINE^0^^2^1514\r"
+  sha256: dde10005878da3d3915c704b672eb0458db6e75919862e52276e39a2e0abb702
+- name: services_missing/1
+  rpc: ORQQCN SVC W/SYNONYMS
+  inputs:
+  - '999'
+  - '1'
+  - '1'
+  context: 'Consult.services(start_ien: 999)'
+  raw_return: "5\0-1^No services found\r"
+  sha256: 89140aff6ca80f788def37ec7d926a509b1149a1d819ba97116ba7d40c8ce7ae
+- name: provisional_prompt_set/1
+  rpc: ORQQCN PROVDX
+  inputs:
+  - '3'
+  context: Consult.provisional_diagnosis_prompt(3)
+  raw_return: "5\0O^L"
+  sha256: 2bfab331dd8c2a19918fb89eca74d530b618f22482cd2651e49ec718561c5c9e
+- name: provisional_prompt_unset/1
+  rpc: ORQQCN PROVDX
+  inputs:
+  - '4'
+  context: Consult.provisional_diagnosis_prompt(4)
+  raw_return: "5\0R^F"
+  sha256: b7a10c6852ab665e0237d5acb1963c29a9bc6a2a9c802b738df781105a1b830d
+- name: provisional_prompt_missing/1
+  rpc: ORQQCN PROVDX
+  inputs:
+  - '999'
+  context: Consult.provisional_diagnosis_prompt(999)
+  raw_return: "5\0^"
+  sha256: ee7480691125598b7c06af9047cc4b3a2c0089b88f5d306bc59772f809b13f71
+- name: prerequisites_none/1
+  rpc: ORQQCN2 GET PREREQUISITE
+  inputs:
+  - '4'
+  - '99902'
+  context: Consult.prerequisites(99902, 4)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: unresolved/1
+  rpc: ORQQCN UNRESOLVED
+  inputs:
+  - '99902'
+  context: Consult.unresolved(99902)
+  raw_return: "5\00^1"
+  sha256: e6aa8fa7eaa595aa528986f4f478aed25b3abfb807d62fc486cb9eac5ca27a36
+- name: unresolved_no_requests/1
+  rpc: ORQQCN UNRESOLVED
+  inputs:
+  - '990051'
+  context: Consult.unresolved(990051)
+  raw_return: "5\00^1"
+  sha256: e6aa8fa7eaa595aa528986f4f478aed25b3abfb807d62fc486cb9eac5ca27a36
