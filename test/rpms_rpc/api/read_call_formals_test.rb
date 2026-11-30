@@ -89,8 +89,8 @@ class ReadCallFormalsTest < Minitest::Test
   # DETAIL(Y,DFN,PROBIEN,ID)^ORQQPL (ORQQPL.m:21): the problem IEN is the
   # THIRD formal, so a problem detail needs the patient in front of it.
   def test_problem_details_sends_dfn_then_problem_ien
-    RpmsRpc::Problem.details(DFN, "1")
-    assert_equal [ DFN, "1" ], params_sent_to("ORQQPL DETAIL")
+    RpmsRpc::Problem.details(DFN, "4")
+    assert_equal [ DFN, "4" ], params_sent_to("ORQQPL DETAIL")
   end
 
   # EDLOAD(RETURN,DA,GMPROV,GMPVAMC)^ORQQPL1 (ORQQPL1.m:83): the problem IEN,
@@ -98,18 +98,18 @@ class ReadCallFormalsTest < Minitest::Test
   # the roll-and-scroll Problem List, GMPLUTL.m:89). GETFLDS^GMPLEDT3 reads
   # GMPVAMC unconditionally (GMPLEDT3.m:55), so an IEN-only frame died in M.
   def test_problem_edit_load_sends_ien_provider_then_institution
-    refute_nil RpmsRpc::Problem.edit_load("1", provider_duz: 206, institution_ien: 7819)
-    assert_equal [ "1", "206", "7819" ], params_sent_to("ORQQPL EDIT LOAD")
+    refute_nil RpmsRpc::Problem.edit_load(DFN, "4", provider_duz: 206, institution_ien: 7819)
+    assert_equal [ "4", "206", "7819" ], params_sent_to("ORQQPL EDIT LOAD")
   end
 
   def test_problem_edit_load_requires_the_provider_and_the_institution
-    assert_raises(ArgumentError) { RpmsRpc::Problem.edit_load("1", provider_duz: nil, institution_ien: 7819) }
-    assert_raises(ArgumentError) { RpmsRpc::Problem.edit_load("1", provider_duz: 206, institution_ien: nil) }
+    assert_raises(ArgumentError) { RpmsRpc::Problem.edit_load(DFN, "4", provider_duz: nil, institution_ien: 7819) }
+    assert_raises(ArgumentError) { RpmsRpc::Problem.edit_load(DFN, "4", provider_duz: 206, institution_ien: nil) }
     assert_empty calls, "a frame must not go out without both formals"
   end
 
   def test_problem_edit_load_sends_nothing_for_an_invalid_ien
-    assert_nil RpmsRpc::Problem.edit_load("0", provider_duz: 206, institution_ien: 7819)
+    assert_nil RpmsRpc::Problem.edit_load(DFN, "0", provider_duz: 206, institution_ien: 7819)
     assert_empty calls
   end
 

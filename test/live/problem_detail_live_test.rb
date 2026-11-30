@@ -7,7 +7,9 @@ require "rpms_rpc/api/problem"
 # Problem.details reads ORQQPL DETAIL (DETAIL^ORQQPL), in CIAV VUECENTRIC,
 # on the problems the build seeds in PROBLEM (#9000011). The reply is the
 # display report DETAIL builds, one text line per Y(I) (ORQQPL.m:26-59),
-# not a caret row (#821). These specs read only; they file nothing.
+# not a caret row (#821). details lists the patient's problems first and
+# reads only one on that list (#919). These specs read only; they file
+# nothing.
 class ProblemDetailLiveTest < LiveSpec::Test
   runs_as :provider
 
@@ -31,23 +33,22 @@ class ProblemDetailLiveTest < LiveSpec::Test
     assert_match(%r{\A  Status: (ACTIVE|INACTIVE)(/ACUTE|/CHRONIC)?\z}, status_line.to_s)
   end
 
-  # DETAIL declares DFN and never reads it (ORQQPL.m:21-59): any patient
-  # gets the same report for a problem.
-  def test_details_does_not_read_the_patient
+  # Each patient's problem answers only for that patient: another patient's
+  # list does not give it, so details answers nil.
+  def test_details_answers_only_the_problems_own_patient
     ien, dfn, = first_problem
-    other = problems.map { |_, d| d }.find { |d| d != dfn }
+    other = problems.map { |_, d| d }.uniq.find { |d| d != dfn && !listed?(d, ien) }
     flunk "PROBLEM (#{PROBLEM_FILE}) holds problems for one patient only" if other.nil?
 
-    assert_equal RpmsRpc::Problem.details(dfn, ien), RpmsRpc::Problem.details(other, ien)
+    refute_nil RpmsRpc::Problem.details(dfn, ien)
+    assert_nil RpmsRpc::Problem.details(other, ien), "Problem.details(#{other}, #{ien}) answered DFN #{dfn}'s problem"
   end
 
-  # A problem not on file dies in M: DETAIL^GMPLUTL2 leaves
-  # ORGMPL("NARRATIVE") undefined and DETAIL reads it (ORQQPL.m:26).
-  def test_details_of_a_problem_not_on_file_raises_the_m_error
+  # A problem not on file is on no patient's list, so details answers nil.
+  def test_details_of_a_problem_not_on_file_is_nil
     ien, dfn, = first_problem
     unknown = problems.map { |i, _| i.to_i }.max + 1
-    error = assert_raises(RpmsRpc::Client::RpcMError) { RpmsRpc::Problem.details(dfn, unknown) }
-    assert_includes error.message, "LVUNDEF"
+    assert_nil RpmsRpc::Problem.details(dfn, unknown)
     refute_nil ien
   end
 
@@ -63,7 +64,10 @@ class ProblemDetailLiveTest < LiveSpec::Test
     end
   end
 
+  # The first problem on its own patient's list (ORQQPL LIST, every status).
   def first_problem
-    problems.first || flunk("PROBLEM (#{PROBLEM_FILE}) holds no problem on this build")
+    problems.find { |ien, dfn| listed?(dfn, ien) } || flunk("no patient lists a problem of PROBLEM (#{PROBLEM_FILE}) on this build")
   end
+
+  def listed?(dfn, ien) = RpmsRpc::Problem.for_patient(dfn).any? { |row| row[:ien].to_s == ien.to_s }
 end

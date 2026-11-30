@@ -3,45 +3,59 @@
 ---
 rpc: ORQQPL DETAIL
 entry_point: DETAIL^ORQQPL
-release_tag: bcer-9.0-20261119-f67498c-ydb-demo
-image: ghcr.io/lakeraven/openrpms@sha256:8b68b6bc89065ecc17d60d1fdc508aceaf7ae4723cf42312fddb8a30248b8f3a
+release_tag: main-96a894ad-ydb
+image: openrpms@sha256:60e29c802ca58d3025af242b8882f7798a21ffb01dabe35877d38622bb9e762b
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROVIDER,TEST (PROV123, a published demo pair; DUZ 200)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-11-19T22:56:52Z'
+captured_at: '2026-11-30T02:54:44Z'
 note: Run on a throwaway container; every call reads.
 captures:
-- name: unknown_problem
-  inputs:
-  - '2'
-  - '999999999'
-  context: 'problem 999999999, not on file: DETAIL^GMPLUTL2 leaves ORGMPL("NARRATIVE")
-    undefined'
-  raw_return: "5\x011\rThe server has reported the following error:\r\rDETAIL+5^ORQQPL,
-    Undefined local variable: ORGMPL(\"NARRATIVE\"),150373850,-%YDB-E-LVUNDEF\r\rA
-    detailed log of the error has been created.\r"
-  sha256: 6930f61c78ed57b28fe7e800f9f93b4a4988b898f1e2ec3cb6055ed4ac2f66c1
 - name: details_seed/1
-  rpc: ORQQPL DETAIL
+  rpc: ORQQPL LIST
   inputs:
-  - '2'
-  - '1'
-  context: details of problem 1 for its patient, DFN 2
-  raw_return: "5\0*TYPE 2 DIABETES MELLITUS (Invalid Code (not found in the ICD-9-CM
-    system))\r*** The ICD code Invalid Code (not found in the ICD-9-CM system) is
-    currently inactive. ***\r \r   Onset: 4/10/23\r  Status: ACTIVE\r SC Cond: UNKNOWN\rExposure:
-    None\r \rProvider: DEMO,DOCTOR\r  Clinic: \r \rRecorded: 11/19/26, by DEMO,DOCTOR\r
-    Entered: 11/19/26, by DEMO,DOCTOR\r Updated: 11/19/26\r \r \r"
-  sha256: 411350f502f8183ce864a1f3e078904aa8e9237b1c2f51f8209f17e0bd27d7a2
-- name: details_other_patient/1
+  - '4'
+  - ''
+  context: details of problem 4 for its patient, DFN 4
+  raw_return: "5\04^Type 2 diabetes mellitus ^A^Invalid Code (not found in the ICD-9-CM
+    system)^^3260902.213244^^^#^^^ORQQPL DETAIL^#\r3^Acute bronchitis ^E^Invalid Code
+    (not found in the ICD-9-CM system)^^3260902.213131^^^#^*^^ORQQPL DETAIL^#\r5^Acute
+    urinary tract infection ^E^Invalid Code (not found in the ICD-9-CM system)^^3260902.214632^^^#^*^^ORQQPL
+    DETAIL^#\r6^Coronary atherosclerosis ^E^Invalid Code (not found in the ICD-9-CM
+    system)^^3260903.173526^^^#^*^^ORQQPL DETAIL^#\r"
+  sha256: 1c9f7abdeafc14d5ac44b76e15b66129a7417c33e8937bdb0bf80e9318954806
+- name: details_seed/2
   rpc: ORQQPL DETAIL
   inputs:
   - '4'
-  - '1'
-  context: details of problem 1 for DFN 4, not its patient
-  raw_return: "5\0*TYPE 2 DIABETES MELLITUS (Invalid Code (not found in the ICD-9-CM
+  - '4'
+  context: details of problem 4 for its patient, DFN 4
+  raw_return: "6\0Type 2 diabetes mellitus |  (Invalid Code (not found in the ICD-9-CM
     system))\r*** The ICD code Invalid Code (not found in the ICD-9-CM system) is
-    currently inactive. ***\r \r   Onset: 4/10/23\r  Status: ACTIVE\r SC Cond: UNKNOWN\rExposure:
-    None\r \rProvider: DEMO,DOCTOR\r  Clinic: \r \rRecorded: 11/19/26, by DEMO,DOCTOR\r
-    Entered: 11/19/26, by DEMO,DOCTOR\r Updated: 11/19/26\r \r \r"
-  sha256: 411350f502f8183ce864a1f3e078904aa8e9237b1c2f51f8209f17e0bd27d7a2
+    currently inactive. ***\r \r   Onset: \r  Status: ACTIVE/CHRONIC\r SC Cond: UNKNOWN\rExposure:
+    None\r \rProvider: \r  Clinic: \r \rRecorded: , by MANAGER,SYSTEM\r Entered: 9/2/26,
+    by MANAGER,SYSTEM\r Updated: 9/2/26\r \r \r"
+  sha256: d11d2feecfeafa4670457bc95a179427f6fdea8c14bb7f16056eec05bb0ff16f
+- name: details_another_patients/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '99902'
+  - ''
+  context: details of problem 4 for DFN 99902, not on DFN 99902's list
+  raw_return: "5\01^*TYPE 2 DIABETES MELLITUS^A^Invalid Code (not found in the ICD-9-CM
+    system)^3230410^3261129.231858^^^#^^^ORQQPL DETAIL^#\r2^*ESSENTIAL HYPERTENSION^A^Invalid
+    Code (not found in the ICD-9-CM system)^3240905^3261129.231858^^^#^^^ORQQPL DETAIL^#\r"
+  sha256: 882fb117bec8b8856bffa2657312b9430e41dab9d52bf3f95b15bf68aa222b2c
+- name: details_unknown/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '4'
+  - ''
+  context: details of problem 999999999, on no list
+  raw_return: "5\04^Type 2 diabetes mellitus ^A^Invalid Code (not found in the ICD-9-CM
+    system)^^3260902.213244^^^#^^^ORQQPL DETAIL^#\r3^Acute bronchitis ^E^Invalid Code
+    (not found in the ICD-9-CM system)^^3260902.213131^^^#^*^^ORQQPL DETAIL^#\r5^Acute
+    urinary tract infection ^E^Invalid Code (not found in the ICD-9-CM system)^^3260902.214632^^^#^*^^ORQQPL
+    DETAIL^#\r6^Coronary atherosclerosis ^E^Invalid Code (not found in the ICD-9-CM
+    system)^^3260903.173526^^^#^*^^ORQQPL DETAIL^#\r"
+  sha256: 1c9f7abdeafc14d5ac44b76e15b66129a7417c33e8937bdb0bf80e9318954806

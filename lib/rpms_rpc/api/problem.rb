@@ -232,12 +232,18 @@ module RpmsRpc
     # IEN: BGOPROB1 GETONE (GETONE^BGOPROB1), the read VueCentric opens a
     # problem with. The same Hash integrated answers, or nil for a problem
     # not on file or deleted.
-    def integrated_entry(ien)
-      return nil if invalid_id?(ien)
+    #
+    #   integrated_entry(dfn, ien) => problem
+    #
+    # One of the patient's problems only (rpms-rpc#919): it lists the
+    # patient's problems first (patients_problem?) and reads only an IEN on
+    # that list; nil for any other, with only the list sent.
+    def integrated_entry(dfn, ien)
+      return nil unless patients_problem?(dfn, ien)
 
       integrated_problems(integrated_lines(DataMapper.problem_integrated_one, ien.to_s, "")).first
     end
-    shape :integrated_entry, resource: "problems", verb: "GET", path: "/problems/{ien}/integrated-entry"
+    shape :integrated_entry, resource: "problems", verb: "GET", path: "/patients/{dfn}/problems/{ien}/integrated-entry"
 
     # The patient's active problems that carry a SNOMED CT concept: BGOPROB1
     # EDPROB (EDPROB^BGOPROB1, EXT=1), the list VueCentric offers when a
@@ -336,20 +342,23 @@ module RpmsRpc
     # one line per Y(I), joined with newlines; nil for an invalid id or when
     # nothing came back.
     #
-    # Formals: DETAIL(Y,DFN,PROBIEN,ID) (ORQQPL.m:21) — the problem IEN is
-    # the third formal, after the patient; DFN and ID are declared but never
-    # read, so the report is the problem's whatever DFN is sent. An IEN-only
-    # frame put the IEN in DFN and died in M on PROBIEN (#259).
+    # Formals: DETAIL(Y,DFN,PROBIEN,ID) (ORQQPL.m:21): the problem IEN is the
+    # third formal, after the patient. An IEN-only frame put the IEN in DFN
+    # and died in M on PROBIEN (#259).
+    #
+    # One of the patient's problems only (rpms-rpc#919): details lists the
+    # patient's problems first (patients_problem?) and sends ORQQPL DETAIL
+    # only for an IEN on that list; nil for any other, with only the list
+    # sent.
     #
     # The lines (ORQQPL.m:26-59): "NARRATIVE (DIAGNOSIS)", an inactive-code
     # notice when the ICD code is inactive, then labelled lines ("   Onset: ",
     # "  Status: " with /ACUTE or /CHRONIC, " SC Cond: ", "Exposure: ",
     # "Provider: ", "  Clinic: ", "Recorded: ", " Entered: ", " Updated: "),
     # comments and audit history when there are any, and " " spacer lines.
-    # They are text, not a caret row (#821). A problem not on file dies in M
-    # (DETAIL^GMPLUTL2 leaves ORGMPL("NARRATIVE") undefined), and that raises.
+    # They are text, not a caret row (#821).
     def details(dfn, ien)
-      return nil if invalid_id?(dfn) || invalid_id?(ien)
+      return nil unless patients_problem?(dfn, ien)
 
       text = DataMapper.problem_detail.fetch_text(dfn.to_s, ien.to_s)
       return nil if text.nil? || text.strip.empty?
@@ -363,25 +372,34 @@ module RpmsRpc
     # ("11/20/26"); or the single line NONE when the problem has none
     # (ORQQPL2.m:10-11). Neither the count nor NONE is a row.
     #
-    #   audit_history(ien) => [{ date: "11/20/26", text: "PROBLEM removed by ..." }, ...]
-    def audit_history(ien)
-      return [] if invalid_id?(ien)
+    #   audit_history(dfn, ien) => [{ date: "11/20/26", text: "PROBLEM removed by ..." }, ...]
+    #
+    # One of the patient's problems only (rpms-rpc#919): nil for an IEN the
+    # patient's list does not give (patients_problem?), with only the list
+    # sent; [], with nothing sent, for a DFN or IEN that is not a positive
+    # integer.
+    def audit_history(dfn, ien)
+      return [] unless ids?(dfn, ien)
+      return nil unless patients_problem?(dfn, ien)
 
       mapper = DataMapper.problem_audit_history
       mapper.lines!(ien.to_s).select { |line| line.include?("^") }.map { |line| mapper.parse_one(line) }
     end
-    shape :audit_history, resource: "problems", verb: "GET", path: "/problems/{ien}/audit-history"
+    shape :audit_history, resource: "problems", verb: "GET", path: "/patients/{dfn}/problems/{ien}/audit-history"
 
     # The problem's active notes: GETCOMM^ORQQPL2 answers one line per note,
     # the note's text alone (ORQQPL2.m:131-139), across every facility.
     #
-    #   comments(ien) => [{ comment: "..." }, ...]
-    def comments(ien)
-      return [] if invalid_id?(ien)
+    #   comments(dfn, ien) => [{ comment: "..." }, ...]
+    #
+    # One of the patient's problems only, as audit_history (rpms-rpc#919).
+    def comments(dfn, ien)
+      return [] unless ids?(dfn, ien)
+      return nil unless patients_problem?(dfn, ien)
 
       DataMapper.problem_comments.lines!(ien.to_s).map { |line| { comment: line } }
     end
-    shape :comments, resource: "problems", verb: "GET", path: "/problems/{ien}/comments"
+    shape :comments, resource: "problems", verb: "GET", path: "/patients/{dfn}/problems/{ien}/comments"
 
     def init_patient(dfn)
       return nil if invalid_id?(dfn)
@@ -404,14 +422,19 @@ module RpmsRpc
     # GMPVAMC unconditionally to find the facility's note multiple
     # (GMPLEDT3.m:55) and GMPROV to keep only that provider's notes
     # (GMPLEDT3.m:57); an IEN-only frame died in M on GMPVAMC (#364).
-    def edit_load(ien, provider_duz:, institution_ien:)
+    #
+    # One of the patient's problems only (rpms-rpc#919): nil for an IEN the
+    # patient's list does not give (patients_problem?), with only the list
+    # sent.
+    def edit_load(dfn, ien, provider_duz:, institution_ien:)
       raise ArgumentError, "provider_duz is required (got nil)" if provider_duz.nil?
       raise ArgumentError, "institution_ien is required (got nil)" if institution_ien.nil?
-      return nil if invalid_id?(ien)
+      return nil unless patients_problem?(dfn, ien)
 
       DataMapper.problem_edit_load.fetch_one(ien.to_s, provider_duz.to_s, institution_ien.to_s)
     end
-    shape :edit_load, resource: "problems", verb: "GET", path: "/problems/{ien}/institutions/{institution_ien}/edit-load"
+    shape :edit_load, resource: "problems", verb: "GET",
+                      path: "/patients/{dfn}/problems/{ien}/institutions/{institution_ien}/edit-load"
 
     private
 
@@ -613,6 +636,20 @@ module RpmsRpc
 
     def invalid_id?(value)
       value.nil? || value.to_s.strip.empty? || value.to_i <= 0
+    end
+
+    def ids?(*values) = values.all? { |value| value.to_s.match?(/\A[1-9]\d*\z/) }
+
+    # Whether the problem is one of the patient's: on the list for_patient
+    # reads (ORQQPL PROBLEM LIST with STATUS "", every status). The reads
+    # that take a problem IEN alone (details, integrated_entry,
+    # audit_history, comments, edit_load) ask this first and read nothing
+    # else for an IEN the list does not give (rpms-rpc#919). False, with
+    # nothing sent, for a DFN or IEN that is not a positive integer.
+    def patients_problem?(dfn, ien)
+      return false unless ids?(dfn, ien)
+
+      for_patient(dfn).any? { |row| row[:ien].to_s == ien.to_s }
     end
   end
 end

@@ -61,7 +61,7 @@ class MissingRpcLiveTest < LiveSpec::Test
   IS_RPC_AVAILABLE_RPC = "XWB IS RPC AVAILABLE"
 
   DFN = 4 # DEMO,PATIENT ONE on the pinned build (patient_live_test.rb)
-  PROBLEM_IEN = 1
+  PROBLEM_IEN = 4 # DEMO,PATIENT ONE's diabetes, on its own problem list
   CLINIC_IEN = 7
 
   # Served, but the routine fails with an M error on the pinned build (#364),
@@ -81,11 +81,11 @@ class MissingRpcLiveTest < LiveSpec::Test
     "Problem.lex_search" => [ :read, [ "ORQQPL PROBLEM LEX SEARCH" ], -> { RpmsRpc::Problem.lex_search("diabetes") } ],
     "Problem.clinic_search" => [ :read, [ "ORQQPL CLIN SRCH" ], -> { RpmsRpc::Problem.clinic_search(CLINIC_IEN) } ],
     "Problem.details" => [ :read, [ "ORQQPL DETAIL" ], -> { RpmsRpc::Problem.details(DFN, PROBLEM_IEN) } ],
-    "Problem.audit_history" => [ :read, [ "ORQQPL AUDIT HIST" ], -> { RpmsRpc::Problem.audit_history(PROBLEM_IEN) } ],
-    "Problem.comments" => [ :read, [ "ORQQPL PROB COMMENTS" ], -> { RpmsRpc::Problem.comments(PROBLEM_IEN) } ],
+    "Problem.audit_history" => [ :read, [ "ORQQPL AUDIT HIST" ], -> { RpmsRpc::Problem.audit_history(DFN, PROBLEM_IEN) } ],
+    "Problem.comments" => [ :read, [ "ORQQPL PROB COMMENTS" ], -> { RpmsRpc::Problem.comments(DFN, PROBLEM_IEN) } ],
     "Problem.init_patient" => [ :read, [ "ORQQPL INIT PT" ], -> { RpmsRpc::Problem.init_patient(DFN) } ],
     "Problem.provider_list" => [ :read, [ "ORQQPL PROVIDER LIST" ], -> { RpmsRpc::Problem.provider_list(DFN) } ],
-    "Problem.edit_load" => [ :read, [ "ORQQPL EDIT LOAD" ], -> { RpmsRpc::Problem.edit_load(PROBLEM_IEN, provider_duz: client.duz, institution_ien: institution_ien) } ],
+    "Problem.edit_load" => [ :read, [ "ORQQPL EDIT LOAD" ], -> { RpmsRpc::Problem.edit_load(DFN, PROBLEM_IEN, provider_duz: client.duz, institution_ien: institution_ien) } ],
     "Referral.purposes" => [ :read, [ "BMC GET PURPOSE OF REF API" ], -> { RpmsRpc::Referral.purposes } ],
     "Referral.reference_data" => [ :read, [ "BMC GET REFERENCE DATA" ], -> { RpmsRpc::Referral.reference_data } ],
     "Referral.users_providers" => [ :read, [ "BMC GET USERS/PROVIDERS" ], -> { RpmsRpc::Referral.users_providers } ],

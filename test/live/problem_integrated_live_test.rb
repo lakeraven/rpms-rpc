@@ -50,8 +50,9 @@ class ProblemIntegratedLiveTest < LiveSpec::Test
     assert_equal Date.new(2026, 11, 1), problem[:onset]
     assert_match(/-#{filed.dig('.07', :internal)}\z/, problem[:number], "the facility-scoped number ends in .07 NMBR")
 
-    assert_equal problem.except(:other), RpmsRpc::Problem.integrated_entry(ien)&.except(:other),
+    assert_equal problem.except(:other), RpmsRpc::Problem.integrated_entry(DFN, ien)&.except(:other),
                  "BGOPROB1 GETONE answers the problem as BGOPROB GET lists it"
+    assert_nil RpmsRpc::Problem.integrated_entry(4, ien), "Problem.integrated_entry(4, #{ien}) answered DFN #{DFN}'s problem"
 
     coded = RpmsRpc::Problem.coded_active(DFN).find { |row| row[:ien] == ien }
     refute_nil coded, "BGOPROB1 EDPROB lists #{ien} (active, with a SNOMED CT concept)"
@@ -63,9 +64,9 @@ class ProblemIntegratedLiveTest < LiveSpec::Test
     deleted = RpmsRpc::Problem.delete(DFN, ien, reason: "Entered in error")
     assert deleted[:success], "Problem.delete answered #{deleted.inspect}"
     assert_nil RpmsRpc::Problem.integrated(DFN).find { |row| row[:ien] == ien }, "a deleted problem is not listed"
-    assert_nil RpmsRpc::Problem.integrated_entry(ien), "GETONE answers nothing for a deleted problem"
+    assert_nil RpmsRpc::Problem.integrated_entry(DFN, ien), "a deleted problem is on no list, so integrated_entry answers nil"
     assert_nil RpmsRpc::Problem.coded_active(DFN).find { |row| row[:ien] == ien }, "EDPROB does not list a deleted problem"
-    assert_nil RpmsRpc::Problem.integrated_entry(999_999_999)
+    assert_nil RpmsRpc::Problem.integrated_entry(DFN, 999_999_999)
 
     puts "\n#{role}: PROBLEM #{ien} (SNOMED #{SNOMED}) reads back through BGOPROB GET, GETONE and EDPROB"
   end
