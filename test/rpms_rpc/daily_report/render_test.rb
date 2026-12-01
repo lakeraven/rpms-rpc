@@ -24,7 +24,7 @@ class RpmsRpc::DailyReport::RenderTest < Minitest::Test
         { name: "rake test:live (provider)", runs: 5, passed: 4, failures: 1, errors: 0, skips: 0,
           skip_issues: [], wall_seconds: 45.0, first_failures: [ "LiveProbe#test_one" ] }
       ],
-      coverage: { ran: false, headline: nil, reason: "rpms-diffs checkout missing" }
+      coverage: { ran: false, headline: nil, reason: "no live evidence for ydb" }
     }
     RpmsRpc::DailyReport::RenderInput.new(**defaults.merge(overrides))
   end
@@ -40,7 +40,7 @@ class RpmsRpc::DailyReport::RenderTest < Minitest::Test
     assert_match(/\| rake test \| 100 \| 100 \| 0 \| 0 \| 0 \| \| 12\.3s \|/, md)
     assert_match(/\| rake test:live \(provider\) \| 5 \| 4 \| 1 \| 0 \| 0 \| \| 45\.0s \|/, md)
     assert_match(/LiveProbe#test_one/, md)
-    assert_match(/rpc:coverage did not run: rpms-diffs checkout missing/, md)
+    assert_match(/rpc:coverage did not run: no live evidence for ydb/, md)
     refute_match(SECRET_PATTERN, md)
   end
 

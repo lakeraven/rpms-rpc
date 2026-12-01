@@ -6,7 +6,7 @@ require "stringio"
 require "tmpdir"
 require "rpms_rpc/daily_report"
 
-# rpms-rpc#365 panel round 1: coverage runs lazily after output-dir check, never in DRY_RUN.
+# rpms-rpc#365 panel round 1: coverage runs lazily after the suites, never in DRY_RUN.
 class RpmsRpc::DailyReport::LazyCoverageTest < Minitest::Test
   ROOT = File.expand_path("../../..", __dir__)
   LATEST = { tag: "bcer-9.0-20261101-latest-ydb", published_at: "2026-11-01T00:00:00Z",
@@ -124,7 +124,7 @@ class RpmsRpc::DailyReport::LazyCoverageTest < Minitest::Test
       clock: FakeClock.new,
       port_picker: FakePortPicker.new,
       writer: FakeWriter.new,
-      rpms_diffs_dir: overrides.fetch(:rpms_diffs_dir) { Dir.mktmpdir("daily-rpms-diffs") },
+      report_dir: overrides.fetch(:report_dir) { Dir.mktmpdir("daily-report") },
       pinned_release: "bcer-9.0-20261012-pinned-ydb",
       rpms_rpc_commit: "deadbeef",
       coverage: CountingCoverage.new
@@ -132,26 +132,14 @@ class RpmsRpc::DailyReport::LazyCoverageTest < Minitest::Test
     RpmsRpc::DailyReport::Orchestrator.new(**defaults.merge(overrides))
   end
 
-  def test_missing_daily_dir_does_not_invoke_coverage_callable
-    coverage = CountingCoverage.new
-    Dir.mktmpdir do |diffs|
-      orch = orchestrator(rpms_diffs_dir: diffs, coverage: coverage)
-
-      assert_raises(RpmsRpc::DailyReport::Orchestrator::OutputDirectoryMissing) { orch.run }
-
-      assert_equal 0, coverage.calls
-    end
-  end
-
   def test_fresh_dry_run_invokes_neither_runner_nor_coverage_callable
     coverage = CountingCoverage.new
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([])
       docker = FakeDocker.new
       io = StringIO.new
       env = role_sign_on_env("FRESH" => "1", "DRY_RUN" => "1")
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, docker: docker, coverage: coverage, env: env,
+      orch = orchestrator(report_dir: dir, runner: runner, docker: docker, coverage: coverage, env: env,
                           plan_io: io)
 
       assert_equal 0, orch.run
@@ -163,10 +151,9 @@ class RpmsRpc::DailyReport::LazyCoverageTest < Minitest::Test
 
   def test_successful_run_invokes_coverage_callable_once_after_suites
     coverage = CountingCoverage.new(ran: true, headline: "RPC coverage: 1.0%", reason: nil)
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       runner = FakeRunner.new([ { stdout: passing_minitest } ] * SUITES)
-      orch = orchestrator(rpms_diffs_dir: diffs, runner: runner, coverage: coverage)
+      orch = orchestrator(report_dir: dir, runner: runner, coverage: coverage)
 
       assert_equal 0, orch.run
 
@@ -176,12 +163,10 @@ class RpmsRpc::DailyReport::LazyCoverageTest < Minitest::Test
 
   def test_from_env_wires_lazy_coverage_not_eager_headline
     coverage = CountingCoverage.new
-    Dir.mktmpdir do |diffs|
-      FileUtils.mkdir_p(File.join(diffs, "rpc-coverage/daily"))
+    Dir.mktmpdir do |dir|
       env = role_sign_on_env(
         "FRESH" => "1",
-        "DRY_RUN" => "1",
-        "RPMS_DIFFS_DIR" => diffs
+        "DRY_RUN" => "1"
       )
       commit = CountingCommit.new
       runner = FakeRunner.new([])
@@ -191,7 +176,8 @@ class RpmsRpc::DailyReport::LazyCoverageTest < Minitest::Test
         releases: FakeReleases.new,
         runner: runner,
         coverage: coverage,
-        rpms_rpc_commit: commit
+        rpms_rpc_commit: commit,
+        report_dir: dir
       )
 
       assert_equal 0, orch.run

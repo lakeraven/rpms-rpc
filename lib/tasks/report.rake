@@ -23,12 +23,12 @@
 # other than an openrpms -demo image. Each pair is
 # handed only to that role's rake test:live child, with <ROLE>_ESIG (its
 # electronic signature code, when it differs from the row's) as RPMS_ESIG.
-# Output: <rpms-diffs>/rpc-coverage/daily/<date>-<build>.md
-# (RPMS_DIFFS_DIR selects the checkout). Each suite's output, redacted like
+# Output: coverage/daily/<date>-<build>.md in this checkout, which git
+# ignores: a report is a day's picture, not evidence. Each suite's output, redacted like
 # the report, is kept beside it as <date>-<build>.<suite id>.log and linked
 # from the suite's row (#757). The task exits with the report status.
 namespace :report do
-  desc "Run rake test and rake test:live once per live test role, and write rpc-coverage/daily/<date>-<build>.md"
+  desc "Run rake test and rake test:live once per live test role, and write coverage/daily/<date>-<build>.md"
   task :daily do
     require "rpms_rpc/daily_report"
 
@@ -37,8 +37,7 @@ namespace :report do
     orchestrator = report::Orchestrator.from_env(root: root, env: ENV.to_h)
     begin
       status = orchestrator.run
-    rescue report::Orchestrator::OutputDirectoryMissing,
-           report::Orchestrator::BrokerTimeout,
+    rescue report::Orchestrator::BrokerTimeout,
            report::Orchestrator::BuildMismatch,
            report::ReleaseChoice::NoRelease,
            report::DockerCli::Error => e

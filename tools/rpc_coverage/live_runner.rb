@@ -15,14 +15,15 @@
 # One broker connection at a time; a dropped or desynced session is closed and signed on again.
 # The access and verify codes are read from the environment and never written anywhere.
 #
-# Env: BACKEND (evidence label), BROKER_HOST, BROKER_PORT,
+# Env: BACKEND (the release tag of the build the broker runs, bcer-9.0-20261130-3607119-iris: recorded in the file,
+#      and its engine names the file), BROKER_HOST, BROKER_PORT,
 #      ROLE (the test role the run signs on as, README, Test roles; the run is recorded under it),
 #      RPMS_ACCESS, RPMS_VERIFY (optional: the pair, when the target's differs from the role's published one;
 #      ROLE=operator needs RPMS_VERIFY),
 #      RPMS_CONTEXT (optional option to bind), VISTA_RPC_TIMEOUT (the client's read timeout, default
 #      30 s), CASE_TIMEOUT (default 45 s, and at least the read timeout plus 15), DFN (optional),
-#      EVIDENCE_DIR (<rpms-diffs>/rpc-coverage/live: the run merges into <BACKEND>.<ROLE>.json)
-#      or EVIDENCE (an explicit file to merge into),
+#      EVIDENCE (optional: the file to write; default data/rpc_coverage/live/<engine>.<ROLE>.json, which the run
+#      replaces: the file is the latest run, and git keeps the ones before it),
 #      CASES (optional: a file to write one JSON line per case to: the case, its verdict, its error, the role and
 #      each RPC it sent with the reply kind; the openrpms release gate builds its per-RPC record from it)
 #
@@ -30,6 +31,7 @@
 # (its NEW PERSON name) and holds XUPROGMODE exactly when the role's row says so.
 require "json"
 require "date"
+require "fileutils"
 require "time"
 require "timeout"
 
@@ -44,6 +46,8 @@ require_relative "rpc_coverage"
 require_relative "wire_trace"
 
 BACKEND = ENV.fetch("BACKEND")
+ENGINE = RpcCoverage.engine_of(BACKEND)
+abort("!! BACKEND=#{BACKEND.inspect} is not a release tag (bcer-<version>-<yyyymmdd>-<commit>-<ydb|iris>); no evidence written") unless ENGINE
 begin
   ROLE = RpcCoverage.run_role(ENV)
   ACCESS, VERIFY = RpcCoverage.sign_on_pair(ROLE, ENV)
@@ -145,7 +149,7 @@ end
 if (problem = RpcCoverage.signed_on_problem(ROLE, user: client.signon_user, holds_progmode: progmode))
   abort("!! #{problem}; no evidence written")
 end
-EVIDENCE = ENV["EVIDENCE"].to_s.empty? ? RpcCoverage.evidence_path(ENV.fetch("EVIDENCE_DIR"), BACKEND, ROLE.name) : ENV["EVIDENCE"]
+EVIDENCE = ENV["EVIDENCE"].to_s.empty? ? RpcCoverage.evidence_path(RpcCoverage::EVIDENCE_DIR, ENGINE, ROLE.name) : ENV["EVIDENCE"]
 WireTrace.log.clear
 duz = client.duz.to_s
 ctx = { duz: duz }
@@ -535,7 +539,7 @@ results.flat_map { |r| r[:wire] }.each do |w|
   cur = outcomes[name]
   next if cur && cur["outcome"] == "ok"
 
-  outcomes[name] = ok ? { "outcome" => "ok", "last_at" => now } : { "outcome" => "error", "error" => w[:detail].to_s[0, 160], "last_at" => now }
+  outcomes[name] = ok ? { "outcome" => "ok" } : { "outcome" => "error", "error" => w[:detail].to_s[0, 160] }
 end
 tally = results.group_by { |r| r[:verdict] }.transform_values(&:size)
 # argv form, no shell: the checkout path may contain spaces. No git, or not a checkout -> no "@ rev".
@@ -545,15 +549,15 @@ rescue SystemCallError
   ""
 end
 run_meta = {
-  "at" => now, "rpms_rpc" => "#{RpmsRpc::VERSION}#{rev.empty? ? '' : " @ #{rev}"}", "host_label" => BACKEND, "role" => ROLE.name.to_s,
+  "at" => now, "rpms_rpc" => "#{RpmsRpc::VERSION}#{rev.empty? ? '' : " @ #{rev}"}", "role" => ROLE.name.to_s,
   "context" => CONTEXT || "#{RpmsRpc::CiaClient::SIGNON_CONTEXT} (sign-on)", "cases" => results.size,
   "tally" => tally, "signons" => $signons
 }
-evidence = RpcCoverage.load_evidence(EVIDENCE, BACKEND)
-evidence = RpcCoverage.merge_run(evidence, run_meta, outcomes)
+evidence = RpcCoverage.evidence_document(BACKEND, run_meta, outcomes)
 problems = RpcCoverage.evidence_problems(evidence, secrets: [ ACCESS, VERIFY ], role: ROLE.name.to_s)
 abort("!! refusing to write evidence: #{problems.join('; ')}") unless problems.empty?
-File.write(EVIDENCE, JSON.pretty_generate(evidence) + "\n")
+FileUtils.mkdir_p(File.dirname(EVIDENCE))
+File.write(EVIDENCE, RpcCoverage.evidence_json(evidence))
 unless ENV["CASES"].to_s.empty?
   File.write(ENV["CASES"], results.map { |r|
     JSON.generate({ "case" => r[:case], "verdict" => r[:verdict], "error" => r[:error], "role" => ROLE.name.to_s,
@@ -565,5 +569,5 @@ puts
 puts "cases: #{results.size}  #{tally.sort.map { |k, v| "#{k}=#{v}" }.join('  ')}"
 puts "sign-ons: #{$signons} (1 + one per dropped session)"
 puts "distinct RPCs sent: #{outcomes.size}  (answered: #{outcomes.count { |_, o| o['outcome'] == 'ok' }}, errored: #{outcomes.count { |_, o| o['outcome'] == 'error' }})"
-puts "merged into #{EVIDENCE} (#{evidence['rpcs'].size} RPCs across #{evidence['runs'].size} run(s))"
+puts "wrote #{EVIDENCE} (#{evidence['rpcs'].size} RPCs, this run only)"
 puts "cases written to #{ENV['CASES']}" unless ENV["CASES"].to_s.empty?

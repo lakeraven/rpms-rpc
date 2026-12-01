@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "json"
 require "open3"
 require "securerandom"
@@ -102,11 +103,10 @@ module RpmsRpc
       name[/:([^:@\/]+)\z/, 1]
     end
 
-    def rpms_diffs_dir(env, root:)
-      override = env["RPMS_DIFFS_DIR"].to_s.strip
-      return override unless override.empty?
-
-      File.expand_path("../rpms-diffs", root)
+    # Where the reports go: coverage/daily/ in the checkout, which git ignores. A report is a
+    # day's picture, not evidence; the evidence is data/rpc_coverage/live/.
+    def report_dir(root:)
+      File.join(root, "coverage", "daily")
     end
 
     # A suite's output, beside the report: <report>.<suite id>.log.
@@ -114,9 +114,9 @@ module RpmsRpc
       "#{report_path.delete_suffix('.md')}.#{suite_id}.log"
     end
 
-    def default_report_path(rpms_diffs_dir:, date:, build:)
+    def default_report_path(report_dir:, date:, build:)
       sanitized = build.to_s.gsub(/[^A-Za-z0-9._-]/, "_")
-      File.join(rpms_diffs_dir, "rpc-coverage/daily", "#{date}-#{sanitized}.md")
+      File.join(report_dir, "#{date}-#{sanitized}.md")
     end
 
     def rpms_rpc_commit(root:)
@@ -134,15 +134,7 @@ module RpmsRpc
         return { ran: false, headline: nil, reason: "source checkout has no tools/rpc_coverage" }
       end
 
-      diffs = rpms_diffs_dir(env, root: root)
-      evidence = File.join(diffs, "rpc-coverage/live")
-      unless Dir.exist?(evidence)
-        return { ran: false, headline: nil, reason: "rpms-diffs checkout missing" }
-      end
-
-      child = baseline_env(env)
-      child["RPMS_DIFFS_DIR"] = diffs
-      stdout, stderr, status = Open3.capture3(child, "bundle", "exec", "rake", "rpc:coverage",
+      stdout, stderr, status = Open3.capture3(baseline_env(env), "bundle", "exec", "rake", "rpc:coverage",
                                                chdir: root, unsetenv_others: true)
       text = redact("#{stdout}\n#{stderr}", env)
       if status.success?
@@ -379,9 +371,8 @@ module RpmsRpc
     # non-zero. FRESH=1 DRY_RUN=1 writes the plan and stops, without
     # coverage, suites, or the git commit. An unresolvable release or a
     # BUILD mismatch on that dry run is written to the error stream and
-    # exits non-zero. Coverage runs only once the output directory exists.
+    # exits non-zero.
     class Orchestrator
-      class OutputDirectoryMissing < RpmsRpc::Error; end
       class BrokerTimeout < RpmsRpc::Error; end
       class BuildMismatch < RpmsRpc::Error; end
 
@@ -401,7 +392,7 @@ module RpmsRpc
           port_picker: overrides.fetch(:port_picker) { report::LoopbackPortPicker.new },
           writer: overrides.fetch(:writer) { report::FileWriter.new },
           summary_writer: overrides.fetch(:summary_writer) { report::StdoutWriter.new },
-          rpms_diffs_dir: overrides.fetch(:rpms_diffs_dir) { report.rpms_diffs_dir(env, root: root) },
+          report_dir: overrides.fetch(:report_dir) { report.report_dir(root: root) },
           pinned_release: overrides.fetch(:pinned_release) { report.pinned_release(root: root) },
           rpms_rpc_commit: overrides.fetch(:rpms_rpc_commit) { -> { report.rpms_rpc_commit(root: root) } },
           coverage: overrides.fetch(:coverage) { -> { report.coverage_headline(root: root, env: env) } },
@@ -411,7 +402,7 @@ module RpmsRpc
       end
 
       def initialize(root:, env:, releases:, runner:, docker:, broker_probe:, clock:, port_picker:, writer:,
-                     rpms_diffs_dir:, pinned_release:, rpms_rpc_commit:, coverage:,
+                     report_dir:, pinned_release:, rpms_rpc_commit:, coverage:,
                      summary_writer: nil, plan_io: $stdout, error_io: $stderr)
         @root = root
         @env = env
@@ -425,14 +416,13 @@ module RpmsRpc
         @summary_writer = summary_writer
         @plan_io = plan_io
         @error_io = error_io
-        @rpms_diffs_dir = rpms_diffs_dir
+        @report_dir = report_dir
         @pinned_release = pinned_release
         @rpms_rpc_commit = rpms_rpc_commit.respond_to?(:call) ? rpms_rpc_commit : -> { rpms_rpc_commit }
         @coverage = coverage.respond_to?(:call) ? coverage : -> { coverage }
       end
 
       def run
-        ensure_output_directory!
         @reported_on = @clock.now.utc.strftime("%Y-%m-%d")
         return fresh_dry_run if enabled?("FRESH") && enabled?("DRY_RUN")
 
@@ -441,13 +431,6 @@ module RpmsRpc
       end
 
       private
-
-      def ensure_output_directory!
-        directory = File.join(@rpms_diffs_dir, "rpc-coverage", "daily")
-        return if Dir.exist?(directory)
-
-        raise OutputDirectoryMissing, "rpc-coverage/daily is missing (#{directory})"
-      end
 
       def enabled?(key)
         @env[key].to_s.strip == "1"
@@ -677,7 +660,7 @@ module RpmsRpc
       end
 
       def write_report(build, latest, suites)
-        path = DailyReport.default_report_path(rpms_diffs_dir: @rpms_diffs_dir, date: @reported_on, build: build)
+        path = DailyReport.default_report_path(report_dir: @report_dir, date: @reported_on, build: build)
         suites = suites.map { |suite| write_suite_log(path, suite) }
         input = RenderInput.new(
           date: @reported_on,
@@ -993,6 +976,7 @@ module RpmsRpc
 
     class FileWriter
       def write(path, body)
+        FileUtils.mkdir_p(File.dirname(path))
         File.write(path, body)
       end
     end
