@@ -178,6 +178,7 @@ run = lambda do |name, &blk|
     if !stray.empty? then "stream-desync"
     elsif wire.any? { |w| w[:reply] == :transport_error } || dropped then "session-dropped"
     elsif wire.empty? then (error ? "raised-before-wire" : "no-rpc")
+    elsif wire.any? { |w| w[:reply] == :malformed } then "malformed-reply"
     elsif wire.any? { |w| w[:reply] == :error } then "broker-error"
     elsif error then "client-error"
     elsif wire.all? { |w| w[:reply] == :no_data } then "no-data"

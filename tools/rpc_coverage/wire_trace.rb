@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
-# rpc:live's record of every wire call the API makes, with the reply's CIA flag (rpms-rpc#270).
+require "rpms_rpc/cia_client"
+
+# rpc:live's record of every wire call the API makes, with the shape of its reply (rpms-rpc#270).
 # Prepended to RpmsRpc::CiaClient by live_runner.rb.
 #
-# Verdicts come from the WIRE, not from the API's return value. CiaClient#call_rpc flattens a
-# broker error reply ($C(1)+text) to printable text instead of raising (#195), so an API method
-# can return a non-nil "result" that is really an error. Each raw reply is classified by its
-# CIA flag byte: \x00 -> data, \x01 -> broker error, no flag -> no data (SNDEOD).
+# Verdicts come from the WIRE, not from the API's return value: an API method may rescue or
+# reshape what the client raised, so its return value alone cannot say what the broker answered.
+# Each raw reply is read through the client's own reply grammar, RpmsRpc::CiaClient.reply_shape
+# (rpms-rpc#1035): data, error (the \x01 flag, or a late \x01 after the data ack), no data (SNDEOD),
+# or malformed (a byte after the sequence echo that is no flag). There is no second copy of the rules.
 #
 # A transport error (a timeout, a dropped connection) is logged on BOTH call paths and re-raised.
 # The global-array path (AMHG, AGG, BSDX) did not log one before #335, so a read that timed out
@@ -17,12 +20,14 @@ module RpcCoverage
 
     def self.log = (@log ||= [])
 
+    # [kind, detail]: the reply's shape, with the body's size, the error's text or the stray byte.
     def self.classify(raw)
-      rest = raw.to_s.b.byteslice(1..) || "".b
-      case rest.getbyte(0)
-      when 0x00 then [ :data, (rest.bytesize - 1) ]
-      when 0x01 then [ :error, rest.byteslice(1..).to_s.gsub(/[^\x20-\x7e]/, " ").strip[0, 160] ]
-      else [ :no_data, 0 ]
+      shape, bytes = RpmsRpc::CiaClient.reply_shape(raw)
+      case shape
+      when :data then [ :data, bytes.bytesize ]
+      when :error then [ :error, bytes.gsub(/[^\x20-\x7e]/n, " ").strip[0, 160] ]
+      when :no_data then [ :no_data, 0 ]
+      else [ :malformed, format("flag byte 0x%02x is not a CIA reply flag", bytes.getbyte(0)) ]
       end
     end
 
