@@ -663,7 +663,10 @@ An exclusion is never final: an RPC lakeraven-ehr calls cannot be excluded, and 
 `clients` names the client applications an RPC is registered for: each option in `contexts`, nested options included where the release carries them, mapped by the reviewed `data/rpc_inventory/context-clients.tsv` (option, client, basis).
 `client_scope` says whether that is `one` client, `shared` by several, or `none`.
 An option a release lists that the map lacks fails the task, naming it; add its row, with the evidence, in the same pull request.
-The Markdown counts, per client application, the RPCs it may call, those only it reaches, and how those are accounted for.
+`app_specific` names the one client application that reaches or uses an RPC, when only one does: its `clients`, with VueCentric when its sessions or binaries name it, lakeraven-ehr when it calls it, and BPRM when it calls its entry point.
+It is blank when several clients do, none does, or the one is a class of clients (`any BMX client`) or `unknown`.
+It is a marking, not an exclusion: it changes no disposition, and an RPC only VueCentric or lakeraven-ehr reaches stays in the backlog.
+The task prints, and the Markdown shows, per client application the RPCs it may call, those `app_specific` gives it, and how those are accounted for, then rows for the RPCs that are no one application's (shared, a class of clients or unknown, no client); the rows sum to the registered total, or the task fails.
 Only VueCentric has recorded sessions, so for any other client the label shows permission, not use.
 
 It downloads each release's `<tag>-rpcs.json`, `<tag>-rpms-rpc-live.json`, `<tag>-harness.json` and `<tag>-conformance-<role>.jsonl` (`-operator` and `-provider`; a release gated before roles carries `-programmer` and `-least_privilege`, read as they are) with `gh` into `tmp/openrpms/<tag>/` (`CACHE=` overrides) once, and writes `tmp/rpc-inventory/` (`OUT=`).
