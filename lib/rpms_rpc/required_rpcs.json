@@ -1368,6 +1368,7 @@
         "RpmsRpc::BehavioralHealth::Encounters.health_summary": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/bh-health-summary-error.yml",
         "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
