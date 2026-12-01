@@ -66,20 +66,30 @@ module RpmsRpc
       # RPC multiple lists, each with its #19.05 RPC KEY and RULES (nil when empty).
       Context = Struct.new(:option, :type, :lock, :rpcs, keyword_init: true)
 
-      # seq is #8994.02 SEQUENCE NUMBER as stored (often empty); the array order is the record's order.
-      Param = Struct.new(:seq, :name, :type, :max_length, :required, :description, keyword_init: true)
+      # Where a parameter entry comes from (releases/schema/rpcs.v*.schema.json): "8994", an INPUT PARAMETER
+      # of the RPC's #8994 record, or "formals", a formal argument of its entry point when #8994 lists none.
+      PARAM_SOURCES = %w[8994 formals].freeze
+
+      # One entry of a record's parameters list, as published. seq is #8994.02 SEQUENCE NUMBER as stored (often
+      # empty); the array order is the record's order. required is #8994.02 REQUIRED: true, false, or nil when
+      # it is not known (REQUIRED left empty, and every formals entry). Unknown is never read as false.
+      Param = Struct.new(:seq, :name, :type, :max_length, :required, :description, :source, keyword_init: true)
 
       # One registered RPC, from its rpcs.json record. package is the #9.4 package ({prefix:, name:,
       # version:}) openrpms assigned it (the longest PREFIX of its routine), nil when none. out_of_order is
       # reach.out_of_order, the options listing it that are out of order (rpc_reach.txt field 7,
       # openrpms#1279), [] when none, and nil for an rpcs.json written before the field. via is reach.via,
       # the Via chains that reach it through a nested option, [] when none, and nil before rpcs.v3.
+      # parameters is every entry of the record's parameters list, each a Param with its source.
       Rpc = Struct.new(
         :name, :tag, :routine, :return_type, :availability, :inactive,
         :reach, :routine_present, :tag_present, :contexts, :exempt_on,
-        :word_wrap, :version, :formals, :description, :params, :returns, :package, :out_of_order,
+        :word_wrap, :version, :formals, :description, :parameters, :returns, :package, :out_of_order,
         :via, keyword_init: true
       ) do
+        # #8994's INPUT PARAMETERs: the parameters whose source is 8994, [] when #8994 lists none.
+        def params = parameters.select { |p| p.source == "8994" }
+
         # TAG^ROUTINE as #8994 stores it; nil when neither is set. An empty TAG ("^BGUPMR") is the
         # routine's first line.
         def entry_point = tag.to_s.empty? && routine.to_s.empty? ? nil : "#{tag}^#{routine}"
@@ -244,10 +254,10 @@ module RpmsRpc
 
       # rpcs.v1 / rpcs.v2 / rpcs.v3 records -> Rpcs. Codes are kept as stored (null when empty); INACTIVE 0 is nil.
       # A record's parameters list holds #8994's INPUT PARAMETERs (source "8994") or, when there are none,
-      # the formals after the reply variable (source "formals"); params holds only the first kind, and the
-      # second must be exactly what the formals say. rpcs.v2 adds the text, as stored: each byte is the
-      # Latin-1 code point of the same value. With rpcs.v1 the text fields stay empty. rpcs.v3 adds
-      # reach.via, which every record carries.
+      # the formals after the reply variable (source "formals"); parameters keeps every entry with its source
+      # and its required flag as published (true, false or null), and the formals entries must be exactly what
+      # the formals say. rpcs.v2 adds the text, as stored: each byte is the Latin-1 code point of the same
+      # value. With rpcs.v1 the text fields stay empty. rpcs.v3 adds reach.via, which every record carries.
       def read_rpcs(doc, file)
         rpcs = []
         text = RPCS_TEXT_SCHEMAS.include?(doc["schema"])
@@ -258,7 +268,14 @@ module RpmsRpc
           raise Error, "#{file}: #{r['name'].inspect} has reach #{reach['class'].inspect}, not one of #{REACH_CLASSES.join(', ')}" unless REACH_CLASSES.include?(reach["class"])
 
           formals = Array(ep["formals"])
-          from_8994, from_formals = Array(r["parameters"]).partition { |p| p["source"] == "8994" }
+          parameters = Array(r["parameters"])
+          parameters.each do |p|
+            next if PARAM_SOURCES.include?(p["source"]) && [ true, false, nil ].include?(p["required"])
+
+            raise Error, "#{file}: #{r['name']}'s parameter #{p['name']} has source #{p['source'].inspect} and required " \
+                         "#{p['required'].inspect}, not one of #{PARAM_SOURCES.join(', ')} and true, false or null"
+          end
+          from_8994, from_formals = parameters.partition { |p| p["source"] == "8994" }
           expected = from_8994.empty? ? formals.drop(1) : []
           unless from_formals.map { |p| p["name"] } == expected
             raise Error, "#{file}: #{r['name']}'s formals-sourced parameters #{from_formals.map { |p| p['name'] }} are not #{expected}"
@@ -274,9 +291,9 @@ module RpmsRpc
             via: (read_via(r["name"], reach["via"], file) if nested),
             formals: formals, description: text ? Array(r["description"]) : [], returns: text ? Array(r["returns"]) : [],
             word_wrap: (r["word_wrap"] if text), version: (r["version"] if text),
-            params: from_8994.map do |p|
+            parameters: parameters.map do |p|
               Param.new(seq: (p["sequence"] if text), name: p["name"], type: p["type"], max_length: (p["max_length"] if text),
-                        required: p["required"] == true, description: text ? Array(p["description"]) : [])
+                        required: p["required"], description: text ? Array(p["description"]) : [], source: p["source"])
             end,
             package: r["package"] && { prefix: r["package"]["prefix"], name: r["package"]["name"], version: r["package"]["version"] }
           )

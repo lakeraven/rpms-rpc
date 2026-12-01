@@ -3,6 +3,7 @@
 require "minitest/autorun"
 require "json"
 require "tmpdir"
+require "zlib"
 require "rpms_rpc/conformance/build_surface"
 require_relative "../pinned_rpcs_test_helper"
 require_relative "../rpcs_v3_fixture"
@@ -34,11 +35,12 @@ class RpmsRpc::Conformance::BuildSurfaceTest < Minitest::Test
     assert_equal [ "^BGUPMR", nil, [], "no-context" ], [ pmr.entry_point, pmr.inactive, pmr.params, pmr.reach ]
     av = pinned["XUS AV CODE"]
     assert_equal [ "VALIDAV^XUSRB", "client-callable", [ "XUS SIGNON" ], %w[RET AVCODE] ], [ av.entry_point, av.reach, av.contexts, av.formals ]
-    assert_equal [ [ "AVCODE", "1", true ] ], av.params.map { |p| [ p.name, p.type, p.required ] }
+    assert_equal [ [ "AVCODE", "1", true, "8994" ] ], av.params.map { |p| [ p.name, p.type, p.required, p.source ] }
     assert_equal({ prefix: "XU", name: "KERNEL", version: "8.0" }, av.package)
     assert_equal "3", pinned["XUS CCOW VAULT PARAM"].inactive
     assert_equal [ "DFN" ], P.record("ORWPT SELECT")["parameters"].map { |p| p["name"] }
     assert_empty pinned["ORWPT SELECT"].params, "formals-sourced parameters are not #8994 INPUT PARAMETERs"
+    assert_equal [ [ "DFN", "formals", nil ] ], pinned["ORWPT SELECT"].parameters.map { |p| [ p.name, p.source, p.required ] }
     assert_equal pinned.rpcs.map(&:reach).tally.sort.to_h, pinned.reach_counts
   end
 
@@ -54,6 +56,36 @@ class RpmsRpc::Conformance::BuildSurfaceTest < Minitest::Test
     rec["parameters"][0]["name"] = "IEN"
     e = assert_raises(Surface::Error) { from_records([ rec ]) }
     assert_match(/formals-sourced parameters \["IEN"\] are not \["DFN"\]/, e.message)
+  end
+
+  # The pinned bcer-9.0-20261116-2a9b3fe YottaDB release (rpcs.v2): every one of its 7,658 parameter entries keeps
+  # its source and its #8994.02 REQUIRED as published. Unknown stays nil: the 566 INPUT PARAMETERs whose REQUIRED
+  # #8994 leaves empty and the 5,350 formals entries, which carry no REQUIRED at all.
+  RELEASE_1116 = File.expand_path("../../fixtures/rpc_inventory/bcer-9.0-20261116-2a9b3fe-ydb-rpcs.json.gz", __dir__)
+
+  def test_each_parameter_keeps_its_source_and_an_unknown_required_flag_stays_unknown
+    s = Surface.new(doc: JSON.parse(Zlib.gunzip(File.binread(RELEASE_1116)).force_encoding(Encoding::UTF_8)), path: RELEASE_1116)
+    params = s.rpcs.flat_map(&:parameters)
+    assert_equal 7658, params.size
+    assert_equal({ true => 1537, false => 205, nil => 5916 }, params.map(&:required).tally)
+    assert_equal({ "8994" => 2308, "formals" => 5350 }, params.map(&:source).tally)
+    assert_equal({ [ "8994", true ] => 1537, [ "8994", false ] => 205, [ "8994", nil ] => 566, [ "formals", nil ] => 5350 },
+                 params.map { |p| [ p.source, p.required ] }.tally)
+    assert_equal 2308, s.rpcs.sum { |r| r.params.size }, "params is #8994's INPUT PARAMETERs only"
+
+    attach = s["ORQQCN ATTACH MED RESULTS"]
+    assert_equal [ true, true, false, nil, nil, nil ], attach.params.map(&:required)
+    assert_equal [ [ "DFN", "formals", nil ] ], s["ORWPT SELECT"].parameters.map { |p| [ p.name, p.source, p.required ] }
+    assert_empty s["ORWPT SELECT"].params
+  end
+
+  def test_a_parameter_with_another_source_or_a_required_flag_that_is_not_a_boolean_is_refused
+    [ { "required" => "1" }, { "required" => 0 }, { "source" => "registry" } ].each do |change|
+      rec = P.record("XUS AV CODE")
+      rec["parameters"][0].merge!(change)
+      e = assert_raises(Surface::Error) { from_records([ rec ]) }
+      assert_match(/XUS AV CODE's parameter AVCODE has source .* and required .*, not one of 8994, formals and true, false or null/, e.message)
+    end
   end
 
   def test_an_empty_a_repeated_or_an_unsorted_list_of_rpcs_is_refused

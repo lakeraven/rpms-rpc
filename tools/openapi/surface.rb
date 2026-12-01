@@ -146,7 +146,8 @@ module OpenApi
             "x-rpms-sequence" => (p.seq.to_i if p.seq.to_s.match?(/\A\d+\z/)), "x-rpms-name" => (p.name unless key == p.name),
             "x-rpms-param-type" => PARAM_TYPES[p.type.to_s] || p.type.to_s
           ))
-          required << key if p.required
+          # Only REQUIRED true lists it: an OpenAPI required list cannot say unknown (nil), so unknown is left off.
+          required << key if p.required == true
         end
         [ props, required, "8994" ]
       elsif formals.size > 1
