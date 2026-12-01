@@ -166,6 +166,73 @@ class RpcInventoryTest < Minitest::Test
     assert_includes md, "**Not yet accounted for** on either release (4870), VueCentric-observed first, with the recorded calls: `BEHOUSCX HASKEYS` (33),"
   end
 
+  # A map written the way data/rpc_inventory/context-clients.tsv is, smaller: five of the options the releases list.
+  SMALL_MAP = <<~TSV
+    # Five options and the client each exists for.
+    option\tclient\tbasis
+    AGGRPC\tPatient Registration GUI\tfixture
+    BGPGRPC\tCRS GUI\tfixture
+    CIAV VUECENTRIC\tVueCentric\tfixture
+    DGRR PATIENT SERVICE QUERY\tunknown\tfixture
+    OR CPRS GUI CHART\tCPRS GUI\tfixture
+  TSV
+
+  # app_specific names the one application that reaches an RPC (its options, by the map) or uses it (VueCentric's
+  # sessions and binaries, lakeraven-ehr, BPRM), from the map alone; over the real releases, with SMALL_MAP in place.
+  def test_an_rpc_one_application_alone_reaches_or_uses_is_marked_with_it
+    Dir.mktmpdir("rpc-inventory-map") do |dir|
+      FileUtils.mkdir_p(File.join(dir, File.dirname(I::CONTEXT_CLIENTS)))
+      File.write(File.join(dir, I::CONTEXT_CLIENTS), SMALL_MAP)
+      map = I.context_clients(dir)
+      rs = I.rows(releases, coverage, I.clients(ROOT).merge(context_clients: map), I.reviewed_exclusions(ROOT))
+      marking = ->(name) { (rs.find { |r| r["rpc"] == name } || flunk("no row for #{name}")).values_at("clients", "app_specific", "disposition_iris") }
+      # Only its application's option reaches it, and no other client is seen calling it.
+      assert_equal [ "CRS GUI", "CRS GUI", "unaccounted" ], marking.("BGPG 06 ALL REPORT")
+      # VueCentric's own are marked and stay not yet accounted for: the marking changes no disposition.
+      assert_equal [ "VueCentric", "VueCentric", "unaccounted" ], marking.("BEHOUSCX HASKEYS")
+      # No option reaches it, and VueCentric's recorded sessions call it.
+      assert_equal [ "", "VueCentric", "unaccounted" ], marking.("CIANBRPC CANRUN")
+      # One option's client, and another client is seen calling it: VueCentric records it; lakeraven-ehr and BPRM call it.
+      assert_equal [ "CPRS GUI", "" ], marking.("TIU CREATE RECORD").first(2)
+      assert_equal [ "Patient Registration GUI", "", "unaccounted" ], marking.("AGG PATIENT EDIT CHECK")
+      # "unknown" is no application, and an option the map lacks (BQIRPC) gives no client.
+      assert_equal [ "unknown", "", "unaccounted" ], marking.("DGRR GET PATIENT SERVICES DATA")
+      assert_equal [ "", "", "unaccounted" ], marking.("BQI ACTIVATE HOSP CQ")
+
+      table = I.client_table(rs, "iris")
+      assert_equal [ "CRS GUI", "VueCentric" ], table.keys.first(2)
+      # The 22 RPCs CRS GUI shares with options this map lacks are its alone here (1626 with the reviewed map).
+      assert_equal [ 1648, 1648 ], table["CRS GUI"].values_at("may", "only")
+      assert_equal 1, table["a class of clients, or unknown: unknown"]["only"]
+      assert_equal 5592, table.values.sum { |c| c["only"] }
+      # The map lacks the other options the releases list, so the task fails, naming each.
+      assert_includes I.problems(rs, releases, map), "option \"BQIRPC\" (#{IRIS}, #{YDB}) has no row in #{I::CONTEXT_CLIENTS}"
+    end
+  end
+
+  # Per release, each registered RPC is in exactly one row of the client application table, so the rows sum to the
+  # registered total and each disposition column to that disposition's count. An RPC whose marking disagrees with the
+  # clients that reach or use it is in no row, and the task fails, naming the table.
+  def test_the_client_application_rows_sum_to_the_registered_total
+    I::ENGINES.each do |e|
+      table = I.client_table(rows, e)
+      assert_equal 5592, table.values.sum { |c| c["only"] }, "#{e}: the rows do not sum to the registered total"
+      I.tally_dispositions(rows, e).each { |d, n| assert_equal n, table.values.sum { |c| c[d] }, "#{e}: the #{d} column" }
+    end
+    iris = I.client_table(rows, "iris")
+    assert_equal({ "may" => 1648, "only" => 1626, "proven" => 0, "excluded" => 0, "unreachable" => 60, "unaccounted" => 1566 }, iris["CRS GUI"])
+    # lakeraven-ehr calls 21 of the RPCs only the Registration GUI's option reaches, and BPRM one of them.
+    assert_equal [ 101, 80 ], iris["Patient Registration GUI"].values_at("may", "only")
+    md = files["rpc-inventory.md"]
+    assert_includes md, "| CRS GUI | 1648 | 1626 | 0 | 0 | 60 | 1566 |"
+    assert_includes md, "| registered (the sum) | | 5592 | 45 | 74 | 604 | 4869 |"
+
+    unmarked = rows.map(&:dup)
+    unmarked.find { |r| r["rpc"] == "BGPG 06 ALL REPORT" }["app_specific"] = ""
+    assert_equal [ "the iris client application table counts 5591 RPCs, not the 5592 it registers",
+                   "the ydb client application table counts 5591 RPCs, not the 5592 it registers" ], I.problems(unmarked, releases, I.context_clients(ROOT))
+  end
+
   # An RPC lakeraven-ehr calls is never excluded: excluding one fails the inventory, naming it.
   def test_an_rpc_lakeraven_ehr_calls_cannot_be_excluded
     assert_equal "yes", row("XUS GET USER INFO")["lakeraven_ehr"]
@@ -217,7 +284,7 @@ class RpcInventoryTest < Minitest::Test
     tags = { "iris" => IRIS, "ydb" => YDB }
     notes = I.release_notes(tags, header, { tag: "v0.4.0", header: HEADER_EFA4BA23 })
     assert_includes notes, "`bundle exec rake rpc:inventory IRIS=#{IRIS} YDB=#{YDB}`"
-    assert_includes notes, "Columns changed since `v0.4.0`: added `clients`, `client_scope`, `vuecentric_calls`, `vuecentric_sessions`, " \
+    assert_includes notes, "Columns changed since `v0.4.0`: added `clients`, `client_scope`, `app_specific`, `vuecentric_calls`, `vuecentric_sessions`, " \
                            "`excluded`, `disposition_iris`, `disposition_ydb`; removed or renamed none."
     assert_includes I.release_notes(tags, header, { tag: "v0.5.0", header: header }), "Columns: the same #{I::COLUMNS.size} as `v0.5.0`."
     assert_includes I.release_notes(tags, header, nil), "the first release to carry the inventory"

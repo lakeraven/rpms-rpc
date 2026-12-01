@@ -1,10 +1,12 @@
 # The client application each broker option is registered for. rake rpc:inventory (tools/rpc_inventory) reads it to
-# fill the clients and client_scope columns (rpms-rpc#957): an RPC's clients are those of the options in its contexts.
+# fill the clients, client_scope and app_specific columns (rpms-rpc#957): an RPC's clients are those of the options
+# in its contexts.
 # The options are the ones the openrpms releases' <tag>-rpcs.json name in a reach context, nested options included
 # (reach.via, openrpms#1359); an option a release names that has no row here fails the task, naming the option.
 # One row per option, naming the client application the option exists for (two rows would give an option two); what
 # VueCentric itself calls is the inventory's vuecentric column. Clients are named generically, never by site,
-# organisation or person. When the evidence does not say, the client is "unknown", basis "not determined".
+# organisation or person. When the evidence does not say, the client is "unknown", basis "not determined". A client
+# named "any ..." is a class of clients; it and "unknown" are no one application, so app_specific never names them.
 #
 # The bases cite:
 #   package      the #9.4 package that owns the option's namespace, as the release's packages_9_4.txt names it

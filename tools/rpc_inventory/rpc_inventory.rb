@@ -32,8 +32,9 @@ require_relative "../rpc_coverage/rpc_coverage"
 #
 # Every registered RPC gets one disposition per release (rpms-rpc#957): proven, excluded by review, unreachable on
 # the release, or not yet accounted for, the backlog whose target is 0. render fails, naming each, on an option the
-# map lacks, an excluded RPC lakeraven-ehr calls, and dispositions that do not sum to the registered total. An
-# excluded RPC that answers live fails rake rpc:coverage, as before (RpcCoverage.exclusion_problems).
+# map lacks, an excluded RPC lakeraven-ehr calls, and dispositions or client application rows (client_table) that do
+# not sum to the registered total. An excluded RPC that answers live fails rake rpc:coverage, as before
+# (RpcCoverage.exclusion_problems).
 #
 # Same inputs, same bytes: rows are byte-sorted by RPC name, every list in a cell is sorted, and nothing reads a
 # clock. The output is not committed (tmp/ is ignored): it is a view of published releases, like openrpms:matrix.
@@ -63,7 +64,7 @@ module RpcInventory
 
   COLUMNS = %w[
     rpc package_prefix package
-    registered_iris registered_ydb reach_iris reach_ydb contexts clients client_scope entry_point
+    registered_iris registered_ydb reach_iris reach_ydb contexts clients client_scope app_specific entry_point
     vuecentric vuecentric_calls vuecentric_sessions bprm lakeraven_ehr
     excluded disposition_iris disposition_ydb wrappers wrapper_paths rpc_path resource operation operation_source read_write
     live_tests captured_replies
@@ -81,6 +82,10 @@ module RpcInventory
     "clients" => "the client applications the options in `contexts` are registered for (#{CONTEXT_CLIENTS}), the same way; " \
                  "only VueCentric's recorded sessions show use, so for any other client it shows permission, not use",
     "client_scope" => "`one` client, `shared` by several, or `none`, the same way",
+    "app_specific" => "the one client application that reaches or uses it, when only one does: its `clients`, with VueCentric " \
+                      "when `vuecentric` is set, lakeraven-ehr when `lakeraven_ehr` is and BPRM when `bprm` is; blank when " \
+                      "several do, none does, or the one is a class of clients (`any ...`) or `unknown`; the same way. " \
+                      "A marking, not an exclusion or a priority: it changes no disposition",
     "entry_point" => "TAG^ROUTINE, the same way",
     "vuecentric" => "`observed` when a recorded VueCentric session called it, `named` when only the client's binaries name it",
     "vuecentric_calls" => "how many times the recorded VueCentric sessions called it, all sessions summed; blank when none did",
@@ -360,6 +365,22 @@ module RpcInventory
 
   def client_scope(clients) = { 0 => "none", 1 => "one" }.fetch(clients.size, "shared")
 
+  # The clients the inventory sees using an RPC, beside its options' clients: VueCentric when a recorded session calls
+  # it or the client's binaries name it, lakeraven-ehr when a gem method it calls sends it, BPRM when a stored
+  # procedure calls its entry point.
+  def users(row)
+    [ ("VueCentric" unless row["vuecentric"].empty?), ("lakeraven-ehr" if row["lakeraven_ehr"] == "yes"), ("BPRM" unless row["bprm"].empty?) ].compact
+  end
+
+  # Every client that reaches an RPC on engine (its `clients` there) or is seen using it.
+  def reaching_clients(row, engine) = (engine_value(row["clients"], engine).split("; ") + users(row)).uniq.sort
+
+  # A client the map names that is one application: not a class of clients ("any BMX client") and not "unknown".
+  def application?(client) = client != "unknown" && !client.start_with?("any ")
+
+  # The application an RPC is specific to: the one client that reaches or uses it, when that one is an application.
+  def app_specific(clients) = clients.size == 1 && application?(clients.first) ? clients.first : ""
+
   # The engine's part of a cell agree wrote: the cell itself when the engines agree.
   def engine_value(cell, engine) = cell.match(/\Airis: (.*); ydb: (.*)\z/)&.captures&.fetch(ENGINES.index(engine)) || cell
 
@@ -459,6 +480,7 @@ module RpcInventory
         row["wire_cases_#{e}"] = wire.dig(e, name).to_s
         row["disposition_#{e}"] = r ? disposition(gone[e][name], ms.any?, row["live_#{e}"]) : ""
       end
+      row["app_specific"] = agree(rpc.compact.to_h { |e, _| [ e, app_specific(reaching_clients(row, e)) ] })
       COLUMNS.to_h { |c| [ c, row.fetch(c) ] }
     end
   end
@@ -488,14 +510,37 @@ module RpcInventory
 
   def tally_dispositions(rows, engine) = DISPOSITIONS.keys.to_h { |d| [ d, rows.count { |r| r["disposition_#{engine}"] == d } ] }
 
-  # { client => { "may" =>, "only" =>, disposition => count, ... } } on one engine: the RPCs a client's options reach,
-  # the ones only its options reach, and how those are accounted for.
+  # The rows of the client application table that are no one application: an RPC several clients reach or use, one
+  # only a class of clients or "unknown" reaches, and one no client reaches or uses.
+  NOT_ONE_APPLICATION = {
+    shared: "several clients (shared)",
+    class: "a class of clients, or unknown",
+    none: "no client"
+  }.freeze
+
+  # { label => { "may" =>, "only" =>, disposition => count, ... } } on one engine (rpms-rpc#957): per application, the
+  # RPCs its options reach (may; nil for one no option is registered for) and those only it reaches or uses (its
+  # app_specific), most first; then NOT_ONE_APPLICATION's rows, the class row naming its clients; each with how its
+  # RPCs are accounted for. Each row selects its own RPCs, so the rows sum to the registered total only when every
+  # RPC is in exactly one of them (problems checks it).
   def client_table(rows, engine)
-    apps = rows.select { |r| r["registered_#{engine}"] == "yes" }.map { |r| [ r, engine_value(r["clients"], engine).split("; ") ] }
-    apps.flat_map(&:last).uniq.sort_by { |c| [ c.downcase, c ] }.to_h do |client|
-      only = apps.select { |_, a| a == [ client ] }.map(&:first)
-      [ client, { "may" => apps.count { |_, a| a.include?(client) }, "only" => only.size }.merge(tally_dispositions(only, engine)) ]
+    reg = rows.select { |r| r["registered_#{engine}"] == "yes" }
+             .map { |r| [ r, engine_value(r["clients"], engine).split("; "), reaching_clients(r, engine) ] }
+    line = ->(only, may = nil) { { "may" => may, "only" => only.size }.merge(tally_dispositions(only, engine)) }
+    marked = ->(app) { reg.select { |r, _, _| engine_value(r["app_specific"], engine) == app }.map(&:first) }
+    apps = (reg.flat_map { |_, options, _| options } + reg.map { |r, _, _| engine_value(r["app_specific"], engine) })
+           .uniq.select { |c| !c.empty? && application?(c) }
+    table = apps.map do |app|
+      in_options = reg.count { |_, options, _| options.include?(app) }
+      [ app, line.(marked.(app), in_options.positive? ? in_options : nil) ]
+    end.sort_by { |app, c| [ -c["only"], app.downcase, app ] }.to_h
+    pick = { shared: ->(seen) { seen.size > 1 }, class: ->(seen) { seen.size == 1 && !application?(seen.first) }, none: lambda(&:empty?) }
+    NOT_ONE_APPLICATION.each do |key, label|
+      in_row = reg.select { |_, _, seen| pick[key].(seen) }
+      label = "#{label}: #{in_row.flat_map(&:last).uniq.sort.join(', ')}" if key == :class && in_row.any?
+      table[label] = line.(in_row.map(&:first))
     end
+    table
   end
 
   def summary(rows, releases)
@@ -529,7 +574,6 @@ module RpcInventory
       harness: releases.to_h { |r| [ r.engine, r.harness&.dig("harness", "rpms_rpc_commit").to_s[0, 12] ] },
       dispositions: ENGINES.to_h { |e| [ e, tally_dispositions(rows, e) ] },
       clients: ENGINES.to_h { |e| [ e, client_table(rows, e) ] },
-      scopes: ENGINES.to_h { |e| [ e, rows.select { |r| r["registered_#{e}"] == "yes" }.map { |r| engine_value(r["client_scope"], e) }.tally ] },
       # Not yet accounted for on either release, most recorded VueCentric calls first: [ rpc, calls ].
       unaccounted: rows.select { |r| ENGINES.any? { |e| r["disposition_#{e}"] == "unaccounted" } }
                        .sort_by { |r| [ -r["vuecentric_calls"].to_i, r["rpc"].b ] }.map { |r| [ r["rpc"], r["vuecentric_calls"] ] }
@@ -550,6 +594,8 @@ module RpcInventory
       registered = rows.count { |r| r["registered_#{e}"] == "yes" }
       counted = tally_dispositions(rows, e).values.sum
       out << "the #{e} dispositions count #{counted} RPCs, not the #{registered} it registers" unless counted == registered
+      counted = client_table(rows, e).values.sum { |c| c["only"] }
+      out << "the #{e} client application table counts #{counted} RPCs, not the #{registered} it registers" unless counted == registered
     end
     out
   end
@@ -568,6 +614,16 @@ module RpcInventory
   def md_cell(v) = v.to_s.gsub("|", "\\|").gsub("\n", " ")
 
   def list_or_none(names) = names.empty? ? "none" : names.map { |n| "`#{n}`" }.join(", ")
+
+  # One engine's client application table (client_table) as Markdown lines, each column summed: the Markdown's and
+  # the task's console output.
+  def client_table_lines(table, engine)
+    sums = [ "only", *DISPOSITIONS.keys ].map { |d| table.values.sum { |c| c[d] } }
+    [ "| #{engine}: client application | may call | only this client | proven | excluded | unreachable | not yet accounted for |",
+      "|---|#{Array.new(6, '---:').join('|')}|",
+      *table.map { |label, c| "| #{md_cell(label)} | #{[ c['may'], c['only'], *c.values_at(*DISPOSITIONS.keys) ].join(' | ')} |" },
+      "| registered (the sum) | | #{sums.join(' | ')} |" ]
+  end
 
   def markdown(rows, releases)
     s = summary(rows, releases)
@@ -644,13 +700,17 @@ module RpcInventory
     lines << "`clients` maps each option in `contexts` to the client applications it is registered for (#{CONTEXT_CLIENTS}). " \
              "Nested options count where the release carries them (rpcs.v3 `reach.via`: #{releases.sort_by(&:engine).map { |r| "#{r.engine} #{r.surface.via? ? 'yes' : 'no'}" }.join(', ')}). " \
              "Only VueCentric has recorded sessions, so for any other client the label shows permission, not use."
+    lines << ""
+    lines << "Per release, each registered RPC is in one row. **may call** counts the RPCs an application's options reach. " \
+             "**only this client** counts those it alone reaches or uses (`app_specific` names it): no other client's options reach them, " \
+             "and VueCentric (its sessions and binaries), lakeraven-ehr and BPRM are not seen calling them unless they are that client. " \
+             "The rows after the applications hold the rest, and the counts sum to the registered total, or the task fails."
+    lines << ""
+    lines << "`app_specific` is a marking, not an exclusion or a priority: it changes no disposition, so the not-yet-accounted-for count above is the same with it. " \
+             "An RPC only VueCentric or lakeraven-ehr reaches stays in the backlog rpms-rpc works first."
     engines.each do |e|
       lines << ""
-      lines << "| #{e}: client | may call | only this client | proven | excluded | unreachable | not yet accounted for |"
-      lines << "|---|#{Array.new(6, '---:').join('|')}|"
-      s[:clients][e].each { |client, c| lines << "| #{md_cell(client)} | #{[ c['may'], c['only'], *c.values_at(*DISPOSITIONS.keys) ].join(' | ')} |" }
-      lines << ""
-      lines << "On #{e}, #{s[:scopes][e].fetch('shared', 0)} RPCs are shared by several clients and #{s[:scopes][e].fetch('none', 0)} reached by none."
+      lines.concat(client_table_lines(s[:clients][e], e))
     end
     lines << ""
     lines << "## Columns"
