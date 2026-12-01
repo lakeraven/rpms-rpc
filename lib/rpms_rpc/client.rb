@@ -134,15 +134,23 @@ module RpmsRpc
     #            the text is dialog 199412001 (GETDLG^CIANBUTL, CIANBUTL.m:175-181)
     #   XWB      M  ERROR=<$ZS>   the Kernel %ZTER frame (two spaces)
     #   BMX      M ERROR=<$ZS>    BMXMON ETRAP (one space, rpms-rpc#282)
+    #   CRS      0|MUMPS error: "<$ZE>"   the row of the M error table a CRS read answers as data (M_ERROR_TABLE)
     M_ERROR_PATTERN = /
       \A1\s+The\ server\ has\ reported\ the\ following\ error
       | \A\x18?M\ {1,2}ERROR
+      | \A0\|MUMPS\ error:
     /x
 
     # And how a read words it AS DATA, with no broker error at all: MERR^AMHGU, the M error trap of every
     # AMHG (Behavioral Health) read, writes the row "M ERROR|MUMPS error: ""<$ZE>""" over row 1 of its
     # BMX-ADO table and returns (AMHGU.m:108-120). It matches M_ERROR_PATTERN, so it raises RpcMError.
     M_ERROR_ROW = "M ERROR|"
+
+    # And how a CRS (Clinical Reporting, BGP) read words it: MERR^BGPXGU, the M error trap of the CRS 25 reads,
+    # has ERR^BGPXGU replace the whole reply with a one-column BMX-ADO table, this header row and then the row
+    # "0|MUMPS error: ""<$ZE>""" (BGPXGU is not in the FOIA tree; BGP8GU.m:86-100 is the same trap in an
+    # earlier CRS). That row matches M_ERROR_PATTERN, so it raises RpcMError.
+    M_ERROR_TABLE = "T00250MError"
 
     # The error class a broker error message raises: RpcNotAvailableError,
     # RpcRefusedError, RpcMError, or RpcError for anything else.

@@ -478,9 +478,17 @@ module RpmsRpc
     # with RpmsRpc::Agg.parse_reply. Same param-encoding contract as
     # call_rpc_raw.
     def call_rpc_global_array(rpc_name, *params)
+      global_array_reply(call_rpc_global_array_raw(rpc_name, *params))
+    end
+
+    # The frame #call_rpc_global_array reads, unmodified, before it raises a
+    # broker error or decodes a byte: the counterpart of #call_rpc_raw.
+    # rpc:live's wire trace records both, so a reply the client then raises is
+    # recorded like any other (rpms-rpc#957).
+    def call_rpc_global_array_raw(rpc_name, *params)
       raise ConnectionError, "Not connected" unless connected?
 
-      global_array_reply(exchange("R", terminator: :global_array) { rpc_frame_fields(rpc_name, params) })
+      exchange("R", terminator: :global_array) { rpc_frame_fields(rpc_name, params) }
     rescue TimeoutError
       raise_rpc_timeout(rpc_name)
     end
@@ -572,7 +580,8 @@ module RpmsRpc
     def read_response = synchronize_wire { read_until_raw(EOD) }
 
     # The {CIA} reply grammar (#parse_cia_reply says why), as [shape, bytes], raising nothing:
-    #   [:data, body]       the \x00 ack, no \x01 in the body, and no M error row (DATA_M_ERROR_ROW)
+    #   [:data, body]       the \x00 ack, no \x01 in the body, and no M error row (DATA_M_ERROR_ROW,
+    #                       DATA_M_ERROR_TABLE)
     #   [:error, text]      the \x01 flag, or a \x01 anywhere after the \x00 ack (a late error, #414);
     #                       text is the CIAERR bytes after it, and any rows before it are dropped.
     #                       Or an M error the read wrote as a row under the \x00 ack; text is that row
@@ -597,12 +606,19 @@ module RpmsRpc
     # hit into its own text ("-%YDB-E-GVUNDEF" in a health summary), and data carries "<...>" ("<UNKNOWN>").
     DATA_M_ERROR_ROW = /(?:\A|\x1e)(?:\r\n|\r|\n)?(#{Regexp.escape(M_ERROR_ROW)}[^\x1e\x1f]*)/
 
-    # The shape of a body after the \x00 ack: a late \x01 error first, then an M error row, else data.
+    # A CRS read's M error table (Client::M_ERROR_TABLE): the whole body begins with the header row
+    # T00250MError, and its one row "0|..." is the error text. In the FOIA tree only ERR^BGP6GU, ERR^BGP7GU
+    # and ERR^BGP8GU write that header; ERR^BGPXGU, their CRS 25 successor, writes the same. Only that table.
+    # A row that begins "0" under any other header is data: a CRS queue answers "0^<reason>" for a request it
+    # refuses.
+    DATA_M_ERROR_TABLE = /\A#{Regexp.escape(M_ERROR_TABLE)}\x1e(?:\r\n|\r|\n)?(0\|[^\x1e\x1f]*)/
+
+    # The shape of a body after the \x00 ack: a late \x01 error first, then an M error row or table, else data.
     def self.data_reply_shape(body)
       err_at = body.index("\x01".b)
       return [ :error, body.byteslice((err_at + 1)..) ] if err_at
 
-      m_error = body[DATA_M_ERROR_ROW, 1]
+      m_error = body[DATA_M_ERROR_ROW, 1] || body[DATA_M_ERROR_TABLE, 1]
       m_error ? [ :error, m_error ] : [ :data, body ]
     end
     private_class_method :data_reply_shape
@@ -948,7 +964,8 @@ module RpmsRpc
     #
     # And an M error can arrive with no flag at all: a read whose own trap fires
     # writes it as a data row (MERR^AMHGU, Client::M_ERROR_ROW) under the \x00
-    # ack. That row raises too (RpcMError), rather than read as a line of data.
+    # ack, or a CRS read as a table of its own (MERR^BGPXGU, Client::M_ERROR_TABLE).
+    # That row raises too (RpcMError), rather than read as a line of data.
     #
     # The split itself is CiaClient.reply_shape, which the case runner reads too.
     def parse_cia_reply(raw)

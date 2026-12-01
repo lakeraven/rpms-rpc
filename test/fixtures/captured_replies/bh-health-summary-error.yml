@@ -1,0 +1,22 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb bh-health-summary-error.rb.
+---
+rpc: AMHG GET HEALTH SUMMARY
+entry_point: HS^AMHGR
+release_tag: bcer-9.0-20261126-46d9cc9-ydb
+image: openrpms:main-ba23a823-ydb (local build of openrpms main ba23a823; image id
+  sha256:8a0b167193266bfdbc92513e85c7817464b3d653cacfcb5c805c167104739cbb)
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,BH (PBH123, the BH provider test role's published demo pair)
+bound_context: AMHGRPC
+captured_at: '2026-12-01T19:38:45Z'
+note: Synthetic demo data; a read. The reply is the broker's error, not data.
+captures:
+- name: health_summary_error
+  inputs:
+  - 990017|ADULT REGULAR
+  context: 'health_summary(990017, type: "ADULT REGULAR")'
+  raw_return: "5\x011\rThe server has reported the following error:\r\rQUIT^%ZIS6,
+    Attempt to USE an I/O device which has not been opened,150373090,-%YDB-E-IONOTOPEN\r\rA
+    detailed log of the error has been created.\r"
+  sha256: ca57b3a3a5b335a48bc10217f671eb6069cf7bbd1468cf08880cfd1b9bede3cb
