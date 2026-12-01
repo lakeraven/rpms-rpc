@@ -93,6 +93,9 @@ module RpmsRpc
     # canonical integers: no sign, no whitespace, no leading zero.
     ORDER_ACTION_ID = /\A[1-9]\d*;[1-9]\d*\z/
 
+    # An ORDER (#100) id as the order reads take it: IFN, or IFN;ACT for one action.
+    ORDER_ID = /\A[1-9]\d*(;[1-9]\d*)?\z/
+
     # ORWSIG^ORWREL^ORWNATR after the order id. SEND splits those pieces
     # at ORWDX.m:176 (format comment ORWDX.m:170). CHKACT^ORWDXR
     # (ORWDXR.m:152-163) sets action ES when ORWSIG=1 and DUZ holds the
@@ -589,6 +592,97 @@ module RpmsRpc
     end
     shape :requesting_physician_cancelled_reason_ien, resource: "orders", verb: "GET", path: "/orders/requesting-physician-cancelled-reason-ien"
 
+    # How DEVINFO^ORWD2 says each copy is asked for, by the flag it answers.
+    PRINT_PROMPTS = { "*" => :none, "0" => :auto, "1" => :prompt_with_device, "2" => :prompt_only }.freeze
+    PRINT_COPIES = %i[chart label requisition work_copy].freeze
+    # The ORDERS flag DEVINFO reads for an order the dialog signed or released.
+    PRINT_FLAGS = { released: "R", signed: "S" }.freeze
+
+    # What the signing dialog prints for the orders it signed or released,
+    # and how it asks: ORWD2 DEVINFO (DEVINFO^ORWD2), in OR CPRS GUI CHART.
+    #
+    #   copies_to_print(dfn, location_ien, { "4;1" => :released })
+    #   => { copies: { chart: { prompt: :none, device: nil }, label: {...}, requisition: {...}, work_copy: {...} },
+    #        orders: [{ order_id: "4;1", chart: false, label: false, requisition: false, service: true, work_copy: false }] }
+    #
+    # +orders+ maps each ORDER (#100) id, IFN or IFN;ACT, to :released or
+    # :signed; +location_ien+ is the HOSPITAL LOCATION (#44) whose ORPF
+    # parameters apply; +nature+ is the NATURE OF ORDER (#100.02) code,
+    # E (ELECTRONICALLY ENTERED) by default. A copy's prompt is :none,
+    # :auto, :prompt_with_device or :prompt_only, nil when the location's
+    # ORPF PROMPT parameter is unset; its device is the default DEVICE as
+    # "IEN;NAME", nil when none. Each order says which copies print for it;
+    # the routine adds any blood bank child orders.
+    #
+    # DEVINFO takes the orders alone, so this asks only about orders on the
+    # patient's list (patients_orders, ORWORR AGET under the :all filter;
+    # rpms-rpc#919): nil when any is not the patient's, with only that read
+    # sent; nil, with nothing sent, for no orders, or a DFN, location,
+    # nature, id or flag that is not one. A reply off the routine's layout
+    # raises Client::RpcError.
+    def copies_to_print(dfn, location_ien, orders, nature: "E")
+      return nil unless orders.is_a?(Hash) && !orders.empty? && nature.to_s.match?(/\A[A-Z]{1,3}\z/)
+      return nil unless strict_positive_id?(dfn.to_s) && strict_positive_id?(location_ien.to_s)
+      return nil unless orders.all? { |id, flag| id.to_s.match?(ORDER_ID) && PRINT_FLAGS.key?(flag) }
+
+      listed = patients_orders(dfn)
+      return nil unless orders.keys.all? { |id| listed.include?(id.to_s.to_i) }
+
+      list = orders.each_with_index.to_h { |(id, flag), i| [ (i + 1).to_s, "#{id}^#{PRINT_FLAGS[flag]}" ] }
+      lines = DataMapper.order_print_device_info.lines!(location_ien.to_s, nature.to_s, list)
+      { copies: print_copies(lines.shift.to_s), orders: lines.map { |line| print_order(line) } }
+    end
+    shape :copies_to_print, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/locations/{location_ien}/copies-to-print"
+
+    # The text of each order check a dialog shows as it opens for the
+    # patient, by the filler it orders for (LR, PSO, PSI, RA, ...): ORWDXC
+    # DISPLAY (DISPLAY^ORWDXC -> EN^ORKCHK in DISPLAY mode), in OR CPRS GUI
+    # CHART. [] when none fires, as when order checking is disabled.
+    #
+    #   display_checks(dfn, "PSO") => ["Patient >65. Renal Results: <Results Not Found>"]
+    #
+    # nil, with nothing sent, for a DFN or filler id that is not one.
+    def display_checks(dfn, filler_id)
+      return nil unless strict_positive_id?(dfn.to_s) && canonical_filler_id?(filler_id)
+
+      DataMapper.order_display_checks.lines!(dfn.to_s, filler_id).map(&:strip)
+    end
+    shape :display_checks, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/display-checks"
+
+    # ORDER CHECK clinical danger levels, as CHK2LST answers them.
+    CHECK_DANGER = { "1" => :high, "2" => :moderate, "3" => :low }.freeze
+
+    # The order checks the signing dialog shows as it releases the
+    # patient's new orders: ORWDXC SESSION (SESSION^ORWDXC ->
+    # SESSION^ORCHECK), in OR CPRS GUI CHART.
+    #
+    #   session_checks(dfn, ["12;1"])
+    #   => [{ order_id: "12;1", check_ien: 23, danger: :high, text: "..." }, ...]
+    #
+    # +order_ids+ are ORDER (#100) ids, IFN or IFN;ACT; an IFN alone is sent
+    # as IFN;1, the new order. The routine checks each new order that is
+    # still unreleased or delayed (STATUS 11 or 10) and skips the rest; []
+    # when no check fires, as when order checking is disabled. +check_ien+
+    # is the ORDER CHECKS (#100.8) entry.
+    #
+    # It takes the orders alone, so this asks only about orders on the
+    # patient's list (patients_orders; rpms-rpc#919): nil when any is not
+    # the patient's, with only that read sent; nil, with nothing sent, for
+    # no ids, or a DFN or id that is not one. A row off CHK2LST's layout
+    # raises Client::RpcError.
+    def session_checks(dfn, order_ids)
+      ids = Array(order_ids).map(&:to_s)
+      return nil if ids.empty? || !ids.all? { |id| id.match?(ORDER_ID) } || !strict_positive_id?(dfn.to_s)
+
+      listed = patients_orders(dfn)
+      return nil unless ids.all? { |id| listed.include?(id.to_i) }
+
+      list = ids.each_with_index.to_h { |id, i| [ (i + 1).to_s, id.include?(";") ? id : "#{id};1" ] }
+      DataMapper.order_session_checks.lines!(dfn.to_s, list).map { |line| session_check(line) }
+    end
+    shape :session_checks, resource: "orders", verb: "GET", path: "/patients/{dfn}/orders/session-checks"
+
+
     # The fields of each order named, as the Orders tab refreshes a list:
     # ORWORR GET4LST (GET4V11^ORWORR -> GETFLDS). +order_ids+ are ORDER
     # (#100) IENs, or "IFN;ACT" for one action.
@@ -1054,6 +1148,42 @@ module RpmsRpc
     def patients_order?(dfn, order_ien)
       strict_positive_id?(order_ien.to_s) && patients_orders(dfn).include?(order_ien.to_i)
     end
+
+    # DEVINFO's line 0: four prompt flags, then each copy's default device.
+    def print_copies(line)
+      flags = line.split("^", -1)
+      unless flags.size.between?(4, 8) && flags.first(4).all? { |flag| flag.empty? || PRINT_PROMPTS.key?(flag) }
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORWD2 DEVINFO answered #{line.inspect}, not its prompt flags")
+      end
+
+      PRINT_COPIES.each_with_index.to_h do |copy, i|
+        device = flags[i + 4].to_s
+        [ copy, { prompt: PRINT_PROMPTS[flags[i]], device: device.empty? ? nil : device } ]
+      end
+    end
+
+    # DEVINFO's line per order: ORIFN;ACT^chart^label^requisition^service^work, each 1 or empty.
+    def print_order(line)
+      id, *marks = line.split("^", -1)
+      unless id.to_s.match?(ORDER_ID) && marks.size.between?(4, 5) && marks.all? { |mark| [ "", "1" ].include?(mark) }
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORWD2 DEVINFO answered #{line.inspect}, not an order's copies")
+      end
+
+      chart, label, requisition, service, work = marks
+      { order_id: id, chart: chart == "1", label: label == "1", requisition: requisition == "1",
+        service: service == "1", work_copy: work == "1" }
+    end
+
+    # A CHK2LST row: ORIFN;ACT^CHECK IEN^DANGER LEVEL^TEXT.
+    def session_check(line)
+      id, check, danger, *text = line.split("^", -1)
+      unless id.to_s.match?(ORDER_ID) && strict_positive_id?(check.to_s) && CHECK_DANGER.key?(danger) && !text.empty?
+        raise Client::RpcError, RpmsRpc.sanitize_error("ORWDXC SESSION answered #{line.inspect}, not ORIFN;ACT^CHECK^LEVEL^TEXT")
+      end
+
+      { order_id: id, check_ien: check.to_i, danger: CHECK_DANGER[danger], text: text.join("^") }
+    end
+
 
     # ACCEPT DFN and ORL. A positive Integer, or a canonical digit string.
     def strict_positive_id?(value)

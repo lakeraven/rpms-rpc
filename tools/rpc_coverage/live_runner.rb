@@ -464,7 +464,12 @@ cases["Order.event"] = -> { RpmsRpc::Order.event(ctx[:any_order_dfn], ctx[:patie
 if ctx[:any_order]
   cases["Order.action_validity"] = -> { RpmsRpc::Order.action_validity(ctx[:any_order_dfn], ctx[:any_order], :discontinue) }
   cases["Order.signature_required?"] = -> { RpmsRpc::Order.signature_required?(ctx[:any_order_dfn], ctx[:any_order]) }
+  cases["Order.session_checks"] = -> { RpmsRpc::Order.session_checks(ctx[:any_order_dfn], [ ctx[:any_order] ]) }
 end
+if ctx[:any_order] && ctx[:location]
+  cases["Order.copies_to_print"] = -> { RpmsRpc::Order.copies_to_print(ctx[:any_order_dfn], ctx[:location], { ctx[:any_order].to_s => :released }) }
+end
+cases["Order.display_checks"] = -> { RpmsRpc::Order.display_checks(d, "PSO") }
 cases["Order.requesting_physician_cancelled_reason_ien"] = -> { RpmsRpc::Order.requesting_physician_cancelled_reason_ien }
 cases["Medication.drug_message"] = -> { RpmsRpc::Medication.drug_message(ctx[:drug]) } if ctx[:drug]
 cases["ExamComponent.entry_types"] = -> { RpmsRpc::ExamComponent.entry_types }

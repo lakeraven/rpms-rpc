@@ -1295,6 +1295,35 @@ module RpmsRpc
       m.scalar :ien
     end
 
+    # The signing dialog's print and order check reads, in OR CPRS GUI CHART.
+    # DEVINFO^ORWD2(LST,LOC,NATR,ORDERS): line 0 the four prompt flags (chart,
+    # label, requisition, work copy: * no print, 0 auto, 1 prompt with device,
+    # 2 prompt only) then each one's default device as IEN;NAME; then one
+    # line per order, ORIFN;ACT^chart^label^requisition^service^work, each 1
+    # or empty. ORDERS(n) is ORIFN;ACT^R|S (released, signed).
+    DataMapper.define(:order_print_device_info) do |m|
+      m.rpc "ORWD2 DEVINFO"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :prompts
+    end
+
+    # DISPLAY^ORWDXC -> EN^ORKCHK in DISPLAY mode: the text of each order
+    # check a dialog for a filler (LR, PSO, ...) shows when it opens.
+    DataMapper.define(:order_display_checks) do |m|
+      m.rpc "ORWDXC DISPLAY"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :text
+    end
+
+    # SESSION^ORWDXC -> SESSION^ORCHECK: the order checks of the new orders
+    # (ORIFN;1) being released, each unreleased or delayed one, as CHK2LST
+    # rows ORIFN;ACT^CHECK IEN^DANGER LEVEL^TEXT.
+    DataMapper.define(:order_session_checks) do |m|
+      m.rpc "ORWDXC SESSION"
+      m.context "OR CPRS GUI CHART"
+      m.field 0, :order_id
+    end
+
     # PERSLIST^TIUSRVD: the user's PERSONAL DOCUMENT TYPE LIST (#8925.98) for
     # a class, iTITLE^NAME rows, then dTITLE^NAME for the user's default.
     DataMapper.define(:tiu_personal_title_list) do |m|
