@@ -14,8 +14,9 @@
 #   params   each a string, or {"list":[[subscript, ..., value], ...]} for a list parameter (one
 #            subscript, or several for a multi-level node like [1,0]). A string may name "${duz}"
 #            (the signed-on user) or "${<case id>.<capture>}" (a value an EARLIER case captured).
-#   expect   answered (the \x00 data flag) | no_data (no flag) | broker_error (the \x01 flag, or a
-#            \x01 after the \x00 flag: an error while the broker wrote the rows)
+#   expect   answered (the \x00 data flag) | no_data (no flag) | broker_error (the \x01 flag, a \x01
+#            after the \x00 flag: an error while the broker wrote the rows, or an M error the read
+#            wrote as a data row under the \x00 flag)
 #   min_rows optional: the least number of reply rows an answered case must return
 #   capture  optional: {name: piece}, the first reply row whose ^-piece is a positive number
 #   scenario, trace  optional, together: a case taken from a real client trace names the rpms-ux

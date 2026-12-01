@@ -1280,6 +1280,7 @@
         "RpmsRpc::BehavioralHealth::Encounters.face_sheet": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/bh-print-displays-m-error.yml",
         "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
@@ -1460,6 +1461,7 @@
         "RpmsRpc::BehavioralHealth::Encounters.pcc_problem_display": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/bh-print-displays-m-error.yml",
         "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },
@@ -1783,6 +1785,7 @@
         "RpmsRpc::BehavioralHealth::Encounters.encounter_form": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/bh-print-displays-m-error.yml",
         "test/fixtures/captured_replies/bh-print-displays.yml"
       ]
     },

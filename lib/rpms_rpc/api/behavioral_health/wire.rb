@@ -41,9 +41,6 @@ module RpmsRpc
       # value and its external form.
       IEN_NAME_SEPARATOR = "~"
 
-      # The row ERR^AMHGU writes when an AMHG routine's M error trap fires.
-      M_ERROR_ROW = "M ERROR|"
-
       # Helpers for the AMHG modules that extend Wire; not part of their public API.
       private
 
@@ -120,7 +117,7 @@ module RpmsRpc
 
       # The rows, unless one is an "M ERROR|" row: then that error, raised.
       def raise_m_error_row!(rows)
-        m_error = rows.find { |row| row.start_with?(M_ERROR_ROW) }
+        m_error = rows.find { |row| row.start_with?(Client::M_ERROR_ROW) }
         raise Client::RpcMError, RpmsRpc.sanitize_error(m_error) if m_error
 
         rows

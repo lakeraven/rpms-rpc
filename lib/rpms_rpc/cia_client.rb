@@ -572,25 +572,40 @@ module RpmsRpc
     def read_response = synchronize_wire { read_until_raw(EOD) }
 
     # The {CIA} reply grammar (#parse_cia_reply says why), as [shape, bytes], raising nothing:
-    #   [:data, body]       the \x00 ack, and no \x01 in the body
+    #   [:data, body]       the \x00 ack, no \x01 in the body, and no M error row (DATA_M_ERROR_ROW)
     #   [:error, text]      the \x01 flag, or a \x01 anywhere after the \x00 ack (a late error, #414);
-    #                       text is the CIAERR bytes after it, and any rows before it are dropped
+    #                       text is the CIAERR bytes after it, and any rows before it are dropped.
+    #                       Or an M error the read wrote as a row under the \x00 ack; text is that row
     #   [:no_data, ""]      the sequence echo alone (SNDEOD)
     #   [:malformed, rest]  a byte after the echo that is no flag; rest starts at that byte
-    # #parse_cia_reply and the conformance case runner (tools/rpc_coverage/case_runner.rb) both read
-    # replies through it, so the two cannot disagree about what a reply is.
+    # #parse_cia_reply, the conformance case runner (tools/rpc_coverage/case_runner.rb) and rpc:live's
+    # wire trace (tools/rpc_coverage/wire_trace.rb) all read replies through it, so they cannot disagree
+    # about what a reply is.
     def self.reply_shape(raw)
       rest = raw.to_s.b.byteslice(1..) || "".b # drop the one-byte sequence echo
       case rest.getbyte(0)
-      when 0x00
-        body = rest.byteslice(1..) || "".b
-        err_at = body.index("\x01".b)
-        err_at ? [ :error, body.byteslice((err_at + 1)..) ] : [ :data, body ]
+      when 0x00 then data_reply_shape(rest.byteslice(1..) || "".b)
       when 0x01 then [ :error, rest.byteslice(1..) || "".b ]
       when nil then [ :no_data, "".b ]
       else [ :malformed, rest ]
       end
     end
+
+    # An M error a read answers AS DATA (Client::M_ERROR_ROW), as a whole row: at the start of the body,
+    # or after a $C(30) row break and the line break the broker may write after one (CIANBACT.m:122).
+    # Only that row. An engine's error text elsewhere in a reply is data: a report prints the error it
+    # hit into its own text ("-%YDB-E-GVUNDEF" in a health summary), and data carries "<...>" ("<UNKNOWN>").
+    DATA_M_ERROR_ROW = /(?:\A|\x1e)(?:\r\n|\r|\n)?(#{Regexp.escape(M_ERROR_ROW)}[^\x1e\x1f]*)/
+
+    # The shape of a body after the \x00 ack: a late \x01 error first, then an M error row, else data.
+    def self.data_reply_shape(body)
+      err_at = body.index("\x01".b)
+      return [ :error, body.byteslice((err_at + 1)..) ] if err_at
+
+      m_error = body[DATA_M_ERROR_ROW, 1]
+      m_error ? [ :error, m_error ] : [ :data, body ]
+    end
+    private_class_method :data_reply_shape
 
     private
 
@@ -930,6 +945,10 @@ module RpmsRpc
     # ack, or after whatever rows OUT had already written. No data row carries
     # \x01, so the first \x01 anywhere in a DATA body is that error: raise it,
     # and drop any partial rows before it (a half-written read is not a result).
+    #
+    # And an M error can arrive with no flag at all: a read whose own trap fires
+    # writes it as a data row (MERR^AMHGU, Client::M_ERROR_ROW) under the \x00
+    # ack. That row raises too (RpcMError), rather than read as a line of data.
     #
     # The split itself is CiaClient.reply_shape, which the case runner reads too.
     def parse_cia_reply(raw)

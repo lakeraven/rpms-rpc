@@ -9,8 +9,9 @@
 # Verdicts come from the WIRE, not from the API's return value: an API method may rescue or
 # reshape what the client raised, so its return value alone cannot say what the broker answered.
 # (CiaClient#call_rpc once flattened a broker error reply to text, #195; parse_cia_reply now
-# raises on the \x01 flag.) Each raw reply is classified by its CIA flag byte:
-# \x00 -> data, \x01 -> broker error, no flag -> no data (SNDEOD).
+# raises on the \x01 flag.) Each raw reply is classified by RpmsRpc::CiaClient.reply_shape:
+# \x00 -> data, unless a row is an M error the read wrote as data; \x01 -> broker error;
+# no flag -> no data (SNDEOD).
 #
 # One broker connection at a time; a dropped or desynced session is closed and signed on again.
 # The access and verify codes are read from the environment and never written anywhere.

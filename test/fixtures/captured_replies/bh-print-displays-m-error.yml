@@ -1,0 +1,38 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb bh-print-displays-m-error.rb.
+---
+rpc: AMHG GET FACE SHEET
+entry_point: FS^AMHGR
+release_tag: bcer-9.0-20261126-46d9cc9-ydb
+image: openrpms:main-ba23a823-ydb (local build of openrpms main ba23a823; image id
+  sha256:8a0b167193266bfdbc92513e85c7817464b3d653cacfcb5c805c167104739cbb)
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,BH (PBH123, the BH provider test role's published demo pair)
+bound_context: AMHGRPC
+captured_at: '2026-12-01T19:03:58Z'
+note: Synthetic demo data; every call is a read. Each reply is an M error the build
+  answers as data.
+captures:
+- name: pcc_problem_display
+  rpc: AMHG GET PCC PROB DD
+  inputs:
+  - '47'
+  context: pcc_problem_display(990017, 47), the first print in the session
+  raw_return: "5\0T00250Data\x1EM ERROR|MUMPS error: \"150373090,QUIT^%ZIS6,%YDB-E-IONOTOPEN,
+    Attempt to USE an I/O device which has not been opened <NOTOPEN>\"\x1E"
+  sha256: f51546f856f2cf4c743ac23b05d28683f729b5f015a517afc5172fed53b4b1b8
+- name: encounter_form
+  rpc: AMHG PRINT ENCOUNTER FORM
+  inputs:
+  - 1|F
+  context: encounter_form(990017, 1)
+  raw_return: "6\0T00250Data\x1EM ERROR|MUMPS error: \"9,W+2^AMHLEFP2,%SYSTEM-E-ENO9,
+    Bad file descriptor\"\x1E"
+  sha256: 17489382d14d8839b31d10bc938ed906b9ec5d631743626fcb3dbb5448fb6808
+- name: face_sheet
+  inputs:
+  - '990017'
+  context: face_sheet(990017)
+  raw_return: "7\0T00250DATA\x1EM ERROR|MUMPS error: \"9,CPI+1^AG,%SYSTEM-E-ENO9,
+    Bad file descriptor\"\x1E"
+  sha256: a483ed600ff11e584741fb95350de9662a2629734bdc6c03004019bb5ea19d83
