@@ -309,6 +309,9 @@ ctx[:dialog] = run.call("Order.dialog_ien") { RpmsRpc::Order.dialog_ien("PSO OER
 # An education topic (#9999999.09), for the read that asks whether a PCE item maps to a CPT.
 topics = run.call("DdrFileman.lister(EDUCATION TOPICS)") { RpmsRpc::DdrFileman.lister(file: "9999999.09", fields: ".01", max: "1") }
 ctx[:education_topic] = first_ien(topics && topics[:entries], :ien)
+# An exam type (#9999999.15), for the read that lists the results an exam allows.
+exams = run.call("DdrFileman.lister(EXAM)") { RpmsRpc::DdrFileman.lister(file: "9999999.15", fields: ".01", max: "1") }
+ctx[:exam] = first_ien(exams && exams[:entries], :ien)
 roots = run.call("NoteTemplate.roots") { RpmsRpc::NoteTemplate.roots(duz) }
 ctx[:template] = first_ien(roots, :ien, :id)
 hlocs = run.call("Scheduling.hospital_locations") { RpmsRpc::Scheduling.hospital_locations }
@@ -464,6 +467,11 @@ if ctx[:any_order]
 end
 cases["Order.requesting_physician_cancelled_reason_ien"] = -> { RpmsRpc::Order.requesting_physician_cancelled_reason_ien }
 cases["Medication.drug_message"] = -> { RpmsRpc::Medication.drug_message(ctx[:drug]) } if ctx[:drug]
+cases["ExamComponent.entry_types"] = -> { RpmsRpc::ExamComponent.entry_types }
+cases["ExamComponent.results"] = -> { RpmsRpc::ExamComponent.results(ctx[:exam]) } if ctx[:exam]
+cases["HealthFactor.entry_types"] = -> { RpmsRpc::HealthFactor.entry_types }
+cases["PatientEducation.topic_category"] = -> { RpmsRpc::PatientEducation.topic_category(ctx[:education_topic]) } if ctx[:education_topic]
+cases["PatientEducation.problem_subtopics"] = -> { RpmsRpc::PatientEducation.problem_subtopics }
 cases["ProgressNote.personal_titles"] = -> { RpmsRpc::ProgressNote.personal_titles }
 cases["ProgressNote.document_parameters"] = -> { RpmsRpc::ProgressNote.document_parameters(ctx[:title] || RpmsRpc::ProgressNote::PROGRESS_NOTES_CLASS) }
 cases["Medication.dea_check_fails?"] = -> { RpmsRpc::Medication.dea_check_fails?(ctx[:orderable], duz) } if ctx[:orderable]

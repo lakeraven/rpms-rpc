@@ -97,6 +97,43 @@ module RpmsRpc
     end
     shape :types, resource: "exam-components", verb: "GET", path: "/exam-components/types"
 
+    # The exam types VueCentric's Exam component offers for entry:
+    # BGOVEXAM GETTYPES (GETTYPES^BGOVEXAM), in CIAV VUECENTRIC.
+    #
+    #   entry_types => [{ ien:, name:, code:, cpt_ien: }, ...]
+    #
+    # Each EXAM (#9999999.15) entry that is not INACTIVE (.04), less
+    # nutritional screening (CODE 40), in IEN order: name is NAME (.01), code
+    # CODE (.02, "03"), cpt_ien the CPT (#81) entry the exam codes to (.11),
+    # nil when none. types lists every entry, inactive ones included. A row
+    # without an IEN raises Client::RpcError.
+    def entry_types
+      DataMapper.exam_entry_types.lines!.map do |line|
+        ien, name, code, cpt = line.split("^", -1)
+        raise Client::RpcError, RpmsRpc.sanitize_error("BGOVEXAM GETTYPES answered #{line.inspect}, not IEN^NAME^CODE^CPT") unless ien.to_s.match?(/\A[1-9]\d*\z/)
+
+        { ien: ien.to_i, name: name.to_s, code: code.to_s, cpt_ien: cpt.to_s.match?(/\A[1-9]\d*\z/) ? cpt.to_i : nil }
+      end
+    end
+    shape :entry_types, resource: "exam-components", verb: "GET", path: "/exam-components/entry-types"
+
+    # The results an exam may be recorded with, as the Exam component offers
+    # them: BGOVEXAM GETRSLTS (GETRSLTS^BGOVEXAM -> VXAMR^AUPNCIX), in CIAV
+    # VUECENTRIC.
+    #
+    #   results(exam_ien) => ["ABNORMAL", "NORMAL/NEGATIVE", "REFERRAL NEEDED"]
+    #
+    # Each is a V EXAM RESULT (#9000010.13, .04) value by its external name,
+    # in the order VXAMR^AUPNCIX allows them for the exam's CODE; [] for an
+    # exam not on file. nil, with nothing sent, for an IEN that is not a
+    # positive integer.
+    def results(exam_ien)
+      return nil unless exam_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      DataMapper.exam_results.lines!(exam_ien.to_s).map(&:strip).reject(&:empty?)
+    end
+    shape :results, resource: "exam-components", verb: "GET", path: "/exam-components/types/{exam_ien}/results"
+
     private
 
     def failure
