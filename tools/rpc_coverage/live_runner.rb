@@ -509,6 +509,32 @@ cases["NoteTemplate.items"] = -> { RpmsRpc::NoteTemplate.items(ctx[:template]) }
 cases["NoteTemplate.boilerplate"] = -> { RpmsRpc::NoteTemplate.boilerplate(ctx[:template]) } if ctx[:template]
 cases["NoteTemplate.access_level"] = -> { RpmsRpc::NoteTemplate.access_level(ctx[:template], duz) } if ctx[:template]
 cases["NoteTemplate.text"] = -> { RpmsRpc::NoteTemplate.text([ "|PATIENT NAME|" ], dfn: ctx[:dfn]) }
+# Wrapped reads with a live spec and no catalogue case before (#957): the provider's PCC, immunization, problem, order
+# and note reads, on the fixtures resolved above.
+cases["Encounter.open"] = -> { RpmsRpc::Encounter.open(d, ctx[:own_visit]) } if ctx[:own_visit]
+cases["PatientSelection.find(DFN)"] = -> { RpmsRpc::PatientSelection.find(d) }
+cases["Measurement.for_visit"] = -> { RpmsRpc::Measurement.for_visit(ctx[:visit_dfn], ctx[:visit]) } if ctx[:visit]
+cases["Measurement.latest"] = -> { RpmsRpc::Measurement.latest(d) }
+cases["Authentication.component_security"] = lambda {
+  RpmsRpc::Authentication.component_security(keys: [ "PROVIDER" ], parameters: [ "BGO DISABLE PROB LIST EDITING" ])
+}
+cases["Authentication.option_access"] = -> { RpmsRpc::Authentication.option_access([ "CIAV VUECENTRIC" ]) }
+cases["Practitioner.roles"] = -> { RpmsRpc::Practitioner.roles(duz) }
+cases["Immunization.contraindications"] = -> { RpmsRpc::Immunization.contraindications }
+cases["Immunization.state_forecaster_on?"] = -> { RpmsRpc::Immunization.state_forecaster_on? }
+cases["Eligibility.for_patient"] = -> { RpmsRpc::Eligibility.for_patient(d) }
+cases["Referral.providers"] = -> { RpmsRpc::Referral.providers }
+cases["Problem.init_patient"] = -> { RpmsRpc::Problem.init_patient(d) }
+cases["Problem.clinic_search"] = -> { RpmsRpc::Problem.clinic_search(ctx[:location]) } if ctx[:location]
+cases["HealthSummary.reminder_detail"] = -> { RpmsRpc::HealthSummary.reminder_detail(d, ctx[:reminder]) } if ctx[:reminder]
+cases["Order.checking_enabled?"] = -> { RpmsRpc::Order.checking_enabled? }
+cases["Order.display_group_ien(\"ALL SERVICES\")"] = -> { RpmsRpc::Order.display_group_ien("ALL SERVICES") }
+cases["ClinicalEvent.education_topics"] = -> { RpmsRpc::ClinicalEvent.education_topics }
+cases["ClinicalEvent.exam_types"] = -> { RpmsRpc::ClinicalEvent.exam_types }
+cases["ClinicalEvent.health_factor_types"] = -> { RpmsRpc::ClinicalEvent.health_factor_types }
+cases["ClinicalEvent.immunization_types"] = -> { RpmsRpc::ClinicalEvent.immunization_types }
+cases["ClinicalEvent.skin_test_types"] = -> { RpmsRpc::ClinicalEvent.skin_test_types }
+cases["ClinicalEvent.pce_for_note"] = -> { RpmsRpc::ClinicalEvent.pce_for_note(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
 # The Behavioral Health print displays take a patient with BH records: the first MHSS RECORD (#9002011) on file and its
 # patient (.08), that record's patient's first suicide form and PCC problem. The PCC problem display is queued first of
 # these (see the maintainer's note).

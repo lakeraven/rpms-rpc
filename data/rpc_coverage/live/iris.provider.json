@@ -19,6 +19,12 @@
     "BEHOCIR GETNUM": {
       "outcome": "ok"
     },
+    "BEHOENCX CHKVISIT": {
+      "outcome": "ok"
+    },
+    "BEHOENCX FETCH": {
+      "outcome": "ok"
+    },
     "BEHOENCX GETPRV": {
       "outcome": "ok"
     },
@@ -40,6 +46,9 @@
     "BEHOPTPC GETBDP": {
       "outcome": "ok"
     },
+    "BEHOPTPL HRNLKP": {
+      "outcome": "ok"
+    },
     "BEHOPTPL LISTALL": {
       "outcome": "ok"
     },
@@ -59,6 +68,9 @@
       "outcome": "ok"
     },
     "BEHOVM VALIDATE": {
+      "outcome": "ok"
+    },
+    "BEHOVM2 VUNITS": {
       "outcome": "ok"
     },
     "BEHOXQ ALRLIST": {
@@ -85,22 +97,58 @@
     "BGOREF GETREA": {
       "outcome": "ok"
     },
+    "BGOUTL CHKSEC": {
+      "outcome": "ok"
+    },
     "BGOVCPT GET": {
       "outcome": "ok"
     },
     "BGOVEXAM GET": {
       "outcome": "ok"
     },
+    "BGOVEXAM GETRSLTS": {
+      "outcome": "ok"
+    },
+    "BGOVEXAM GETTYPES": {
+      "outcome": "ok"
+    },
     "BGOVHF GET": {
+      "outcome": "ok"
+    },
+    "BGOVHF GETTYPES": {
+      "outcome": "ok"
+    },
+    "BGOVIMM GETCONT": {
+      "outcome": "ok"
+    },
+    "BGOVIMM GETVFC": {
       "outcome": "ok"
     },
     "BGOVIMM PROFILE": {
       "outcome": "ok"
     },
+    "BGOVIMM2 GETELIG": {
+      "outcome": "ok"
+    },
+    "BGOVIMM5 FOREON": {
+      "outcome": "ok"
+    },
+    "BGOVMSR GET": {
+      "outcome": "ok"
+    },
+    "BGOVMSR LAST": {
+      "outcome": "ok"
+    },
     "BGOVPED GET": {
       "outcome": "ok"
     },
+    "BGOVPED GETNAME": {
+      "outcome": "ok"
+    },
     "BGOVPED2 GETPVED": {
+      "outcome": "ok"
+    },
+    "BGOVPED2 TOPIC": {
       "outcome": "ok"
     },
     "BGOVPOV GET": {
@@ -116,6 +164,9 @@
       "outcome": "ok"
     },
     "BMC HEALTH SUMMARY TYPE": {
+      "outcome": "ok"
+    },
+    "BMC PROVIDERS": {
       "outcome": "ok"
     },
     "BMC SEARCH REFERRAL": {
@@ -202,7 +253,13 @@
     "ORQQPL AUDIT HIST": {
       "outcome": "ok"
     },
+    "ORQQPL CLIN SRCH": {
+      "outcome": "ok"
+    },
     "ORQQPL DETAIL": {
+      "outcome": "ok"
+    },
+    "ORQQPL INIT PT": {
       "outcome": "ok"
     },
     "ORQQPL LIST": {
@@ -215,6 +272,9 @@
       "outcome": "ok"
     },
     "ORQQPS LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPX REMINDER DETAIL": {
       "outcome": "ok"
     },
     "ORQQPX REMINDERS LIST": {
@@ -245,6 +305,9 @@
       "outcome": "ok"
     },
     "ORWD1 SIG4ONE": {
+      "outcome": "ok"
+    },
+    "ORWD2 DEVINFO": {
       "outcome": "ok"
     },
     "ORWDAL32 ALLERGY MATCH": {
@@ -292,6 +355,15 @@
     "ORWDXA VALID": {
       "outcome": "ok"
     },
+    "ORWDXC DISPLAY": {
+      "outcome": "ok"
+    },
+    "ORWDXC ON": {
+      "outcome": "ok"
+    },
+    "ORWDXC SESSION": {
+      "outcome": "ok"
+    },
     "ORWDXIHS CLININD": {
       "outcome": "ok"
     },
@@ -319,6 +391,9 @@
     "ORWOR UNSIGN": {
       "outcome": "ok"
     },
+    "ORWORDG IEN": {
+      "outcome": "ok"
+    },
     "ORWORR AGET": {
       "outcome": "ok"
     },
@@ -331,7 +406,22 @@
     "ORWPCE ANYTIME": {
       "outcome": "ok"
     },
+    "ORWPCE GET EDUCATION TOPICS": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET EXAM TYPE": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET HEALTH FACTORS TY": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET IMMUNIZATION TYPE": {
+      "outcome": "ok"
+    },
     "ORWPCE GET SET OF CODES": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET SKIN TEST TYPE": {
       "outcome": "ok"
     },
     "ORWPCE GET VISIT": {
@@ -344,6 +434,9 @@
       "outcome": "ok"
     },
     "ORWPCE NOTEVSTR": {
+      "outcome": "ok"
+    },
+    "ORWPCE PCE4NOTE": {
       "outcome": "ok"
     },
     "ORWPCE VISIT": {
@@ -388,6 +481,9 @@
     "ORWU EXTNAME": {
       "outcome": "ok"
     },
+    "ORWU HAS OPTION ACCESS": {
+      "outcome": "ok"
+    },
     "ORWU NEWPERS": {
       "outcome": "ok"
     },
@@ -401,6 +497,9 @@
       "outcome": "ok"
     },
     "TIU AUTHORIZATION": {
+      "outcome": "ok"
+    },
+    "TIU DIV AND CLASS INFO": {
       "outcome": "ok"
     },
     "TIU DOCUMENTS BY CONTEXT": {
@@ -475,14 +574,14 @@
   },
   "runs": [
     {
-      "at": "2026-11-30T23:58:29Z",
-      "cases": 166,
+      "at": "2026-12-01T02:05:40Z",
+      "cases": 197,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "provider",
-      "rpms_rpc": "0.4.0 @ b8a5e01",
+      "rpms_rpc": "0.4.0 @ ef6124c",
       "signons": 1,
       "tally": {
-        "ok": 166
+        "ok": 197
       }
     }
   ]
