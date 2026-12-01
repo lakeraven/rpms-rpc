@@ -27,7 +27,8 @@
       "outcome": "ok"
     },
     "AMHG GET FACE SHEET": {
-      "outcome": "ok"
+      "error": "M ERROR|MUMPS error: \"9,CPI+1^AG,%SYSTEM-E-ENO9, Bad file descriptor\"",
+      "outcome": "error"
     },
     "AMHG GET HEALTH SUMMARY TYPES": {
       "outcome": "ok"
@@ -54,7 +55,8 @@
       "outcome": "ok"
     },
     "AMHG GET PCC PROB DD": {
-      "outcome": "ok"
+      "error": "M ERROR|MUMPS error: \"150373090,QUIT^%ZIS6,%YDB-E-IONOTOPEN, Attempt to USE an I/O device which has not been opened <NOTOPEN>\"",
+      "outcome": "error"
     },
     "AMHG GET PCC PROBLEM LIST": {
       "outcome": "ok"
@@ -135,7 +137,8 @@
       "outcome": "ok"
     },
     "AMHG PRINT ENCOUNTER FORM": {
-      "outcome": "ok"
+      "error": "M ERROR|MUMPS error: \"9,W+2^AMHLEFP2,%SYSTEM-E-ENO9, Bad file descriptor\"",
+      "outcome": "error"
     },
     "AMHG VALIDATE MEASUREMENT": {
       "outcome": "ok"
@@ -699,15 +702,14 @@
   },
   "runs": [
     {
-      "at": "2026-12-01T17:22:36Z",
+      "at": "2026-12-01T19:13:21Z",
       "cases": 254,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "bh_provider",
-      "rpms_rpc": "0.4.0 @ e5fab11",
+      "rpms_rpc": "0.4.0 @ 6b3acd0",
       "signons": 1,
       "tally": {
-        "broker-error": 8,
-        "client-error": 3,
+        "broker-error": 11,
         "ok": 232,
         "raised-before-wire": 11
       }
