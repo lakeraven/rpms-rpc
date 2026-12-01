@@ -30,6 +30,10 @@
       "error": "M ERROR|MUMPS error: \"9,CPI+1^AG,%SYSTEM-E-ENO9, Bad file descriptor\"",
       "outcome": "error"
     },
+    "AMHG GET HEALTH SUMMARY": {
+      "error": "1 The server has reported the following error:  HEADER+7^APCHS0, Bad file descriptor,9,-%SYSTEM-E-ENO9  A detailed log of the error has been created.",
+      "outcome": "error"
+    },
     "AMHG GET HEALTH SUMMARY TYPES": {
       "outcome": "ok"
     },
@@ -316,12 +320,52 @@
       "error": "4 Access denied for remote procedure: BSDX ALL APPOINTMENTS",
       "outcome": "error"
     },
+    "BSDX APPT EVENT LOG": {
+      "error": "4 Access denied for remote procedure: BSDX APPT EVENT LOG",
+      "outcome": "error"
+    },
     "BSDX CLINIC SETUP": {
       "error": "4 Access denied for remote procedure: BSDX CLINIC SETUP",
       "outcome": "error"
     },
+    "BSDX GROUP RESOURCE": {
+      "error": "4 Access denied for remote procedure: BSDX GROUP RESOURCE",
+      "outcome": "error"
+    },
     "BSDX HOSPITAL LOCATION": {
       "error": "4 Access denied for remote procedure: BSDX HOSPITAL LOCATION",
+      "outcome": "error"
+    },
+    "BSDX HS PWH TYPES": {
+      "error": "4 Access denied for remote procedure: BSDX HS PWH TYPES",
+      "outcome": "error"
+    },
+    "BSDX PATIENT APPT DISPLAY": {
+      "error": "4 Access denied for remote procedure: BSDX PATIENT APPT DISPLAY",
+      "outcome": "error"
+    },
+    "BSDX RESOURCE GROUPS BY USER": {
+      "error": "4 Access denied for remote procedure: BSDX RESOURCE GROUPS BY USER",
+      "outcome": "error"
+    },
+    "BSDX RESOURCES": {
+      "error": "4 Access denied for remote procedure: BSDX RESOURCES",
+      "outcome": "error"
+    },
+    "BSDX RESOURCES BY USER": {
+      "error": "4 Access denied for remote procedure: BSDX RESOURCES BY USER",
+      "outcome": "error"
+    },
+    "BSDX SCHEDULE USER": {
+      "error": "4 Access denied for remote procedure: BSDX SCHEDULE USER",
+      "outcome": "error"
+    },
+    "BSDX SCHEDULING USER INFO": {
+      "error": "4 Access denied for remote procedure: BSDX SCHEDULING USER INFO",
+      "outcome": "error"
+    },
+    "BSDXPatientLookupRS": {
+      "error": "4 Access denied for remote procedure: BSDXPatientLookupRS",
       "outcome": "error"
     },
     "CIANBRPC CANRUN": {
@@ -702,16 +746,15 @@
   },
   "runs": [
     {
-      "at": "2026-12-01T19:13:21Z",
+      "at": "2026-12-01T19:47:32Z",
       "cases": 254,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "bh_provider",
-      "rpms_rpc": "0.4.0 @ 6b3acd0",
+      "rpms_rpc": "0.4.0 @ ef7b45e7",
       "signons": 1,
       "tally": {
-        "broker-error": 11,
-        "ok": 232,
-        "raised-before-wire": 11
+        "broker-error": 22,
+        "ok": 232
       }
     }
   ]
