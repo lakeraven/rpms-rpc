@@ -139,6 +139,11 @@ module RpmsRpc
       | \A\x18?M\ {1,2}ERROR
     /x
 
+    # And how a read words it AS DATA, with no broker error at all: MERR^AMHGU, the M error trap of every
+    # AMHG (Behavioral Health) read, writes the row "M ERROR|MUMPS error: ""<$ZE>""" over row 1 of its
+    # BMX-ADO table and returns (AMHGU.m:108-120). It matches M_ERROR_PATTERN, so it raises RpcMError.
+    M_ERROR_ROW = "M ERROR|"
+
     # The error class a broker error message raises: RpcNotAvailableError,
     # RpcRefusedError, RpcMError, or RpcError for anything else.
     def self.rpc_error_for(message)

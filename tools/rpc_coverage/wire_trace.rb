@@ -8,8 +8,9 @@ require "rpms_rpc/cia_client"
 # Verdicts come from the WIRE, not from the API's return value: an API method may rescue or
 # reshape what the client raised, so its return value alone cannot say what the broker answered.
 # Each raw reply is read through the client's own reply grammar, RpmsRpc::CiaClient.reply_shape
-# (rpms-rpc#1035): data, error (the \x01 flag, or a late \x01 after the data ack), no data (SNDEOD),
-# or malformed (a byte after the sequence echo that is no flag). There is no second copy of the rules.
+# (rpms-rpc#1035): data, error (the \x01 flag, a late \x01 after the data ack, or an M error the read wrote
+# as a data row), no data (SNDEOD), or malformed (a byte after the sequence echo that is no flag). There is
+# no second copy of the rules.
 #
 # A transport error (a timeout, a dropped connection) is logged on BOTH call paths and re-raised.
 # The global-array path (AMHG, AGG, BSDX) did not log one before #335, so a read that timed out
