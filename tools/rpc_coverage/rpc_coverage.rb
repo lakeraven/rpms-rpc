@@ -46,7 +46,9 @@ module RpcCoverage
     "legacy_tier" => "its contract presumes a legacy client (the VueCentric shell, the CPRS order-dialog machine, the TIU note editor); " \
                      "ADR 0004's legacy tier, data/rpc_tiers/legacy.txt",
     "stock_defect" => "the stock routine answers wrong on every engine (a row of openrpms docs/FOIA-RELEASE-DEFECTS.md), " \
-                      "and another RPC the gem wraps serves the need"
+                      "and another RPC the gem wraps serves the need",
+    "callee_not_public" => "its routine calls a routine of a registered package whose source is not public (not in the FOIA release), " \
+                           "so no FOIA build can answer it"
   }.freeze
   # A release's rpcs.json (openrpms#713, #732) gives each registered RPC one REACH class. The uncallable classes map to an exclusion reason; the callable ones
   # (BuildSurface::CALLABLE: client-callable, broker-exempt) stay in the denominator. A class in
@@ -165,7 +167,7 @@ module RpcCoverage
                     not_in_registry: unreachable.keys.reject { |n| known[n] }.sort)
   end
 
-  # The reasons a person decides: gui_plumbing, write_needs_fixture and stock_defect, which
+  # The reasons a person decides: gui_plumbing, write_needs_fixture, stock_defect and callee_not_public, which
   # data/rpc_coverage/exclusions.yml records, and legacy_tier, which data/rpc_tiers/legacy.txt records
   # (ADR 0004). The reach-derived ones are computed per release, never committed.
   REVIEWED_REASONS = (EXCLUSION_REASONS.keys - REACH_REASONS.values).freeze
