@@ -13,3 +13,6 @@
 .bundle/
 Gemfile.lock
 log/
+
+# Session handoffs between local Claude sessions: working notes, never committed (this repo is public)
+.claude/inbox/
