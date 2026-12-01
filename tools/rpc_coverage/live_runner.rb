@@ -42,6 +42,7 @@ require "rpms_rpc/cia_client"
 require "rpms_rpc/mappings"
 Dir[File.join(LIB, "rpms_rpc/api/*.rb")].each { |f| require f }
 require "rpms_rpc/api/behavioral_health/encounters"
+require "rpms_rpc/api/behavioral_health/reference"
 require_relative "rpc_coverage"
 require_relative "wire_trace"
 
@@ -544,15 +545,89 @@ if ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)
   if bh_record
     bh, bh_dfn = RpmsRpc::BehavioralHealth::Encounters, bh_record[:pieces].first
     bh_problem = Array(run.call("BehavioralHealth::Encounters.pcc_problems") { bh.pcc_problems(bh_dfn) }).first
-    bh_form = Array(run.call("BehavioralHealth.suicide_forms(MHSS RECORD's patient)") do
+    bh_forms = Array(run.call("BehavioralHealth.suicide_forms(MHSS RECORD's patient)") do
       RpmsRpc::BehavioralHealth.suicide_forms(bh_dfn, from: "2000101", to: "5001231")
-    end).first
+    end)
+    bh_form = bh_forms.first
     cases["BehavioralHealth::Encounters.pcc_problem_display"] = -> { bh.pcc_problem_display(bh_dfn, bh_problem[:ien]) } if bh_problem
     cases["BehavioralHealth::Encounters.encounter_form"] = -> { bh.encounter_form(bh_dfn, bh_record[:ien]) }
     cases["BehavioralHealth::Encounters.suicide_form_display"] = -> { bh.suicide_form_display(bh_dfn, bh_form[:ien]) } if bh_form
     cases["BehavioralHealth::Encounters.health_summary"] = -> { bh.health_summary(bh_dfn, type: "ADULT REGULAR") }
     cases["BehavioralHealth::Encounters.face_sheet"] = -> { bh.face_sheet(bh_dfn) }
+
+    # Wrapped AMH reads with a live spec and no catalogue case before (#957), as the BH provider. The visit reads take
+    # that patient's newest BH visit, and the reads it leads to: its activity type, the PCC visit it links to, and its
+    # encounter location (the facility the banner reads at). The suicide form reads take the patient's first complete
+    # form, and the plan reads the first treatment plan. Below, the POV read takes the first MHSS PROBLEM/POV
+    # (#9002012.2) on file. The package's own codes are literals: activity code 12, the PHQ9 measurement (30 is out of
+    # range, so the validation answers its help), MHSS RECORD's SOAP note field (3101) and its type of visit field (.33).
+    # Left out, each answering empty on the demo data: the intake, group, case management, community activity and admin
+    # record reads (none on file), the clinic list (a stub), the site parameters (blank fields for any IEN), the TIU
+    # document of a seeded note (filed in the record), and the visit's axis III-V, chief complaint, SOAP and comment tabs.
+    bh_range = { from: "2000101", to: "5001231" }
+    bh_visit = Array(run.call("BehavioralHealth.visits(MHSS RECORD's patient)") { RpmsRpc::BehavioralHealth.visits(bh_dfn, **bh_range) }).first&.dig(:ien)
+    bh_form_done = bh_forms.find { |f| f[:complete] }
+    bh_plan = Array(run.call("BehavioralHealth.treatment_plans(MHSS RECORD's patient)") do
+      RpmsRpc::BehavioralHealth.treatment_plans(bh_dfn, **bh_range)
+    end).first
+    if bh_visit
+      bh_activity = run.call("BehavioralHealth.visit_activity") { RpmsRpc::BehavioralHealth.visit_activity(bh_dfn, bh_visit) }
+      bh_info = run.call("BehavioralHealth.visit_information(BH visit)") { RpmsRpc::BehavioralHealth.visit_information(bh_dfn, bh_visit) }
+      bh_facility = bh_info&.dig(:encounter_location, :ien)
+      bh_pcc_visit = first_ien(run.call("BehavioralHealth::Encounters.pcc_visit_choices") do
+        RpmsRpc::BehavioralHealth::Encounters.pcc_visit_choices(bh_dfn, bh_visit)
+      end, :ien)
+      cases["BehavioralHealth::Encounters.mhss_record_summary"] = -> { RpmsRpc::BehavioralHealth::Encounters.mhss_record_summary(bh_dfn, bh_visit) }
+      cases["BehavioralHealth::Encounters.mhss_record_display"] = -> { RpmsRpc::BehavioralHealth::Encounters.mhss_record_display(bh_dfn, bh_visit) }
+      cases["BehavioralHealth::Encounters.tiu_field"] = -> { RpmsRpc::BehavioralHealth::Encounters.tiu_field(3101, record_ien: bh_visit) }
+      cases["BehavioralHealth::Encounters.pcc_visit?"] = -> { RpmsRpc::BehavioralHealth::Encounters.pcc_visit?(bh_dfn, bh_visit) }
+      cases["BehavioralHealth::Encounters.signature_status"] = -> { RpmsRpc::BehavioralHealth::Encounters.signature_status(bh_dfn, bh_visit) }
+      cases["BehavioralHealth.visit_axis_ii"] = -> { RpmsRpc::BehavioralHealth.visit_axis_ii(bh_dfn, bh_visit) }
+      cases["BehavioralHealth.visit_screenings"] = -> { RpmsRpc::BehavioralHealth.visit_screenings(bh_dfn, bh_visit) }
+      bh_activity_type = bh_activity&.dig(:activity_type, :ien)
+      cases["BehavioralHealth::Reference.activity_passes_to_pcc?"] = -> { RpmsRpc::BehavioralHealth::Reference.activity_passes_to_pcc?(bh_activity_type) } if bh_activity_type
+      if bh_facility
+        cases["BehavioralHealth::Encounters.demographics"] = -> { RpmsRpc::BehavioralHealth::Encounters.demographics(bh_dfn, facility: bh_facility) }
+        cases["BehavioralHealth::Encounters.next_pcc_problem_number"] = lambda {
+          RpmsRpc::BehavioralHealth::Encounters.next_pcc_problem_number(bh_dfn, facility: bh_facility)
+        }
+      end
+      cases["BehavioralHealth::Encounters.pcc_visit_display"] = -> { RpmsRpc::BehavioralHealth::Encounters.pcc_visit_display(bh_dfn, bh_pcc_visit) } if bh_pcc_visit
+    end
+    cases["BehavioralHealth::Encounters.screening_history"] = -> { RpmsRpc::BehavioralHealth::Encounters.screening_history(bh_dfn, **bh_range) }
+    cases["BehavioralHealth::Encounters.wellness_activities"] = -> { RpmsRpc::BehavioralHealth::Encounters.wellness_activities(bh_dfn, **bh_range) }
+    cases["BehavioralHealth::Encounters.visit_list"] = -> { RpmsRpc::BehavioralHealth::Encounters.visit_list(bh_dfn, **bh_range) }
+    cases["BehavioralHealth::Encounters.visits_all_patients"] = -> { RpmsRpc::BehavioralHealth::Encounters.visits_all_patients(**bh_range) }
+    cases["BehavioralHealth::Encounters.suicide_forms_all_patients"] = -> { RpmsRpc::BehavioralHealth::Encounters.suicide_forms_all_patients(**bh_range) }
+    if bh_form_done
+      done = bh_form_done[:ien]
+      cases["BehavioralHealth.suicide_form"] = -> { RpmsRpc::BehavioralHealth.suicide_form(bh_dfn, done) }
+      cases["BehavioralHealth.suicide_form_methods"] = -> { RpmsRpc::BehavioralHealth.suicide_form_methods(bh_dfn, done) }
+      cases["BehavioralHealth.suicide_form_substances"] = -> { RpmsRpc::BehavioralHealth.suicide_form_substances(bh_dfn, done) }
+      cases["BehavioralHealth.suicide_form_contributing_factors"] = -> { RpmsRpc::BehavioralHealth.suicide_form_contributing_factors(bh_dfn, done) }
+      cases["BehavioralHealth::Encounters.suicide_form_other_information"] = lambda {
+        RpmsRpc::BehavioralHealth::Encounters.suicide_form_other_information(bh_dfn, done)
+      }
+    end
+    if bh_plan
+      cases["BehavioralHealth.treatment_plan"] = -> { RpmsRpc::BehavioralHealth.treatment_plan(bh_dfn, bh_plan[:ien]) }
+      cases["BehavioralHealth.treatment_plan_reviews"] = -> { RpmsRpc::BehavioralHealth.treatment_plan_reviews(bh_dfn, bh_plan[:ien]) }
+      cases["BehavioralHealth.treatment_plan_participants"] = -> { RpmsRpc::BehavioralHealth.treatment_plan_participants(bh_dfn, bh_plan[:ien]) }
+      cases["BehavioralHealth.treatment_plan_narrative"] = -> { RpmsRpc::BehavioralHealth.treatment_plan_narrative(bh_dfn, bh_plan[:ien]) }
+    end
   end
+  bh_povs = run.call("DdrFileman.lister(MHSS PROBLEM/POV)") { RpmsRpc::DdrFileman.lister(file: "9002012.2", fields: ".01", max: "1") }
+  bh_pov = first_ien(bh_povs && bh_povs[:entries], :ien)
+  cases["BehavioralHealth::Reference.pov_passes_to_pcc?"] = -> { RpmsRpc::BehavioralHealth::Reference.pov_passes_to_pcc?(bh_pov) } if bh_pov
+  cases["BehavioralHealth::Reference.activity_code(\"12\")"] = -> { RpmsRpc::BehavioralHealth::Reference.activity_code("12") }
+  cases["BehavioralHealth::Reference.patients(\"A\")"] = -> { RpmsRpc::BehavioralHealth::Reference.patients("A") }
+  cases["BehavioralHealth::Reference.health_summary_types"] = -> { RpmsRpc::BehavioralHealth::Reference.health_summary_types }
+  cases["BehavioralHealth::Reference.keys"] = -> { RpmsRpc::BehavioralHealth::Reference.keys }
+  cases["BehavioralHealth::Reference.timeout"] = -> { RpmsRpc::BehavioralHealth::Reference.timeout(duz) }
+  cases["BehavioralHealth::Reference.version_current?"] = -> { RpmsRpc::BehavioralHealth::Reference.version_current?("0.0") }
+  cases["BehavioralHealth::Reference.field_codes(MHSS RECORD .33)"] = -> { RpmsRpc::BehavioralHealth::Reference.field_codes(9_002_011, ".33") }
+  cases["BehavioralHealth::Reference.measurement_help(\"PHQ9\")"] = -> { RpmsRpc::BehavioralHealth::Reference.measurement_help("PHQ9") }
+  cases["BehavioralHealth::Reference.measurement_validation(\"PHQ9\", out of range)"] = -> { RpmsRpc::BehavioralHealth::Reference.measurement_validation("PHQ9", "30") }
 end
 # The Behavioral Health reads run under AMHGRPC, which IHS gives only to BH staff: a role without it (the provider, since
 # openrpms#1299) is refused them by design, so they run only as a role that holds it (README, Test roles).
@@ -560,6 +635,40 @@ unless ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)
   not_run = cases.keys.grep(/\ABehavioralHealth\./)
   not_run.each { |name| cases.delete(name) }
   puts "not run: #{not_run.join(', ')} (#{ROLE.name} does not hold #{RpmsRpc::BehavioralHealth::CONTEXT})" unless not_run.empty?
+end
+# Wrapped BSDX reads with a live spec and no catalogue case before (#957), the scheduler's work under BSDXRPC. The
+# resource reads take the first resource the user may schedule, and the block and availability searches a weekday a
+# week out. The discovered demo patient has no appointment, so the appointment reads take the first PATIENT (#2) on file
+# with one (its APPOINTMENT multiple, ^DPT(DFN,"S")), and the patient lookup that patient's name (.01). Left out, each
+# answering empty on the demo data, whose appointments were made outside Windows Scheduling: the appointment letter and
+# cancellation letter lists and the appointment overlap check.
+sched_resource = Array(run.call("Scheduling.resources") { RpmsRpc::Scheduling.resources }).first
+sched_on_file = run.call("DdrFileman.lister(PATIENT with an appointment)") do
+  RpmsRpc::DdrFileman.lister(file: "2", fields: ".01", flags: "IP", max: "1", screen: "I $D(^DPT(Y,\"S\"))")
+end
+sched_patient = Array(sched_on_file && sched_on_file[:entries]).first
+sched_dfn, sched_name = sched_patient && [ sched_patient[:ien], sched_patient[:pieces].first ]
+sched_day = today + 7
+sched_day += 1 while sched_day.saturday? || sched_day.sunday?
+cases["Scheduling.resources_by_user"] = -> { RpmsRpc::Scheduling.resources_by_user }
+if sched_dfn
+  cases["Scheduling.patient_appointments"] = -> { RpmsRpc::Scheduling.patient_appointments(sched_dfn) }
+  cases["Scheduling.appointment_events"] = -> { RpmsRpc::Scheduling.appointment_events(sched_dfn) }
+  cases["Scheduling.patient_lookup"] = -> { RpmsRpc::Scheduling.patient_lookup(sched_name) }
+end
+cases["Scheduling.schedule_users"] = -> { RpmsRpc::Scheduling.schedule_users }
+cases["Scheduling.scheduling_manager?"] = -> { RpmsRpc::Scheduling.scheduling_manager? }
+cases["Scheduling.user_resource_groups"] = -> { RpmsRpc::Scheduling.user_resource_groups }
+cases["Scheduling.user_resource_group_members"] = -> { RpmsRpc::Scheduling.user_resource_group_members }
+cases["Scheduling.wellness_handout_types"] = -> { RpmsRpc::Scheduling.wellness_handout_types }
+if sched_resource
+  nine = Time.new(sched_day.year, sched_day.month, sched_day.day, 9)
+  cases["Scheduling.resource_letters"] = -> { RpmsRpc::Scheduling.resource_letters([ sched_resource[:id] ]) }
+  cases["Scheduling.no_show_count"] = -> { RpmsRpc::Scheduling.no_show_count(sched_dfn, sched_resource[:hospital_location_id]) } if sched_dfn
+  cases["Scheduling.access_block_overlaps"] = lambda {
+    RpmsRpc::Scheduling.access_block_overlaps(resource: sched_resource[:name], start_time: nine, end_time: nine + 3600)
+  }
+  cases["Scheduling.availability"] = -> { RpmsRpc::Scheduling.availability(resources: sched_resource[:name], start_date: sched_day, end_date: sched_day + 6) }
 end
 
 cases.each { |name, fn| run.call(name) { fn.call } }

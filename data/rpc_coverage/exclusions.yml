@@ -5,6 +5,8 @@
 #   write_needs_fixture      a write or side effect that needs a disposable fixture before it can run live
 #   stock_defect             the stock routine answers wrong on every engine (a row of openrpms
 #                            docs/FOIA-RELEASE-DEFECTS.md), and another RPC the gem wraps serves the need
+#   callee_not_public        its routine calls a routine of a registered package whose source is not public
+#                            (not in the FOIA release), so no FOIA build can answer it
 #
 # The third reviewed reason, legacy_tier (ADR 0004), is not kept here: data/rpc_tiers/legacy.txt is that list,
 # and the tools read each RPC in it that no wrapper sends as excluded (RpcCoverage.legacy_tier_exclusions). An
@@ -18,6 +20,9 @@
 # AMHBH ENCOUNTER FORM answers only its count line on IRIS and YottaDB (openrpms FOIA-RELEASE-DEFECTS.md row D31,
 # openrpms#1507); AMHG PRINT ENCOUNTER FORM answers the form (BehavioralHealth::Encounters.encounter_form).
 "AMHBH ENCOUNTER FORM": stock_defect
+# BEHOCIR1 GETCCDS answers <NOROUTINE>GETCCDS+6^BEHOCIR1 *MAGSIXG1 on YottaDB: GETCCDS calls GETIMGS^MAGSIXG1, and MAGSIXG1
+# belongs to IMAGING (MAG), a registered package whose routine is not in the FOIA release (#698).
+"BEHOCIR1 GETCCDS": callee_not_public
 "BEHOPTCX LAST": gui_plumbing
 "BEHOPTPL CLINRNG": gui_plumbing
 "BEHOPTPL GETDFLT": gui_plumbing

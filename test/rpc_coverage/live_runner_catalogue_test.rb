@@ -8,6 +8,8 @@ $LOAD_PATH.unshift(LIB)
 require "rpms_rpc/cia_client"
 require "rpms_rpc/mappings"
 Dir[File.join(LIB, "rpms_rpc/api/*.rb")].each { |f| require f }
+require "rpms_rpc/api/behavioral_health/encounters"
+require "rpms_rpc/api/behavioral_health/reference"
 
 # rake rpc:live: every API method the live catalogue calls must exist.
 #

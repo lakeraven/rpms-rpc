@@ -136,11 +136,14 @@ class RpcInventoryTest < Minitest::Test
     assert_equal 33, rows.count { |r| r["excluded"] == "gui_plumbing" }
     assert_equal 40, rows.count { |r| r["excluded"] == "legacy_tier" }
     assert_equal 1, rows.count { |r| r["excluded"] == "stock_defect" }
-    assert_equal [ "", "gui_plumbing", "legacy_tier", "stock_defect" ], rows.map { |r| r["excluded"] }.uniq.sort
-    assert_equal %w[gui_plumbing write_needs_fixture legacy_tier stock_defect], I::REVIEWED
+    assert_equal 1, rows.count { |r| r["excluded"] == "callee_not_public" }
+    assert_equal [ "", "callee_not_public", "gui_plumbing", "legacy_tier", "stock_defect" ], rows.map { |r| r["excluded"] }.uniq.sort
+    assert_equal %w[gui_plumbing write_needs_fixture legacy_tier stock_defect callee_not_public], I::REVIEWED
     assert_equal %w[excluded excluded], row("AMHBH ENCOUNTER FORM").values_at("disposition_iris", "disposition_ydb")
+    assert_equal %w[excluded excluded], row("BEHOCIR1 GETCCDS").values_at("disposition_iris", "disposition_ydb")
     assert_equal "", row("ADE APPT ADD")["excluded"]
-    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: gui_plumbing 33, legacy_tier 40, stock_defect 1; sent by a wrapper anyway: none."
+    assert_includes files["rpc-inventory.md"], "- Excluded by review, not to be wrapped: callee_not_public 1, gui_plumbing 33, legacy_tier 40, stock_defect 1; " \
+                                               "sent by a wrapper anyway: `BEHOCIR1 GETCCDS` (callee_not_public)."
   end
 
   # Every RPC a release registers has exactly one disposition there, the first that holds: excluded by review,
@@ -152,8 +155,8 @@ class RpcInventoryTest < Minitest::Test
       assert registered.all? { |r| I::DISPOSITIONS.key?(r["disposition_#{e}"]) }, "#{e}: an RPC it registers has no disposition"
       assert_equal registered.size, I.tally_dispositions(rows, e).values.sum, "#{e}: the dispositions do not sum to the registered total"
     end
-    assert_equal({ "proven" => 45, "excluded" => 74, "unreachable" => 604, "unaccounted" => 4869 }, I.tally_dispositions(rows, "iris"))
-    assert_equal({ "proven" => 44, "excluded" => 74, "unreachable" => 604, "unaccounted" => 4870 }, I.tally_dispositions(rows, "ydb"))
+    assert_equal({ "proven" => 45, "excluded" => 75, "unreachable" => 604, "unaccounted" => 4868 }, I.tally_dispositions(rows, "iris"))
+    assert_equal({ "proven" => 44, "excluded" => 75, "unreachable" => 604, "unaccounted" => 4869 }, I.tally_dispositions(rows, "ydb"))
     assert_equal %w[proven proven], row("ORWU USERINFO").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[excluded excluded], row("CIAVMRPC GETPAR").values_at("disposition_iris", "disposition_ydb")
     assert_equal %w[unreachable unreachable], row("ADE APPT ADD").values_at("disposition_iris", "disposition_ydb")
@@ -161,9 +164,9 @@ class RpcInventoryTest < Minitest::Test
     assert_equal %w[proven unaccounted], row("ORWRP REPORT TEXT").values_at("disposition_iris", "disposition_ydb")
     assert_empty I.problems(rows, releases, I.context_clients(ROOT))
     md = files["rpc-inventory.md"]
-    assert_includes md, "| **not yet accounted for** | 4869 | 4870 |"
+    assert_includes md, "| **not yet accounted for** | 4868 | 4869 |"
     assert_includes md, "| registered (the sum) | 5592 | 5592 |"
-    assert_includes md, "**Not yet accounted for** on either release (4870), VueCentric-observed first, with the recorded calls: `BEHOUSCX HASKEYS` (33),"
+    assert_includes md, "**Not yet accounted for** on either release (4869), VueCentric-observed first, with the recorded calls: `BEHOUSCX HASKEYS` (33),"
   end
 
   # A map written the way data/rpc_inventory/context-clients.tsv is, smaller: five of the options the releases list.
@@ -225,7 +228,7 @@ class RpcInventoryTest < Minitest::Test
     assert_equal [ 101, 80 ], iris["Patient Registration GUI"].values_at("may", "only")
     md = files["rpc-inventory.md"]
     assert_includes md, "| CRS GUI | 1648 | 1626 | 0 | 0 | 60 | 1566 |"
-    assert_includes md, "| registered (the sum) | | 5592 | 45 | 74 | 604 | 4869 |"
+    assert_includes md, "| registered (the sum) | | 5592 | 45 | 75 | 604 | 4868 |"
 
     unmarked = rows.map(&:dup)
     unmarked.find { |r| r["rpc"] == "BGPG 06 ALL REPORT" }["app_specific"] = ""
@@ -271,7 +274,7 @@ class RpcInventoryTest < Minitest::Test
     r = rs.find { |x| x["rpc"] == "ORWU USERINFO" }
     assert_equal "gui_plumbing", r["excluded"]
     refute_empty r["wrappers"]
-    assert_equal [ [ "ORWU USERINFO", "gui_plumbing" ] ], I.summary(rs, releases)[:excluded_wrapped]
+    assert_equal [ [ "BEHOCIR1 GETCCDS", "callee_not_public" ], [ "ORWU USERINFO", "gui_plumbing" ] ], I.summary(rs, releases)[:excluded_wrapped]
   end
 
   # The header the inventory had before excluded and the VueCentric counts (rpms-rpc efa4ba23).
