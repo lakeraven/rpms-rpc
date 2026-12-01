@@ -230,10 +230,12 @@ RpmsRpc::Order.all_sheets	GET /orders/all-sheets
 RpmsRpc::Order.checking_enabled?	GET /orders/checking-enabled
 RpmsRpc::Order.clinical_indications	GET /patients/{dfn}/orders/clinical-indications
 RpmsRpc::Order.controlled_substance?	GET /patients/{dfn}/orders/{order_ien}/controlled-substance
+RpmsRpc::Order.copies_to_print	GET /patients/{dfn}/orders/locations/{location_ien}/copies-to-print
 RpmsRpc::Order.dea_signing_info	GET /patients/{dfn}/orders/dea-signing-info
 RpmsRpc::Order.dea_text	GET /orders/dea-text
 RpmsRpc::Order.delayed_events	GET /patients/{dfn}/orders/delayed-events
 RpmsRpc::Order.dialog_ien	GET /orders/dialog-ien
+RpmsRpc::Order.display_checks	GET /patients/{dfn}/orders/display-checks
 RpmsRpc::Order.display_group_ien	GET /orders/display-group-ien
 RpmsRpc::Order.event	GET /patients/{dfn}/orders/events/{event_ien}
 RpmsRpc::Order.expired_search_start	GET /orders/expired-search-start
@@ -246,6 +248,7 @@ RpmsRpc::Order.pfss_active?	GET /orders/pfss-active
 RpmsRpc::Order.requesting_physician_cancelled_reason_ien	GET /orders/requesting-physician-cancelled-reason-ien
 RpmsRpc::Order.result	GET /patients/{dfn}/orders/{order_ien}/result
 RpmsRpc::Order.result_history	GET /patients/{dfn}/orders/{order_ien}/result-history
+RpmsRpc::Order.session_checks	GET /patients/{dfn}/orders/session-checks
 RpmsRpc::Order.sheets_for_patient	GET /patients/{dfn}/orders/sheets
 RpmsRpc::Order.signature_required?	GET /patients/{dfn}/orders/{order_ien}/signature-required
 RpmsRpc::Order.summaries	GET /patients/{dfn}/orders/summaries

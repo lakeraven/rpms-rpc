@@ -338,10 +338,12 @@
 "RpmsRpc::Order.checking_enabled?": read
 "RpmsRpc::Order.clinical_indications": read
 "RpmsRpc::Order.controlled_substance?": read
+"RpmsRpc::Order.copies_to_print": read
 "RpmsRpc::Order.dea_signing_info": read
 "RpmsRpc::Order.dea_text": read
 "RpmsRpc::Order.delayed_events": read
 "RpmsRpc::Order.dialog_ien": read
+"RpmsRpc::Order.display_checks": read
 "RpmsRpc::Order.display_group_ien": read
 "RpmsRpc::Order.event": read
 "RpmsRpc::Order.expired_search_start": read
@@ -355,6 +357,7 @@
 "RpmsRpc::Order.result": read
 "RpmsRpc::Order.result_history": read
 "RpmsRpc::Order.save": non_idempotent_write
+"RpmsRpc::Order.session_checks": read
 "RpmsRpc::Order.sheets_for_patient": read
 "RpmsRpc::Order.sign_and_release": non_idempotent_write
 "RpmsRpc::Order.signature_required?": read

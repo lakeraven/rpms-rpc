@@ -400,13 +400,16 @@
       "OREVNTX1 ODPTEVID",
       "ORIMO ISIVQO",
       "ORWD1 SIG4ONE",
+      "ORWD2 DEVINFO",
       "ORWDX SAVE",
       "ORWDX SEND",
       "ORWDXA DCREQIEN",
       "ORWDXA ISACTOI",
       "ORWDXA VALID",
       "ORWDXC ACCEPT",
+      "ORWDXC DISPLAY",
       "ORWDXC ON",
+      "ORWDXC SESSION",
       "ORWDXIHS CLININD",
       "ORWOR ACTION TEXT",
       "ORWOR EXPIRED",
@@ -4117,6 +4120,14 @@
         "test/fixtures/captured_replies/order-action-reads.yml"
       ]
     },
+    "ORWD2 DEVINFO": {
+      "methods": {
+        "RpmsRpc::Order.copies_to_print": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-print-check-reads.yml"
+      ]
+    },
     "ORWDAL32 ALLERGY MATCH": {
       "methods": {
         "RpmsRpc::Allergen.search": "read"
@@ -4271,11 +4282,27 @@
         "test/fixtures/captured_replies/order-write.yml"
       ]
     },
+    "ORWDXC DISPLAY": {
+      "methods": {
+        "RpmsRpc::Order.display_checks": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-print-check-reads.yml"
+      ]
+    },
     "ORWDXC ON": {
       "methods": {
         "RpmsRpc::Order.checking_enabled?": "read"
       },
       "replies": []
+    },
+    "ORWDXC SESSION": {
+      "methods": {
+        "RpmsRpc::Order.session_checks": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/order-print-check-reads.yml"
+      ]
     },
     "ORWDXIHS CLININD": {
       "methods": {
@@ -4378,17 +4405,20 @@
         "RpmsRpc::Order.action_text": "read",
         "RpmsRpc::Order.action_validity": "read",
         "RpmsRpc::Order.controlled_substance?": "read",
+        "RpmsRpc::Order.copies_to_print": "read",
         "RpmsRpc::Order.find": "read",
         "RpmsRpc::Order.list": "read",
         "RpmsRpc::Order.patient_event_ien": "read",
         "RpmsRpc::Order.result": "read",
         "RpmsRpc::Order.result_history": "read",
+        "RpmsRpc::Order.session_checks": "read",
         "RpmsRpc::Order.signature_required?": "read",
         "RpmsRpc::Order.summaries": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/order-action-reads.yml",
         "test/fixtures/captured_replies/order-consult-lab-reads.yml",
+        "test/fixtures/captured_replies/order-print-check-reads.yml",
         "test/fixtures/captured_replies/order-reads.yml",
         "test/fixtures/captured_replies/order-signing-event-reads.yml",
         "test/fixtures/captured_replies/pce-dosing-title-reads.yml"

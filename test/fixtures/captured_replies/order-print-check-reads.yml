@@ -1,0 +1,103 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb order-print-check-reads.rb.
+---
+rpc: ORWD2 DEVINFO
+entry_point: DEVINFO^ORWD2
+release_tag: bcer-9.0-20261124-60d39b6-ydb-demo
+image: ghcr.io/lakeraven/openrpms@sha256:b5608b5a40caff337eaabc1ce8d1bc8b8a9c0354488aa9557493e2ed3c2edf77
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-12-01T00:21:33Z'
+note: Synthetic demo data; every flow is a read.
+captures:
+- name: print_released/1
+  rpc: ORWORR AGET
+  inputs:
+  - '2'
+  - '1'
+  - '1'
+  context: Order.copies_to_print(2, 3, { "4;1" => :released })
+  raw_return: "5\05^0^0\r6;1^6^3261124.034337^^\r4;1^4^3261124.0343^^\r4;2^4^3261124.0343^^\r5;1^4^3261124.0343^^\r3;1^11^3261124.0343^^\r"
+  sha256: a1f96ced3a880e44329ba713654bd0a915cd35e6f1b0095432570dbe2d084021
+- name: print_released/2
+  rpc: ORWD2 DEVINFO
+  inputs:
+  - '3'
+  - E
+  - '1': 4;1^R
+  context: Order.copies_to_print(2, 3, { "4;1" => :released })
+  raw_return: "6\0*^*^*^*\r4;1^^^^1\r"
+  sha256: f5f244ed5b6dbe355c0a42584471342a82f3f4f9640769891ca94ef93d07cb6e
+- name: print_signed/1
+  rpc: ORWORR AGET
+  inputs:
+  - '2'
+  - '1'
+  - '1'
+  context: Order.copies_to_print(2, 3, { "4;1" => :signed })
+  raw_return: "5\05^0^0\r6;1^6^3261124.034337^^\r4;1^4^3261124.0343^^\r4;2^4^3261124.0343^^\r5;1^4^3261124.0343^^\r3;1^11^3261124.0343^^\r"
+  sha256: a1f96ced3a880e44329ba713654bd0a915cd35e6f1b0095432570dbe2d084021
+- name: print_signed/2
+  rpc: ORWD2 DEVINFO
+  inputs:
+  - '3'
+  - E
+  - '1': 4;1^S
+  context: Order.copies_to_print(2, 3, { "4;1" => :signed })
+  raw_return: "6\0*^*^*^*\r4;1^^^^\r"
+  sha256: 0f707ae09d19426276ae56b8742969ad8ab31556fc0d07de81cc116ad6252fc6
+- name: print_other_patient/1
+  rpc: ORWORR AGET
+  inputs:
+  - '4'
+  - '1'
+  - '1'
+  context: Order.copies_to_print(4, 3, { "4;1" => :released }), an order of another
+    patient
+  raw_return: "5\02^0^0\r1;1^13^3261124.0343^^\r2;1^13^3261124.0343^1^Delayed Demo
+    Discharge\r"
+  sha256: 0b6db6577a10d40e47921b9b5fa91ec788702c17cf89ae34b287ec3c02a38759
+- name: display_over_65/1
+  rpc: ORWDXC DISPLAY
+  inputs:
+  - '990034'
+  - PSO
+  context: Order.display_checks(990034, "PSO"), a patient over 65
+  raw_return: "5\0Patient >65. Renal Results: <Results Not Found>\r"
+  sha256: 1c38b1ea7d2e35903906bdd8ca05a3f7c1d2632f98aad864b6533c81acab259e
+- name: display_none/1
+  rpc: ORWDXC DISPLAY
+  inputs:
+  - '2'
+  - PSO
+  context: Order.display_checks(2, "PSO")
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: session_unreleased/1
+  rpc: ORWORR AGET
+  inputs:
+  - '4'
+  - '1'
+  - '1'
+  context: Order.session_checks(4, ["1;1"]), an unreleased order
+  raw_return: "5\02^0^0\r1;1^13^3261124.0343^^\r2;1^13^3261124.0343^1^Delayed Demo
+    Discharge\r"
+  sha256: 0b6db6577a10d40e47921b9b5fa91ec788702c17cf89ae34b287ec3c02a38759
+- name: session_unreleased/2
+  rpc: ORWDXC SESSION
+  inputs:
+  - '4'
+  - '1': 1;1
+  context: Order.session_checks(4, ["1;1"]), an unreleased order
+  raw_return: "6\0"
+  sha256: aa4fb8a61cab7db73f42671f2bb987a7291a436929b3d5f17ffe05f96be13371
+- name: session_other_patient/1
+  rpc: ORWORR AGET
+  inputs:
+  - '2'
+  - '1'
+  - '1'
+  context: Order.session_checks(2, ["1"]), an order of another patient
+  raw_return: "5\05^0^0\r6;1^6^3261124.034337^^\r4;1^4^3261124.0343^^\r4;2^4^3261124.0343^^\r5;1^4^3261124.0343^^\r3;1^11^3261124.0343^^\r"
+  sha256: a1f96ced3a880e44329ba713654bd0a915cd35e6f1b0095432570dbe2d084021
