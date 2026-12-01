@@ -109,11 +109,13 @@ class OpenApiSurfaceTest < Minitest::Test
                "availability" => nil, "inactive" => nil, "return_type" => "1", "word_wrap" => nil, "version" => nil,
                "description" => [], "returns" => [], "package" => nil,
                "parameters" => [ param.(nil, "DOC", true, [ "The document." ]), param.(nil, "COSIGN", false, [ "The first cosigner." ]),
-                                 param.("2", "COSIGN", false, []), param.("2", "WHEN", false, []) ],
+                                 param.("2", "COSIGN", false, []), param.("2", "WHEN", nil, []) ],
                "reach" => { "class" => "client-callable", "routine_present" => true, "tag_present" => true,
                             "contexts" => [ "OR CPRS GUI CHART" ], "exemptions" => [] } }
     d = doc(RPCS_V2_JSON.merge("rpcs" => [ cosign ]))
-    props = body(OpenApi.operations(d["paths"])[0][2])["properties"]
+    schema = body(OpenApi.operations(d["paths"])[0][2])
+    props = schema["properties"]
+    assert_equal [ "DOC" ], schema["required"], "REQUIRED false and unknown (WHEN's) are not listed"
     assert_equal [ [ "DOC", 1, nil, nil ], [ "COSIGN", 2, nil, nil ], [ "COSIGN (2)", 3, 2, "COSIGN" ], [ "WHEN", 4, 2, nil ] ],
                  props.map { |k, p| [ k, p["x-position"], p["x-rpms-sequence"], p["x-rpms-name"] ] }
     assert_equal [ "The document.", "The first cosigner.", nil ], [ props["DOC"]["description"], props["COSIGN"]["description"], props["COSIGN (2)"]["description"] ]
