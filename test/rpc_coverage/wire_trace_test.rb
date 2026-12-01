@@ -35,4 +35,21 @@ class RpcCoverageWireTraceTest < Minitest::Test
     assert_equal :error, RpcCoverage::WireTrace.classify("5\x01denied").first
     assert_equal [ :no_data, 0 ], RpcCoverage::WireTrace.classify("5")
   end
+
+  # The case runner's two byte strings (rpms-rpc#1033). The broker writes the \x00 ack before the rows,
+  # so an M error while it streams them follows the ack (#414). A late error is an error with its text,
+  # never data that counts toward the coverage number.
+  def test_an_error_after_the_data_ack_is_an_error_not_data
+    assert_equal [ :error, "1 The server has reported an error" ],
+                 RpcCoverage::WireTrace.classify("3\x00partial\x011 The server has reported an error".b)
+  end
+
+  # A byte after the sequence echo that is neither flag is no reply the broker writes: it is malformed,
+  # not no_data, and the record says which byte it was.
+  def test_a_byte_that_is_no_flag_is_malformed_not_no_data
+    RpcCoverage::WireTrace.record("ORWPT LIST ALL", "3\x02unexpected".b)
+    entry = RpcCoverage::WireTrace.log.last
+    assert_equal :malformed, entry[:reply]
+    assert_match(/0x02/, entry[:detail])
+  end
 end
