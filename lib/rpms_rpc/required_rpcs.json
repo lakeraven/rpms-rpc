@@ -304,11 +304,14 @@
     ],
     "RpmsRpc::ExamComponent": [
       "BGOVEXAM GET",
+      "BGOVEXAM GETRSLTS",
+      "BGOVEXAM GETTYPES",
       "BGOVEXAM SET",
       "DDR LISTER"
     ],
     "RpmsRpc::HealthFactor": [
       "BGOVHF GET",
+      "BGOVHF GETTYPES",
       "BGOVHF SET"
     ],
     "RpmsRpc::HealthSummary": [
@@ -463,7 +466,9 @@
     "RpmsRpc::PatientEducation": [
       "BEHOENCX GETVISIT",
       "BGOVPED GET",
-      "BGOVPED2 GETPVED"
+      "BGOVPED GETNAME",
+      "BGOVPED2 GETPVED",
+      "BGOVPED2 TOPIC"
     ],
     "RpmsRpc::PatientGoal": [
       "BEHOPGAP GETGOAL"
@@ -2271,6 +2276,22 @@
         "test/fixtures/captured_replies/pcc-vfile-reads.yml"
       ]
     },
+    "BGOVEXAM GETRSLTS": {
+      "methods": {
+        "RpmsRpc::ExamComponent.results": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pcc-entry-pickers.yml"
+      ]
+    },
+    "BGOVEXAM GETTYPES": {
+      "methods": {
+        "RpmsRpc::ExamComponent.entry_types": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pcc-entry-pickers.yml"
+      ]
+    },
     "BGOVEXAM SET": {
       "methods": {
         "RpmsRpc::ExamComponent.add": "non_idempotent_write"
@@ -2285,6 +2306,14 @@
       "replies": [
         "test/fixtures/captured_replies/encounter-save.yml",
         "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
+    },
+    "BGOVHF GETTYPES": {
+      "methods": {
+        "RpmsRpc::HealthFactor.entry_types": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pcc-entry-pickers.yml"
       ]
     },
     "BGOVHF SET": {
@@ -2395,12 +2424,28 @@
         "test/fixtures/captured_replies/pcc-vfile-reads.yml"
       ]
     },
+    "BGOVPED GETNAME": {
+      "methods": {
+        "RpmsRpc::PatientEducation.topic_category": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pcc-entry-pickers.yml"
+      ]
+    },
     "BGOVPED2 GETPVED": {
       "methods": {
         "RpmsRpc::PatientEducation.problem_linked": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
+    },
+    "BGOVPED2 TOPIC": {
+      "methods": {
+        "RpmsRpc::PatientEducation.problem_subtopics": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/pcc-entry-pickers.yml"
       ]
     },
     "BGOVPOV DEL": {

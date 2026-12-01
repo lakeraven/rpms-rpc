@@ -169,8 +169,11 @@ RpmsRpc::Encounter.for_patient	GET /patients/{dfn}/encounters
 RpmsRpc::Encounter.providers	GET /patients/{dfn}/encounters/{visit_ien}/providers
 RpmsRpc::Encounter.visit_types	GET /encounters/locations/{location_ien}/visit-types
 RpmsRpc::Encounter.visits	GET /patients/{dfn}/encounters/visits
+RpmsRpc::ExamComponent.entry_types	GET /exam-components/entry-types
 RpmsRpc::ExamComponent.for_patient	GET /patients/{dfn}/exam-components
+RpmsRpc::ExamComponent.results	GET /exam-components/types/{exam_ien}/results
 RpmsRpc::ExamComponent.types	GET /exam-components/types
+RpmsRpc::HealthFactor.entry_types	GET /health-factors/entry-types
 RpmsRpc::HealthFactor.for_patient	GET /patients/{dfn}/health-factors
 RpmsRpc::HealthSummary.clinical_reminders	GET /patients/{dfn}/health-summaries/clinical-reminders
 RpmsRpc::HealthSummary.component_data	GET /patients/{dfn}/health-summaries/component-data
@@ -263,6 +266,8 @@ RpmsRpc::PatientApplication.for_patient	GET /patients/{dfn}/patient-applications
 RpmsRpc::PatientApplication.types	GET /patient-applications/types
 RpmsRpc::PatientEducation.for_patient	GET /patients/{dfn}/patient-education
 RpmsRpc::PatientEducation.problem_linked	GET /patients/{dfn}/patient-education/visits/{visit_ien}/problem-linked
+RpmsRpc::PatientEducation.problem_subtopics	GET /patient-education/problem-subtopics
+RpmsRpc::PatientEducation.topic_category	GET /patient-education/topics/{topic_ien}/category
 RpmsRpc::PatientGoal.for_patient	GET /patients/{dfn}/patient-goals
 RpmsRpc::PatientProfile.aliases	GET /patients/{dfn}/patient-profiles/aliases
 RpmsRpc::PatientProfile.contacts	GET /patients/{dfn}/patient-profiles/contacts

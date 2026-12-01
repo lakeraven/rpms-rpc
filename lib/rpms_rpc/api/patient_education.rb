@@ -69,6 +69,46 @@ module RpmsRpc
     end
     shape :problem_linked, resource: "patient-education", verb: "GET", path: "/patients/{dfn}/patient-education/visits/{visit_ien}/problem-linked"
 
+    # The category the Patient Education component files a topic under:
+    # BGOVPED GETNAME (GETNAME^BGOVPED), in CIAV VUECENTRIC.
+    #
+    #   topic_category(1) => "HYPERTENSION"
+    #
+    # The name of the EDUCATION TOPICS (#9999999.09) entry's major topic
+    # (its mnemonic, .06, looked up in ^AUTTEDMT), else its ICD diagnosis
+    # (.04), CPT (.11) or SNOMED CT term (.12); nil when it has none, as for
+    # a topic not on file. nil, with nothing sent, for an IEN that is not a
+    # positive integer.
+    def topic_category(topic_ien)
+      return nil if invalid_id?(topic_ien)
+
+      raw = DataMapper.education_topic_category.lines!(topic_ien.to_s)
+      raise Client::RpcError, RpmsRpc.sanitize_error("BGOVPED GETNAME answered #{raw.inspect}, not one name") if raw.size > 1
+
+      blank(raw.first.to_s.strip)
+    end
+    shape :topic_category, resource: "patient-education", verb: "GET", path: "/patient-education/topics/{topic_ien}/category"
+
+    # The education subtopics the problem list offers when education is
+    # recorded against a problem: BGOVPED2 TOPIC (TOPIC^BGOVPED2), the BGO
+    # PROBLEM EDUCATION parameter's list, in CIAV VUECENTRIC.
+    #
+    #   problem_subtopics => [{ sequence: 1, name: "DISEASE PROCESS", mnemonic: "DP" }, ...]
+    #
+    # name is the #9001002.5 entry the parameter names, mnemonic its .02
+    # (the subtopic half of an EDUCATION TOPICS name, "HTN-DP"), in the
+    # parameter's order; [] when the site lists none. A row whose sequence
+    # is not a positive integer raises Client::RpcError.
+    def problem_subtopics
+      DataMapper.problem_education_subtopics.lines!.map do |line|
+        sequence, name, mnemonic = line.split("^", -1)
+        raise Client::RpcError, RpmsRpc.sanitize_error("BGOVPED2 TOPIC answered #{line.inspect}, not SEQUENCE^NAME^MNEMONIC") unless sequence.to_s.match?(/\A[1-9]\d*\z/)
+
+        { sequence: sequence.to_i, name: name.to_s, mnemonic: blank(mnemonic.to_s) }
+      end
+    end
+    shape :problem_subtopics, resource: "patient-education", verb: "GET", path: "/patient-education/problem-subtopics"
+
     private
 
     def blank(value)

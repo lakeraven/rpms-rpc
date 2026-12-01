@@ -722,6 +722,62 @@ module RpmsRpc
       m.field 0, :problem_ien, :integer
     end
 
+    # ========================================================================
+    # PCC DATA ENTRY PICKERS (BGOVEXAM GETTYPES, BGOVEXAM GETRSLTS, BGOVHF
+    # GETTYPES, BGOVPED GETNAME, BGOVPED2 TOPIC)
+    # ========================================================================
+    # The lists VueCentric's BGO components offer when a visit's exams,
+    # health factors and education are entered. Read by ExamComponent,
+    # HealthFactor and PatientEducation; each API checks the rows itself.
+
+    # BGOVEXAM GETTYPES — GETTYPES^BGOVEXAM: each EXAM (#9999999.15) entry
+    # that is not INACTIVE (.04) and is not nutritional screening (CODE 40),
+    # in IEN order, as IEN ^ NAME (.01) ^ CODE (.02) ^ CPT (.11, internal).
+    DataMapper.define(:exam_entry_types) do |m|
+      m.rpc "BGOVEXAM GETTYPES"
+      m.context VUECENTRIC
+      m.field 0, :ien, :integer
+    end
+
+    # BGOVEXAM GETRSLTS — GETRSLTS^BGOVEXAM(RET,EXAM) -> VXAMR^AUPNCIX: the
+    # V EXAM RESULT (#9000010.13, .04) values allowed for an exam, by
+    # external name, one per row; none for an exam not on file.
+    DataMapper.define(:exam_results) do |m|
+      m.rpc "BGOVEXAM GETRSLTS"
+      m.context VUECENTRIC
+      m.scalar :result
+    end
+
+    # BGOVHF GETTYPES — GETTYPES^BGOVHF(RET,INP), INP 2 for the learning
+    # categories only: each HEALTH FACTORS (#9999999.64) entry not inactive
+    # (.13 at an IHS site), as NAME ^ CATEGORY NAME ^ SEX ^ ENTRY TYPE ^ IEN ^
+    # QUANTITY PHRASE (.11) ^ LEVEL PHRASE (.12) ^ DATED (1 when the factor
+    # is on BGO HF START/END DATES). Patch 31 added the eighth piece
+    # (BGOVHF.m:144 on bcer-9.0-20261130-3607119).
+    DataMapper.define(:health_factor_entry_types) do |m|
+      m.rpc "BGOVHF GETTYPES"
+      m.context VUECENTRIC
+      m.field 0, :name
+    end
+
+    # BGOVPED GETNAME — GETNAME^BGOVPED(RET,EDT): the category an EDUCATION
+    # TOPICS (#9999999.09) entry is filed under: its major topic's name,
+    # else its ICD diagnosis, CPT or SNOMED CT term; empty when none.
+    DataMapper.define(:education_topic_category) do |m|
+      m.rpc "BGOVPED GETNAME"
+      m.context VUECENTRIC
+      m.scalar :category
+    end
+
+    # BGOVPED2 TOPIC — TOPIC^BGOVPED2: the BGO PROBLEM EDUCATION parameter's
+    # list (entity ALL), as SEQUENCE ^ NAME ^ MNEMONIC (.02) of each
+    # #9001002.5 entry it names.
+    DataMapper.define(:problem_education_subtopics) do |m|
+      m.rpc "BGOVPED2 TOPIC"
+      m.context VUECENTRIC
+      m.field 0, :sequence, :integer
+    end
+
     # ORWDXIHS CLININD — CLININD^ORWDXIHS(DATA,DFN,VIEN,OI,SNOMED) -> SNOMED:
     # the patient's problems with a SNOMED CT concept as clinical indications,
     # by subscript (1 the visit's POV, 2-6 the problem statuses):

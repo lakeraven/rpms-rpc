@@ -268,9 +268,12 @@
 "RpmsRpc::Encounter.visit_types": read
 "RpmsRpc::Encounter.visits": read
 "RpmsRpc::ExamComponent.add": non_idempotent_write
+"RpmsRpc::ExamComponent.entry_types": read
 "RpmsRpc::ExamComponent.for_patient": read
+"RpmsRpc::ExamComponent.results": read
 "RpmsRpc::ExamComponent.types": read
 "RpmsRpc::HealthFactor.add": non_idempotent_write
+"RpmsRpc::HealthFactor.entry_types": read
 "RpmsRpc::HealthFactor.for_patient": read
 "RpmsRpc::HealthSummary.clinical_reminders": read
 "RpmsRpc::HealthSummary.component_data": read
@@ -385,6 +388,8 @@
 "RpmsRpc::PatientApplication.update_status": non_idempotent_write
 "RpmsRpc::PatientEducation.for_patient": read
 "RpmsRpc::PatientEducation.problem_linked": read
+"RpmsRpc::PatientEducation.problem_subtopics": read
+"RpmsRpc::PatientEducation.topic_category": read
 "RpmsRpc::PatientGoal.for_patient": read
 "RpmsRpc::PatientProfile.add_alias": non_idempotent_write
 "RpmsRpc::PatientProfile.add_other_tribe": non_idempotent_write

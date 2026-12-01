@@ -67,7 +67,38 @@ module RpmsRpc
     end
     shape :add, resource: "health-factors", verb: "POST", path: "/patients/{dfn}/health-factors"
 
+    # The health factors VueCentric's Health Factors component offers for
+    # entry: BGOVHF GETTYPES (GETTYPES^BGOVHF), in CIAV VUECENTRIC.
+    #
+    #   entry_types(learning_only: false)
+    #     => [{ ien:, name:, category:, sex:, entry_type:, quantity_phrase:,
+    #           level_phrase:, dated: }, ...]
+    #
+    # Each HEALTH FACTORS (#9999999.64) entry that is not inactive (.13 at an
+    # IHS site), categories and factors alike, in IEN order: name is NAME
+    # (.01), category its CATEGORY's (.03) name, sex .05, entry_type ENTRY
+    # TYPE (.1, "C" a category, "F" a factor), quantity_phrase and
+    # level_phrase .11 and .12, each nil when blank. dated is true for a
+    # factor on the BGO HF START/END DATES parameter, which takes a start
+    # and end date. learning_only: true keeps the entries under a learning
+    # category ($$ISLEARN^BGOVHF). A row without an IEN, or a DATED flag
+    # that is neither 0 nor 1, raises Client::RpcError.
+    def entry_types(learning_only: false)
+      DataMapper.health_factor_entry_types.lines!(learning_only ? "2" : "").map do |line|
+        p = line.split("^", -1)
+        raise Client::RpcError, RpmsRpc.sanitize_error("BGOVHF GETTYPES answered #{line.inspect}, not its eight pieces") unless p[4].to_s.match?(/\A[1-9]\d*\z/) && %w[0 1].include?(p[7])
+
+        { ien: p[4].to_i, name: p[0], category: present(p[1]), sex: present(p[2]), entry_type: present(p[3]),
+          quantity_phrase: present(p[5]), level_phrase: present(p[6]), dated: p[7] == "1" }
+      end
+    end
+    shape :entry_types, resource: "health-factors", verb: "GET", path: "/health-factors/entry-types"
+
     private
+
+    def present(value)
+      value.to_s.strip.empty? ? nil : value
+    end
 
     def failure
       { success: false, ien: nil, raw: nil }
