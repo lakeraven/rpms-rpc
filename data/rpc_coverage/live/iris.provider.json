@@ -1,0 +1,489 @@
+{
+  "backend": "bcer-9.0-20261130-3607119-iris",
+  "rpcs": {
+    "APSPESG GETLIST": {
+      "outcome": "ok"
+    },
+    "APSPESG QUEVWCNT": {
+      "outcome": "ok"
+    },
+    "BEHOART SIGNLIST": {
+      "outcome": "ok"
+    },
+    "BEHOCACV LIST": {
+      "outcome": "ok"
+    },
+    "BEHOCCD PHR": {
+      "outcome": "ok"
+    },
+    "BEHOCIR GETNUM": {
+      "outcome": "ok"
+    },
+    "BEHOENCX GETPRV": {
+      "outcome": "ok"
+    },
+    "BEHOENCX GETVISIT": {
+      "outcome": "ok"
+    },
+    "BEHOENCX VISITLST": {
+      "outcome": "ok"
+    },
+    "BEHOLRCV LIST": {
+      "outcome": "ok"
+    },
+    "BEHOPGAP GETGOAL": {
+      "outcome": "ok"
+    },
+    "BEHOPTCX PTINFO": {
+      "outcome": "ok"
+    },
+    "BEHOPTPC GETBDP": {
+      "outcome": "ok"
+    },
+    "BEHOPTPL LISTALL": {
+      "outcome": "ok"
+    },
+    "BEHORXFN GETRXS": {
+      "outcome": "ok"
+    },
+    "BEHOSICX SITEINFO": {
+      "outcome": "ok"
+    },
+    "BEHOVM GRID": {
+      "outcome": "ok"
+    },
+    "BEHOVM LIST": {
+      "outcome": "ok"
+    },
+    "BEHOVM TEMPLATE": {
+      "outcome": "ok"
+    },
+    "BEHOVM VALIDATE": {
+      "outcome": "ok"
+    },
+    "BEHOXQ ALRLIST": {
+      "outcome": "ok"
+    },
+    "BEHOXQ ALRMSG": {
+      "outcome": "ok"
+    },
+    "BGOCC GET": {
+      "outcome": "ok"
+    },
+    "BGOPROB GET": {
+      "outcome": "ok"
+    },
+    "BGOPROB1 EDPROB": {
+      "outcome": "ok"
+    },
+    "BGOPROB1 GETONE": {
+      "outcome": "ok"
+    },
+    "BGOPROB2 DUPCHK": {
+      "outcome": "ok"
+    },
+    "BGOREF GETREA": {
+      "outcome": "ok"
+    },
+    "BGOVCPT GET": {
+      "outcome": "ok"
+    },
+    "BGOVEXAM GET": {
+      "outcome": "ok"
+    },
+    "BGOVHF GET": {
+      "outcome": "ok"
+    },
+    "BGOVIMM PROFILE": {
+      "outcome": "ok"
+    },
+    "BGOVPED GET": {
+      "outcome": "ok"
+    },
+    "BGOVPED2 GETPVED": {
+      "outcome": "ok"
+    },
+    "BGOVPOV GET": {
+      "outcome": "ok"
+    },
+    "BGOVPOV RECENT": {
+      "outcome": "ok"
+    },
+    "BGOVTM GET": {
+      "outcome": "ok"
+    },
+    "BMC GET PURPOSE OF REF API": {
+      "outcome": "ok"
+    },
+    "BMC HEALTH SUMMARY TYPE": {
+      "outcome": "ok"
+    },
+    "BMC SEARCH REFERRAL": {
+      "outcome": "ok"
+    },
+    "BSDX ALL APPOINTMENTS": {
+      "outcome": "ok"
+    },
+    "BSDX CLINIC SETUP": {
+      "outcome": "ok"
+    },
+    "BSDX HOSPITAL LOCATION": {
+      "outcome": "ok"
+    },
+    "CIANBRPC CANRUN": {
+      "outcome": "ok"
+    },
+    "CIAVCXUS VIMINFO": {
+      "outcome": "ok"
+    },
+    "DDR GETS ENTRY DATA": {
+      "outcome": "ok"
+    },
+    "DDR LISTER": {
+      "outcome": "ok"
+    },
+    "DG CHK PAT/DIV MEANS TEST": {
+      "outcome": "ok"
+    },
+    "ORDEA CSVALUE": {
+      "outcome": "ok"
+    },
+    "ORDEA DEATEXT": {
+      "outcome": "ok"
+    },
+    "ORDEA SIGINFO": {
+      "outcome": "ok"
+    },
+    "OREVNTX PAT": {
+      "outcome": "ok"
+    },
+    "OREVNTX1 DLGIEN": {
+      "outcome": "ok"
+    },
+    "OREVNTX1 GTEVT": {
+      "outcome": "ok"
+    },
+    "OREVNTX1 ODPTEVID": {
+      "outcome": "ok"
+    },
+    "ORIMO IMOLOC": {
+      "outcome": "ok"
+    },
+    "ORIMO ISIVQO": {
+      "outcome": "ok"
+    },
+    "ORQQAL LIST": {
+      "outcome": "ok"
+    },
+    "ORQQCN CANEDIT": {
+      "outcome": "ok"
+    },
+    "ORQQCN DETAIL": {
+      "outcome": "ok"
+    },
+    "ORQQCN GET CONSULT": {
+      "outcome": "ok"
+    },
+    "ORQQCN LIST": {
+      "outcome": "ok"
+    },
+    "ORQQCN PROVDX": {
+      "outcome": "ok"
+    },
+    "ORQQCN SVC W/SYNONYMS": {
+      "outcome": "ok"
+    },
+    "ORQQCN UNRESOLVED": {
+      "outcome": "ok"
+    },
+    "ORQQCN2 GET PREREQUISITE": {
+      "outcome": "ok"
+    },
+    "ORQQPL AUDIT HIST": {
+      "outcome": "ok"
+    },
+    "ORQQPL DETAIL": {
+      "outcome": "ok"
+    },
+    "ORQQPL LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPL PROBLEM LEX SEARCH": {
+      "outcome": "ok"
+    },
+    "ORQQPL PROVIDER LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPS LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPX REMINDERS LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM EDUCATION SUMMARY": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDER CATEGORIES": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDER WEB": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDERS APPLICABLE": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDERS UNEVALUATED": {
+      "outcome": "ok"
+    },
+    "ORQQVI VITALS": {
+      "outcome": "ok"
+    },
+    "ORWCIRN FACLIST": {
+      "outcome": "ok"
+    },
+    "ORWD DT": {
+      "outcome": "ok"
+    },
+    "ORWD1 SIG4ONE": {
+      "outcome": "ok"
+    },
+    "ORWDAL32 ALLERGY MATCH": {
+      "outcome": "ok"
+    },
+    "ORWDAL32 DEF": {
+      "outcome": "ok"
+    },
+    "ORWDAL32 SYMPTOMS": {
+      "outcome": "ok"
+    },
+    "ORWDPS1 DFLTSPLY": {
+      "outcome": "ok"
+    },
+    "ORWDPS1 FAILDEA": {
+      "outcome": "ok"
+    },
+    "ORWDPS1 SCHALL": {
+      "outcome": "ok"
+    },
+    "ORWDPS2 DAY2QTY": {
+      "outcome": "ok"
+    },
+    "ORWDPS2 MAXREF": {
+      "outcome": "ok"
+    },
+    "ORWDPS32 AUTH": {
+      "outcome": "ok"
+    },
+    "ORWDPS32 DRUGMSG": {
+      "outcome": "ok"
+    },
+    "ORWDPS32 VALQTY": {
+      "outcome": "ok"
+    },
+    "ORWDPS32 VALSCH": {
+      "outcome": "ok"
+    },
+    "ORWDXA DCREQIEN": {
+      "outcome": "ok"
+    },
+    "ORWDXA ISACTOI": {
+      "outcome": "ok"
+    },
+    "ORWDXA VALID": {
+      "outcome": "ok"
+    },
+    "ORWDXIHS CLININD": {
+      "outcome": "ok"
+    },
+    "ORWLRR INTERIMG": {
+      "outcome": "ok"
+    },
+    "ORWLRR NEWOLD": {
+      "outcome": "ok"
+    },
+    "ORWOR EXPIRED": {
+      "outcome": "ok"
+    },
+    "ORWOR PKISITE": {
+      "outcome": "ok"
+    },
+    "ORWOR PKIUSE": {
+      "outcome": "ok"
+    },
+    "ORWOR SHEETS": {
+      "outcome": "ok"
+    },
+    "ORWOR TSALL": {
+      "outcome": "ok"
+    },
+    "ORWOR UNSIGN": {
+      "outcome": "ok"
+    },
+    "ORWORR AGET": {
+      "outcome": "ok"
+    },
+    "ORWORR GET4LST": {
+      "outcome": "ok"
+    },
+    "ORWORR GETBYIFN": {
+      "outcome": "ok"
+    },
+    "ORWPCE ANYTIME": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET SET OF CODES": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET VISIT": {
+      "outcome": "ok"
+    },
+    "ORWPCE HASCPT": {
+      "outcome": "ok"
+    },
+    "ORWPCE HASVISIT": {
+      "outcome": "ok"
+    },
+    "ORWPCE NOTEVSTR": {
+      "outcome": "ok"
+    },
+    "ORWPCE VISIT": {
+      "outcome": "ok"
+    },
+    "ORWPFSS IS PFSS ACTIVE?": {
+      "outcome": "ok"
+    },
+    "ORWPT ADMITLST": {
+      "outcome": "ok"
+    },
+    "ORWPT APPTLST": {
+      "outcome": "ok"
+    },
+    "ORWPT CWAD": {
+      "outcome": "ok"
+    },
+    "ORWPT ID INFO": {
+      "outcome": "ok"
+    },
+    "ORWPT INPLOC": {
+      "outcome": "ok"
+    },
+    "ORWPT LIST ALL": {
+      "outcome": "ok"
+    },
+    "ORWPT SELECT": {
+      "outcome": "ok"
+    },
+    "ORWRA IMAGING EXAMS1": {
+      "outcome": "ok"
+    },
+    "ORWRP REPORT TEXT": {
+      "outcome": "ok"
+    },
+    "ORWTIU CHKTXT": {
+      "outcome": "ok"
+    },
+    "ORWU DT": {
+      "outcome": "ok"
+    },
+    "ORWU EXTNAME": {
+      "outcome": "ok"
+    },
+    "ORWU NEWPERS": {
+      "outcome": "ok"
+    },
+    "ORWU NPHASKEY": {
+      "outcome": "ok"
+    },
+    "ORWU USERINFO": {
+      "outcome": "ok"
+    },
+    "ORWU VALDT": {
+      "outcome": "ok"
+    },
+    "TIU AUTHORIZATION": {
+      "outcome": "ok"
+    },
+    "TIU DOCUMENTS BY CONTEXT": {
+      "outcome": "ok"
+    },
+    "TIU GET ALERT INFO": {
+      "outcome": "ok"
+    },
+    "TIU GET DOCUMENT PARAMETERS": {
+      "outcome": "ok"
+    },
+    "TIU GET DOCUMENT TITLE": {
+      "outcome": "ok"
+    },
+    "TIU GET PRINT NAME": {
+      "outcome": "ok"
+    },
+    "TIU GET RECORD TEXT": {
+      "outcome": "ok"
+    },
+    "TIU GET REQUEST": {
+      "outcome": "ok"
+    },
+    "TIU ID CAN ATTACH": {
+      "outcome": "ok"
+    },
+    "TIU ID CAN RECEIVE": {
+      "outcome": "ok"
+    },
+    "TIU IS THIS A CONSULT?": {
+      "outcome": "ok"
+    },
+    "TIU ISPRF": {
+      "outcome": "ok"
+    },
+    "TIU LONG LIST OF TITLES": {
+      "outcome": "ok"
+    },
+    "TIU ONE VISIT NOTE?": {
+      "outcome": "ok"
+    },
+    "TIU PERSONAL TITLE LIST": {
+      "outcome": "ok"
+    },
+    "TIU REQUIRES COSIGNATURE": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE ACCESS LEVEL": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETBOIL": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETITEMS": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETROOTS": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETTEXT": {
+      "outcome": "ok"
+    },
+    "TIU WAS THIS SAVED?": {
+      "outcome": "ok"
+    },
+    "TIU WHICH SIGNATURE ACTION": {
+      "outcome": "ok"
+    },
+    "XUS GET USER INFO": {
+      "outcome": "ok"
+    }
+  },
+  "runs": [
+    {
+      "at": "2026-11-30T23:58:29Z",
+      "cases": 166,
+      "context": "CIAV VUECENTRIC (sign-on)",
+      "role": "provider",
+      "rpms_rpc": "0.4.0 @ b8a5e01",
+      "signons": 1,
+      "tally": {
+        "ok": 166
+      }
+    }
+  ]
+}

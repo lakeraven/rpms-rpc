@@ -483,7 +483,7 @@ Below that, the coverage number is measured against **one backend's registry**, 
 
 ```sh
 rake rpc:coverage
-# RPC coverage: 0.7% (37 / 4961 registered on bcer-9.0-20261012-e7923a4-ydb; 596 excluded) · declared 197 · unregistered names used 0
+# RPC coverage: 3.2% (157 / 4914 registered on bcer-9.0-20261124-60d39b6-ydb; 678 excluded) · as provider · declared 419 · unregistered names used 1
 ```
 
 - **Denominator:** every #8994 name on the openrpms release under test (the latest published
@@ -508,7 +508,7 @@ rake rpc:coverage
   in its reach face. So: never drop or "fix" a mapping because its routine is missing from FOIA; check the
   release's registry and reach face, and treat a name registered nowhere (no `#8994` row on any captured
   build) as the only sign of an invented RPC. Every invented name found so far was client-side.
-- **Covered:** a live run against that backend, as a test role other than the operator, got an answer that was not a broker error.
+- **Covered:** a live run on the release's engine, as a test role other than the operator, got an answer that was not a broker error.
   Unit tests do not count, captured replies included: only a live run shows that a server answered.
   The operator holds XUPROGMODE, so the broker answers it under every option; its run only classifies the RPCs the other roles did not reach (`permission_gap`: a role was refused and the operator answered; `operator_only`; `errors_for_both`; ...).
 - **Output:** the one-liner and per-status counts on stdout.
@@ -522,29 +522,33 @@ rake rpc:coverage
   register (lower it toward 0, #207), a bad exclusion (unknown reason, unregistered name, or an
   excluded RPC that answered live), a malformed registry, or a sign-on code in the live evidence.
 
-Live evidence for a backend is refreshed with a read-only run of the API catalogue as one test role, one broker
-connection at a time, which merges into `rpc-coverage/live/<BACKEND>.<ROLE>.json` in
-[lakeraven/rpms-diffs](https://github.com/lakeraven/rpms-diffs):
+The live evidence is committed in `data/rpc_coverage/live/`, one file per engine and test role:
+`iris.provider.json`, `iris.operator.json`, `ydb.provider.json`, `ydb.operator.json`.
+A file's name never carries a build, a date or a commit, so it keeps its name from one build to the next and GitHub diffs it as one file.
+Inside, `backend` is the release tag of the build the run was against, and `runs` holds the latest run's header: when it ran (`at`), the rpms-rpc version and commit (`rpms_rpc`), the role, the context, the case count and the tally of verdicts.
+`rpcs` gives each RPC the run sent its outcome, `ok` or `error` with the error text.
+A file is the latest run, not a history: each run replaces it, and `git log` keeps the runs before it.
+Its bytes are canonical (keys sorted at every level, two-space indent, a trailing newline), so a re-run with the same outcomes changes only the run's header, and an RPC that changes outcome changes only its own lines.
+`rpc:coverage` reads the files of the release under test's engine (a `-ydb` release reads `ydb.*.json`), and prints a NOTE when a file's build is not the registry's.
+
+A file is refreshed with a read-only run of the API catalogue as one test role, one broker connection at a time:
 
 ```sh
-VISTA_RPC_ENV=development rake rpc:live BACKEND=local-ydb-1119 ROLE=provider BROKER_HOST=127.0.0.1 BROKER_PORT=19300 \
+VISTA_RPC_ENV=development rake rpc:live BACKEND=bcer-9.0-20261124-60d39b6-ydb ROLE=provider BROKER_HOST=127.0.0.1 BROKER_PORT=19300 \
   [RPMS_ACCESS=... RPMS_VERIFY=...] [RPMS_CONTEXT="CIAV VUECENTRIC"]
+git add data/rpc_coverage/live/ydb.provider.json
 ```
 
+`BACKEND` is the release tag of the build the broker runs, and its engine names the file (`ydb.provider.json` here); a value that is not a release tag is refused.
 The pair is the role's published one (README, Test roles); `RPMS_ACCESS` and `RPMS_VERIFY` give a target's own, and `ROLE=operator` needs `RPMS_VERIFY`.
 The run is refused, and writes nothing, unless the account it signs on as is the role's and holds XUPROGMODE exactly when the role's row says so: `ROLE=provider` with PROV123's pair stops at "signed on as PROVIDER,TEST, not PROFILE,MD".
-The run merges: a name already in the file stays there, so a name the gem stops calling is never dropped.
-After removing RPC names, delete the backend's file and run again to rebuild it.
-Evidence written before roles (`<BACKEND>.json` as least_privilege, `<BACKEND>.programmer.json`) still loads when a backend has no role's file, and the report says it is legacy.
+`EVIDENCE=<path>` writes the file somewhere else, as the openrpms release gate does.
 
 The codes are read from the environment and never written. The implementation lives in
 `tools/rpc_coverage/`, which is not part of the gem.
 
-Live evidence is specific to one build, so it lives in rpms-diffs rather than in this repo.
-Both tasks read and write it in `rpc-coverage/live/` of an rpms-diffs checkout, by default the sibling `../rpms-diffs`.
-Set `RPMS_DIFFS_DIR=` (the checkout) or `RPC_EVIDENCE_DIR=` (the directory) to point elsewhere.
-`rpc:coverage` fails when the directory or every one of the backend's files is missing, rather than reporting 0%.
-After `rpc:live`, commit the JSON in rpms-diffs.
+This repo is public, so the files are too: the schema is closed, the runner refuses to write a file that carries the sign-on pair, and `test/rpc_coverage/role_evidence_test.rb` checks every committed file for every role's published codes and for canonical bytes.
+`rpc:coverage` fails when the release's engine has no file for a role other than the operator, rather than reporting 0%.
 
 The same report can be browsed in SimpleCov's HTML interface:
 
@@ -845,7 +849,11 @@ Point it at a broker in either of two ways.
 
 Each role signs on with its row's published pair (`lib/rpms_rpc/test_roles.rb`), or with `<ROLE>_ACCESS` and `<ROLE>_VERIFY` when they are set (`PROVIDER_ACCESS`, `OPERATOR_VERIFY`, and so on). Every row's pair is the openrpms `-demo` image's, the operator's included (MANAGER,SYSTEM, `SYS123` / `RPMS.000`, the development credential the openrpms README publishes); a target that is not a `-demo` image sets its own, and `<ROLE>_ACCESS` / `<ROLE>_VERIFY` name it. A role whose pair is then blank is skipped, records `missing <ROLE>_ACCESS/<ROLE>_VERIFY`, and the command exits non-zero. Each role's pair is placed in `RPMS_ACCESS` and `RPMS_VERIFY` only inside that role's `rake test:live` child, with `ROLE` and the broker host and port. That child receives `LIVE_DISPOSABLE=1` when `FRESH=1`, and otherwise only when `LIVE_DISPOSABLE=1` is already set. `BROKER_PROTOCOL`, when set, is passed to that child and not to `rake test`. A signing role's electronic signature code is its row's; `<ROLE>_ESIG` (`PROVIDER_ESIG`), when set, is placed in `RPMS_ESIG` in that child only. The codes stay in that child environment. The printed summary, the report, the plan, and the command line carry the variable names only. A published access code (PMD123) is left as it is; verify and signature codes are always scrubbed.
 
-The file is `<rpms-diffs>/rpc-coverage/daily/<date>-<build>.md`. `rpms-diffs` is the checkout beside this repo, or `RPMS_DIFFS_DIR`. The command stops before the suites, and before coverage, when `rpc-coverage/daily` is missing. Coverage does not run for `FRESH=1 DRY_RUN=1`. When `rake rpc:coverage` can run, its headline is included. When it cannot, the report says why. `rake rpc:coverage` reads the live evidence from an `rpms-diffs` checkout beside this repo, or `RPMS_DIFFS_DIR`.
+The file is `coverage/daily/<date>-<build>.md` in this checkout, which git ignores: a report is a day's picture, not evidence.
+Coverage does not run for `FRESH=1 DRY_RUN=1`.
+When `rake rpc:coverage` can run, its headline is included.
+When it cannot, the report says why.
+`rake rpc:coverage` reads the live evidence from `data/rpc_coverage/live/`, where it is committed.
 
 The same checks can still be run one at a time:
 

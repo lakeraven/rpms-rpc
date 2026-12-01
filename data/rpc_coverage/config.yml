@@ -15,5 +15,5 @@
 # one file per engine and test role, written by `rake rpc:live BACKEND=<release tag> ROLE=<role>`
 # and committed. Each file names the build its run was against; rpc:coverage prints a NOTE when that
 # is not the registry's build.
-minimum_percent: 0.9
+minimum_percent: 3.2
 max_unregistered: 0
