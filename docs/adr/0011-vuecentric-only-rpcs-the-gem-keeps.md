@@ -14,11 +14,11 @@ A web client that keeps them stays tied to VueCentric's option, so each one shou
 This ADR is the short list that analysis feeds: which VueCentric-only RPCs the gem keeps today, and why.
 
 The list is computed, not kept by hand: an RPC is on it when `lib/rpms_rpc/required_rpcs.json` names it and the broker-option inventory of the openrpms release under test (`<tag>-contexts_19_05.txt`, fetched by `rake openrpms:fetch`, rpms-rpc#724) lists it in `CIAV VUECENTRIC` only.
-On `bcer-9.0-20261124-60d39b6-ydb` that is 82 RPCs.
+On `bcer-9.0-20261124-60d39b6-ydb` and on `bcer-9.0-20261130-3607119-iris` that is 87 RPCs.
 
 ## Decision
 
-1. The gem keeps the 82 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
+1. The gem keeps the 87 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
 2. A VueCentric-only RPC is added to the gem only with a row here, in the same change. `test/rpms_rpc/vuecentric_only_rpcs_test.rb` fails when `required_rpcs.json` gains one this table does not list, and when the table lists one that is no longer VueCentric-only or no longer sent.
 3. The problem-list writes and the psych CPT are decided, not pending: problem writes stay on `BGOPROB SET` / `BGOPROB DEL` (#527), and the CPT is filed through `BEHOENPC SAVE` (#524). Both are live-proven.
 4. Leaving one of these for a stock route takes its own change: the stock route proven live, the RPC gone from `required_rpcs.json`, and its row deleted.
@@ -75,8 +75,11 @@ On `bcer-9.0-20261124-60d39b6-ydb` that is 82 RPCs.
 | `BGOUTL CHKSEC` | `RpmsRpc::Authentication` | Key flags and per-user parameter settings with the granting user class, in one call; how the BGO components decide editing (`BGO DISABLE ... EDITING`). Keys alone have the stock `ORWU NPHASKEY` (`held_keys`). | `ORWU NPHASKEY` for keys; for the parameter and its class grant, none found. |
 | `BGOVCPT GET` | `RpmsRpc::Encounter`, `RpmsRpc::Procedure` | The V CPT read VueCentric's procedure component uses. | DDR LISTER on V CPT (#9000010.18). |
 | `BGOVEXAM GET` | `RpmsRpc::ExamComponent` | The exams VueCentric lists for a patient (V EXAM), with the lock flag; no stock route checked. | DDR LISTER on V EXAM (#9000010.13), unverified. |
+| `BGOVEXAM GETRSLTS` | `RpmsRpc::ExamComponent` | The results an exam may be recorded with, in the order `VXAMR^AUPNCIX` allows them for the exam's code, as the Exam component offers them; no stock route checked. | The set of codes of V EXAM (#9000010.13) .04 from the data dictionary, without the per-exam screen, unverified. |
+| `BGOVEXAM GETTYPES` | `RpmsRpc::ExamComponent` | The exam types the Exam component offers for entry: active, less nutritional screening (CODE 40), each with the CPT it codes to. `ORWPCE GET EXAM TYPE` (`OR CPRS GUI CHART`, `ClinicalEvent.exam_types`) lists the active types without their codes or CPT. | `ExamComponent.types` (DDR LISTER on EXAM, #9999999.15) with .11 added and the CODE 40 screen applied by the caller, unverified. |
 | `BGOVEXAM SET` | `RpmsRpc::ExamComponent` | Exam entries; no stock route checked. | `BEHOENPC SAVE` also files exams (VueCentric-only); otherwise none. |
 | `BGOVHF GET` | `RpmsRpc::Encounter`, `RpmsRpc::HealthFactor` | The health factors VueCentric lists for a patient (V HEALTH FACTORS), with category and lock flag. | DDR LISTER on V HEALTH FACTORS (#9000010.23), unverified. |
+| `BGOVHF GETTYPES` | `RpmsRpc::HealthFactor` | The health factors and categories the Health Factors component offers for entry, with each factor's quantity and level phrases and whether BGO HF START/END DATES dates it. `ORWPCE GET HEALTH FACTORS TY` (`OR CPRS GUI CHART`, `ClinicalEvent.health_factor_types`) lists the active factors without those fields; not compared. | `ORWPCE GET HEALTH FACTORS TY` plus DDR reads of HEALTH FACTORS (#9999999.64) .11 and .12 and of the parameter, unverified. |
 | `BGOVHF SET` | `RpmsRpc::HealthFactor` | Health factors; which store a BH screening belongs in is unconfirmed. | `AMHG SAVE SCREENING` for BH, probable. |
 | `BGOVIMM GET` | `RpmsRpc::Immunization` | Immunization reads; no stock route. | None; primary care, planned for later. |
 | `BGOVIMM GETCASE` | `RpmsRpc::Immunization` | The patient's immunization registry entry (`GETCASE^BGOVIMM2`, GETS^DIQ of #9002084), or the package's not-registered answer. | DDR GETS ENTRY DATA on IMMUNIZATION PATIENT (#9002084), unverified. |
@@ -91,7 +94,9 @@ On `bcer-9.0-20261124-60d39b6-ydb` that is 82 RPCs.
 | `BGOVMSR LAST` | `RpmsRpc::Measurement` | As above. | As above. |
 | `BGOVMSR SET` | `RpmsRpc::Measurement` | As above. | As above. |
 | `BGOVPED GET` | `RpmsRpc::PatientEducation` | Patient education entries (V PATIENT ED) with the topic name VueCentric shows; no stock route checked. | DDR LISTER on V PATIENT ED (#9000010.16), unverified. |
+| `BGOVPED GETNAME` | `RpmsRpc::PatientEducation` | The category the Patient Education component files a topic under: its major topic's name, else its ICD diagnosis, CPT or SNOMED CT term (`GETNAME^BGOVPED`); no stock route checked. | DDR GETS ENTRY DATA on EDUCATION TOPICS (#9999999.09) .04, .06, .11 and .12, with the major topic looked up by the caller, unverified. |
 | `BGOVPED2 GETPVED` | `RpmsRpc::PatientEducation` | A visit's problem-linked education (V PATIENT ED field 1103), as the problem-list education pane lists it; no stock route checked. | DDR LISTER on V PATIENT ED (#9000010.16) by visit, unverified. |
+| `BGOVPED2 TOPIC` | `RpmsRpc::PatientEducation` | The education subtopics the problem list offers, from the BGO PROBLEM EDUCATION parameter (`TOPIC^BGOVPED2`); no stock route checked. | `XPAR GET ALL` style reads of BGO PROBLEM EDUCATION plus a DDR read of each #9001002.5 entry it names, unverified. |
 | `BGOVPOV DEL` | `RpmsRpc::Pov` | Removes a visit diagnosis and takes the visit off its problem's visit list (#9000011.14), so the problem no longer reads as used. | `BEHOENPC SAVE` (VueCentric-only) or DDR FILER on V POV (#9000010.07), which leaves the problem's visit list, unverified. |
 | `BGOVPOV GET` | `RpmsRpc::Encounter`, `RpmsRpc::Pov` | One visit's diagnoses with episodicity, modifiers, injury, primary/secondary and qualifiers. `ORWPCE PCE4NOTE` gives the visit's diagnoses without those. | DDR LISTER on V POV (#9000010.07). |
 | `BGOVPOV RECENT` | `RpmsRpc::Pov` | `RECENT^BGOVPOV` lists V POVs by patient or by visit, with SNOMED CT, asthma control and the lock flag. `ORWPCE PCE4NOTE` gives one visit's diagnoses only. | DDR LISTER on V POV (#9000010.07). |

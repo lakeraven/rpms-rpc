@@ -132,7 +132,7 @@ module RpmsRpc
 
       DataMapper.exam_results.lines!(exam_ien.to_s).map(&:strip).reject(&:empty?)
     end
-    shape :results, resource: "exam-components", verb: "GET", path: "/exam-components/types/{exam_ien}/results"
+    shape :results, resource: "exam-components", verb: "GET", path: "/exam-components/exams/{exam_ien}/results"
 
     private
 
