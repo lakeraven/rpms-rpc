@@ -61,6 +61,9 @@
       "XUS GET USER INFO",
       "XUS SIGNON SETUP"
     ],
+    "RpmsRpc::Bcma": [
+      "PSB COVERSHEET1"
+    ],
     "RpmsRpc::BehavioralHealth": [
       "AMHG CREATE/EDIT VISIT",
       "AMHG GET SUICIDE FORM",
@@ -4768,6 +4771,14 @@
       "replies": [
         "test/fixtures/captured_replies/order-write.yml",
         "test/fixtures/captured_replies/orwu-validsig.yml"
+      ]
+    },
+    "PSB COVERSHEET1": {
+      "methods": {
+        "RpmsRpc::Bcma.med_administrations": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/psb-coversheet1.yml"
       ]
     },
     "TIU AUTHORIZATION": {

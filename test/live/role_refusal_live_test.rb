@@ -9,6 +9,7 @@ require "rpms_rpc/api/practitioner"
 require "rpms_rpc/api/coverage"
 require "rpms_rpc/api/audit"
 require "rpms_rpc/api/patient"
+require "rpms_rpc/api/bcma"
 
 # Least privilege, proven by refusal (#452). Every other live spec runs as the
 # test role whose work it proves; this one runs as every role a broker signs
@@ -22,8 +23,10 @@ require "rpms_rpc/api/patient"
 # as openrpms main seeds them (OR CPRS GUI CHART for bh_provider,
 # openrpms#1343; the care_manager account, openrpms#1401), which no published
 # release carries yet, and the provider's LKR FIELD AUDIT as openrpms main
-# seeds it (openrpms#1264). The operator holds XUPROGMODE, so the broker
-# lets it run any RPC (CANRUN^CIANBACT, CIANBACT.m:141). When a release
+# seeds it (openrpms#1264), and the nurse's PSB GUI CONTEXT - USER
+# (openrpms#1230, first carried by bcer-9.0-20261202-a95ad8c-ydb). The
+# operator holds XUPROGMODE, so the broker lets it run any RPC
+# (CANRUN^CIANBACT, CIANBACT.m:141). When a release
 # changes a role's menus this spec fails, and the row moves with the build.
 class RoleRefusalLiveTest < LiveSpec::Test
   runs_as :provider, :nurse, :medical_assistant, :front_desk_clerk, :registration_supervisor, :scheduler, :bh_provider, :care_manager, :operator
@@ -31,8 +34,9 @@ class RoleRefusalLiveTest < LiveSpec::Test
   # One read per option: registration's own field check, scheduling's clinic
   # list, a patient's referrals, Behavioral Health's clinic list, and a user's
   # divisions and classes (TIU DIV AND CLASS INFO, in OR CPRS GUI CHART only),
-  # iCare's insurance read (BQI PATIENT INSURANCE, in BQIRPC only), and an
-  # ER visit's FileMan audit trail (LKR FIELD AUDIT, in its own option only).
+  # iCare's insurance read (BQI PATIENT INSURANCE, in BQIRPC only), an ER
+  # visit's FileMan audit trail (LKR FIELD AUDIT, in its own option only), and
+  # BCMA's cover sheet (PSB COVERSHEET1, in PSB GUI CONTEXT - USER only).
   # A release older than a row's grant fails here, naming the option.
   PROFILE_MD = 206 # the provider's account, a user every build seeds
   DEMO_TWO = 99_902 # DEMO,PATIENT TWO, a demo patient with Medicaid coverage
@@ -45,7 +49,8 @@ class RoleRefusalLiveTest < LiveSpec::Test
     "AMHGRPC" => -> { RpmsRpc::BehavioralHealth::Reference.clinics },
     "OR CPRS GUI CHART" => -> { RpmsRpc::Practitioner.roles(PROFILE_MD) },
     "BQIRPC" => -> { RpmsRpc::Coverage.for_patient(DEMO_TWO) },
-    "LKR FIELD AUDIT" => -> { RpmsRpc::Audit.field_audit(file: ER_VISIT, ien: 1) }
+    "LKR FIELD AUDIT" => -> { RpmsRpc::Audit.field_audit(file: ER_VISIT, ien: 1) },
+    "PSB GUI CONTEXT - USER" => -> { RpmsRpc::Bcma.med_administrations(dfn: DEMO_TWO) }
   }.freeze
 
   READS.each do |option, read|
