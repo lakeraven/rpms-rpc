@@ -27,6 +27,7 @@ RpmsRpc::Authentication.timed_read	GET /users/{duz}/timed-read
 RpmsRpc::Authentication.user_info	GET /users/{duz}/info
 RpmsRpc::Authentication.user_security_keys	GET /users/{duz}/security-keys
 RpmsRpc::Authentication.user_type	GET /users/{duz}/type
+RpmsRpc::Bcma.med_administrations	GET /patients/{dfn}/bcmas/med-administrations
 RpmsRpc::BehavioralHealth.suicide_form	GET /patients/{dfn}/behavioral-health/suicide-forms/{form_ien}
 RpmsRpc::BehavioralHealth.suicide_form_contributing_factors	GET /patients/{dfn}/behavioral-health/suicide-forms/{form_ien}/contributing-factors
 RpmsRpc::BehavioralHealth.suicide_form_methods	GET /patients/{dfn}/behavioral-health/suicide-forms/{form_ien}/methods

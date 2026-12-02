@@ -59,9 +59,12 @@ module RpmsRpc
                access: "PMD123", verify: "PMD123!!", esig: "123456",
                contexts: (CLINICAL_CONTEXTS + [ "BMCRPC", "OR CPRS GUI CHART", "XQAL GUI ALERTS", "LKR FIELD AUDIT" ]).freeze,
                keys: %w[PROVIDER ORES BMCZMENU].freeze, xuprogmode: false),
+      # PSB GUI CONTEXT - USER, BCMA's client context, from openrpms#1230 (SEEDPERS,
+      # demo phase); bcer-9.0-20261202-a95ad8c-ydb is the first release that carries it.
       Role.new(name: :nurse, persona: "nurse", account: "PROFILE,RN",
                access: "PRN123", verify: "PRN123!!", esig: "123456",
-               contexts: CLINICAL_CONTEXTS, keys: %w[PROVIDER ORELSE].freeze, xuprogmode: false),
+               contexts: (CLINICAL_CONTEXTS + [ "PSB GUI CONTEXT - USER" ]).freeze, keys: %w[PROVIDER ORELSE].freeze,
+               xuprogmode: false),
       Role.new(name: :medical_assistant, persona: "medical_assistant", account: "PROFILE,MA",
                access: "PMA123", verify: "PMA123!!", esig: "123456",
                contexts: CLINICAL_CONTEXTS, keys: %w[PROVIDER OREMAS].freeze, xuprogmode: false),

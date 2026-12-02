@@ -13,6 +13,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | Finder | Binds to its patient through |
 |---|---|
 | `Medication.find` | the patient's medications: ORQQPS LIST from FileMan date 1 |
+| `Bcma.med_administrations` | the patient's own BCMA cover sheet: PSB COVERSHEET1 takes the DFN, each order it lists names its patient (ORD ^2), and an order of another patient raises; `order_ien:` filters that list |
 | `Immunization.find` | the patient's immunization history: BGOVIMM GET |
 | `Measurement.find` | the patient's V MEASUREMENTs: DDR LISTER on the patient index (AC) |
 | `Measurement.for_visit` | the visit's patient: `PatientVisit.read` |

@@ -512,6 +512,16 @@ module RpmsRpc
       m.text_blob :active_text
     end
 
+    # PSB COVERSHEET1 — BCMA's cover sheet of a patient's inpatient medication
+    # orders and their administrations (RPC^PSBCSUTL(RESULTS,DFN,EXPWIN),
+    # PSBCSUTL.m:17; ADM rows from ADM^PSBCSUTX). GLOBAL ARRAY of ORD, ORC,
+    # ORF, DD, ADD, SOL, ID, ADM, CMT and END lines, parsed by RpmsRpc::Bcma.
+    # Registered under PSB GUI CONTEXT - USER, BCMA's client context.
+    DataMapper.define(:bcma_coversheet) do |m|
+      m.rpc "PSB COVERSHEET1"
+      m.context "PSB GUI CONTEXT - USER"
+    end
+
     # ========================================================================
     # AUTHENTICATION (XUS*)
     # ========================================================================
