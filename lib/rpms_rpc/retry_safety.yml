@@ -288,7 +288,9 @@
 "RpmsRpc::Immunization.find": read
 "RpmsRpc::Immunization.for_patient": read
 "RpmsRpc::Immunization.forecast": read
+"RpmsRpc::Immunization.record": non_idempotent_write
 "RpmsRpc::Immunization.registry_case": read
+"RpmsRpc::Immunization.state_forecast": read
 "RpmsRpc::Immunization.state_forecast_last_run": read
 "RpmsRpc::Immunization.state_forecaster_on?": read
 "RpmsRpc::Immunization.text_summary": read

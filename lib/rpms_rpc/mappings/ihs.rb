@@ -1116,6 +1116,22 @@ module RpmsRpc
       m.text_blob :content
     end
 
+    # BGOVIMM SET — SET^BGOVIMM, the write VueCentric's immunization
+    # component files a dose with. One INP param (BGOVIMM.m, "Add/Edit
+    # immunization"):
+    #   Visit IEN [1] ^ Historical [2] ^ Patient IEN [3] ^ Imm IEN [4] ^
+    #   V File IEN [5] ^ Provider IEN [6] ^ Location [7] ^ Other Location [8] ^
+    #   Imm Date [9] ^ Lot IEN [10] ^ Reaction [11] ^ VIS Date [12] ^
+    #   Dose Override [13] ^ Inj Site [14] ^ Volume [15] ^ ...
+    # It files through ADDEDIT^BIRPC3 and answers the V IMMUNIZATION IEN, or
+    # -n^text (the package's own refusals as -1082^text #code, IMMERR).
+    # Immunization.record sends it.
+    DataMapper.define(:immunization_set) do |m|
+      m.rpc "BGOVIMM SET"
+      m.context VUECENTRIC
+      m.scalar :result
+    end
+
     # BEHOCIR GETNUM — CCD count and reconciliation status
     # Format: TOTAL^RECONCILED
     DataMapper.define(:immunization_count) do |m|
@@ -2404,7 +2420,8 @@ module RpmsRpc
       immunization_state_forecaster_on: "BGOVIMM5 FOREON", # FOREON^BGOVIMM5: 1 unless BGO IMM REGISTRY ON turns it off
       immunization_state_forecast_run: "BGOVIMM5 DTERUN",  # DTERUN^BGOVIMM5: external date, or "No state data found"
       immunization_duplicates_allowed: "BGOVIMM6 DUPALLOW", # DUPALLOW^BGOVIMM6: $D(^BISDV(IMM,0))=1
-      immunization_registry_case: "BGOVIMM GETCASE"        # GETCASE^BGOVIMM2: GETS^DIQ of #9002084, or -1083^text
+      immunization_registry_case: "BGOVIMM GETCASE",       # GETCASE^BGOVIMM2: GETS^DIQ of #9002084, or -1083^text
+      immunization_state_forecast: "BGOVIMM4 FORECAST"     # FORECAST^BGOVIMM4: due lines, or the reason there are none
     }.each do |name, rpc|
       DataMapper.define(name) do |m|
         m.rpc rpc

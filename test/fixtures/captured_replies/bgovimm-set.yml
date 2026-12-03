@@ -1,0 +1,151 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb bgovimm-set.rb.
+---
+rpc: BGOVIMM SET
+entry_point: SET^BGOVIMM
+release_tag: bcer-9.0-20261203-78e84d9-ydb
+image: ghcr.io/lakeraven/openrpms@sha256:6a75cf839b72cc0c40db6965457416364a4441959b2e28b9da11386a220be716
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MA (PMA123, the medical assistant test role's published demo
+  pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-12-03T06:18:36Z'
+note: Run on a throwaway container. Setup opens an ambulatory visit for DFN 99902
+  400 days before the server's today (Encounter.create) and files lot CAPTURE-962
+  for vaccine 243 (DDR FILER); the flows run in this order on that visit. Synthetic
+  patient and lot only.
+captures:
+- name: record/1
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".09"
+    VALUE: LDI
+  context: 'record: vaccine 243, the lot, site LDI, 0.5 mL, as the signed-on user'
+  raw_return: "5\0[FILLER]\r[Data]\rLDI\rLeft Deltoid IM\r"
+  sha256: 58ce54b6b9eb400b15b35f4ca398ea3e0fa122405fde34a840dcd8609f8bcac0
+- name: record/2
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".11"
+    VALUE: '0.5'
+  context: 'record: vaccine 243, the lot, site LDI, 0.5 mL, as the signed-on user'
+  raw_return: "6\0[FILLER]\r[Data]\r.5\r.5\r"
+  sha256: 76f362f1397e9545eb2b58db1e7f494c878e4d9df287a882446fcac2e787d261
+- name: record/3
+  rpc: BGOVIMM SET
+  inputs:
+  - 123^^99902^243^^204^^^^1^^^^LDI^.5
+  context: 'record: vaccine 243, the lot, site LDI, 0.5 mL, as the signed-on user'
+  raw_return: "7\03"
+  sha256: 3e24ce8d049e0309dd62440b15906dcf7d9dbc00d8794d68d6397bb114ce00c2
+- name: record_same_day/1
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".09"
+    VALUE: LDI
+  context: 'record: the same vaccine on the same visit again'
+  raw_return: "5\0[FILLER]\r[Data]\rLDI\rLeft Deltoid IM\r"
+  sha256: 58ce54b6b9eb400b15b35f4ca398ea3e0fa122405fde34a840dcd8609f8bcac0
+- name: record_same_day/2
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".11"
+    VALUE: '0.5'
+  context: 'record: the same vaccine on the same visit again'
+  raw_return: "6\0[FILLER]\r[Data]\r.5\r.5\r"
+  sha256: 76f362f1397e9545eb2b58db1e7f494c878e4d9df287a882446fcac2e787d261
+- name: record_same_day/3
+  rpc: BGOVIMM SET
+  inputs:
+  - 123^^99902^243^^204^^^^1^^^^LDI^.5
+  context: 'record: the same vaccine on the same visit again'
+  raw_return: "7\0-1082^The immunization package has reported an error: An Immunization
+    for this vaccine on this date is already recorded. #423"
+  sha256: fd6ddf309bd9522442dee7893239d1223ad2d3a0e2531522be41e566cb2dba5a
+- name: record_invalid_site/1
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".09"
+    VALUE: LEFT ARM
+  context: 'record: a site V IMMUNIZATION''s INJECTION SITE refuses (nothing sent
+    to BGOVIMM SET)'
+  raw_return: "5\0[FILLER]\r[Data]\r^\r\r[BEGIN_diERRORS]\r701^1^9000010.11^+1,^.09^4\r3^LEFT
+    ARM\rFIELD^.09\rFILE^9000010.11\rIENS^+1,\rThe value 'LEFT ARM' for field INJECTION
+    SITE in file V IMMUNIZATION is not valid.\r[END_diERRORS]\r[BEGIN_diHELP]\r9000010.11^.09^?^18\rENTER
+    THE BODY SITE WHERE THE INJECTION WAS GIVEN.\r \rChoose from:\rLTI        Left
+    Thigh IM\rLTS        Left Thigh SQ\rRTI        Right Thigh IM\rRTS        Right
+    Thigh SQ\rBTI        Both Thighs IM\rLDI        Left Deltoid IM\rLAS        Left
+    Arm SQ\rRDI        Right Deltoid IM\rRAS        Right Arm SQ\rO        Oral\rIN
+    \       Intranasal\rLID        Left Arm ID\rRID        Right Arm ID\rRDS        Right
+    Deltoid SQ\rLDS        Left Deltoid SQ\r[END_diHELP]\r"
+  sha256: '0827ada573f7071acd8fafa58e46faa37973bbf1aa667b9b2d2f746d062969bb'
+- name: record_invalid_volume/1
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".09"
+    VALUE: LDI
+  context: 'record: a volume V IMMUNIZATION''s VOLUME refuses (nothing sent to BGOVIMM
+    SET)'
+  raw_return: "5\0[FILLER]\r[Data]\rLDI\rLeft Deltoid IM\r"
+  sha256: 58ce54b6b9eb400b15b35f4ca398ea3e0fa122405fde34a840dcd8609f8bcac0
+- name: record_invalid_volume/2
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".11"
+    VALUE: abc
+  context: 'record: a volume V IMMUNIZATION''s VOLUME refuses (nothing sent to BGOVIMM
+    SET)'
+  raw_return: "6\0[FILLER]\r[Data]\r^\r\r[BEGIN_diERRORS]\r701^1^9000010.11^+1,^.11^4\r3^abc\rFIELD^.11\rFILE^9000010.11\rIENS^+1,\rThe
+    value 'abc' for field VOLUME in file V IMMUNIZATION is not valid.\r[END_diERRORS]\r[BEGIN_diHELP]\r9000010.11^.11^?^1\rType
+    a Number between 0 and 5, 2 Decimal Digits\r[END_diHELP]\r"
+  sha256: ae37174840c28a5e6ab19d35a201aa754f87ecde1dbf52a52d4b1d9a570469f3
+- name: record_no_visit/1
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".09"
+    VALUE: LDI
+  context: 'record: a visit IEN no VISIT entry has'
+  raw_return: "5\0[FILLER]\r[Data]\rLDI\rLeft Deltoid IM\r"
+  sha256: 58ce54b6b9eb400b15b35f4ca398ea3e0fa122405fde34a840dcd8609f8bcac0
+- name: record_no_visit/2
+  rpc: DDR VALIDATOR
+  inputs:
+  - FILE: '9000010.11'
+    IENS: "+1,"
+    FIELD: ".11"
+    VALUE: '0.5'
+  context: 'record: a visit IEN no VISIT entry has'
+  raw_return: "6\0[FILLER]\r[Data]\r.5\r.5\r"
+  sha256: 76f362f1397e9545eb2b58db1e7f494c878e4d9df287a882446fcac2e787d261
+- name: record_no_visit/3
+  rpc: BGOVIMM SET
+  inputs:
+  - 999999999^^99902^243^^204^^^^1^^^^LDI^.5
+  context: 'record: a visit IEN no VISIT entry has'
+  raw_return: "7\0-1003^Visit does not exist."
+  sha256: 2f347d59ef08e3c8b83967033886496ff26930a81cd06546a0ff48d28b10580d
+- name: for_patient/1
+  rpc: BGOVIMM GET
+  inputs:
+  - 99902^I
+  context: 'for_patient(99902): the dose read back'
+  raw_return: "5\0I^FLU-IIV3^10/29/2025^3^^FLU^243^CAPTURE-962^^^40 yrs^29-Oct-2025^204~PROFILE,MA^LDI~Left
+    Deltoid IM^0.5^123^A^Influenza, split virus, trivalent, injectable, preservative^7819~DEMO
+    IHS CLINIC^0^^^^Not Eligible^^ABBOTT LABORATORIES^RPMS^^^141\r"
+  sha256: dd428fa70759fb1c4e8ebd0d785e2dd84a0fd5f2ff84ed9d0661c3b70a9a822c

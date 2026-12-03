@@ -14,11 +14,11 @@ A web client that keeps them stays tied to VueCentric's option, so each one shou
 This ADR is the short list that analysis feeds: which VueCentric-only RPCs the gem keeps today, and why.
 
 The list is computed, not kept by hand: an RPC is on it when `lib/rpms_rpc/required_rpcs.json` names it and the broker-option inventory of the openrpms release under test (`<tag>-contexts_19_05.txt`, fetched by `rake openrpms:fetch`, rpms-rpc#724) lists it in `CIAV VUECENTRIC` only.
-On `bcer-9.0-20261124-60d39b6-ydb` and on `bcer-9.0-20261130-3607119-iris` that is 87 RPCs.
+On `bcer-9.0-20261203-78e84d9-ydb` that is 89 RPCs.
 
 ## Decision
 
-1. The gem keeps the 87 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
+1. The gem keeps the 89 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
 2. A VueCentric-only RPC is added to the gem only with a row here, in the same change. `test/rpms_rpc/vuecentric_only_rpcs_test.rb` fails when `required_rpcs.json` gains one this table does not list, and when the table lists one that is no longer VueCentric-only or no longer sent.
 3. The problem-list writes and the psych CPT are decided, not pending: problem writes stay on `BGOPROB SET` / `BGOPROB DEL` (#527), and the CPT is filed through `BEHOENPC SAVE` (#524). Both are live-proven.
 4. Leaving one of these for a stock route takes its own change: the stock route proven live, the RPC gone from `required_rpcs.json`, and its row deleted.
@@ -86,7 +86,9 @@ On `bcer-9.0-20261124-60d39b6-ydb` and on `bcer-9.0-20261130-3607119-iris` that 
 | `BGOVIMM GETCONT` | `RpmsRpc::Immunization` | The active contraindication reasons the immunization component offers (`GETCONT^BGOVIMM2`, #9002084.81); no stock route outside `CIAV VUECENTRIC` lists them. | DDR LISTER on #9002084.81 with the active screen, unverified. |
 | `BGOVIMM GETVFC` | `RpmsRpc::Eligibility` | VFC eligibility; as above. | As above. |
 | `BGOVIMM PROFILE` | `RpmsRpc::Immunization` | `PROFILE^BGOVIMM2` wraps `IMMPROF^BIRPC`. The BI package's own RPCs (`BI PATIENT PROFILE GET` and the rest) are registered in no broker option on the build. | None until BI's RPCs are in an option. |
+| `BGOVIMM SET` | `RpmsRpc::Immunization` | The dose VueCentric's immunization component files on a visit (`SET^BGOVIMM` -> `ADDEDIT^BIRPC3`): V IMMUNIZATION with its lot, site and volume, through the Immunization package's own checks. The BI package's RPCs are registered in no broker option on the build. | `BEHOENPC SAVE` files immunizations too (VueCentric-only); otherwise none. |
 | `BGOVIMM2 GETELIG` | `RpmsRpc::Eligibility` | As for `BGOVIMM GETVFC`. | As above. |
+| `BGOVIMM4 FORECAST` | `RpmsRpc::Immunization` | What the state immunization registry forecasts for a patient (`FORECAST^BGOVIMM4`, from `RESPONSE^BYIMAPI`), or the package's reason it has none. `BYIM DISPLAY IMM AND FORECAST` is registered in no broker option. | None planned for December: no stack runs the state forecaster. |
 | `BGOVIMM5 DTERUN` | `RpmsRpc::Immunization` | The date the state forecaster last answered for a patient (`DTERUN^BGOVIMM5`, `^BYIMRT("RSP")`). | None planned for December: no stack runs the state forecaster. |
 | `BGOVIMM5 FOREON` | `RpmsRpc::Immunization` | Whether the state forecaster is on (`FOREON^BGOVIMM5`, the BGO IMM REGISTRY ON parameter); the immunization component asks before it offers a state forecast. | `XPAR GET ALL` style reads of BGO IMM REGISTRY ON, unverified. |
 | `BGOVIMM6 DUPALLOW` | `RpmsRpc::Immunization` | Whether a vaccine may be given twice on one day (`DUPALLOW^BGOVIMM6`, #9002084.97), the check the component makes before it files a second dose. | DDR GETS ENTRY DATA on #9002084.97, unverified. |

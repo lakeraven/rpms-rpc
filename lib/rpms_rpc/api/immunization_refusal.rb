@@ -7,7 +7,7 @@ require_relative "../mappings"
 
 module RpmsRpc
   # Symbolic API for recording a patient's refusal of an immunization.
-  # Distinct from {RpmsRpc::Immunization}, which is read-only.
+  # Distinct from {RpmsRpc::Immunization}, which reads doses and records them.
   # Underlying RPC: BGOREF SET (SET^BGOREF — BGOREF.m:8), the personal
   # refusals writer (^AUPNPREF #9000022 via $$REFSET2^BGOUTL2 —
   # BGOREF.m:29), called with refusal type "IMMUNIZATION" exactly as the
