@@ -11,8 +11,9 @@ require_relative "captured_replies"
 # return DataMapper's rows as they come, so their rows carry it.
 #
 # Every reply is a capture (test/fixtures/captured_replies/), replayed through CiaClient's own reply grammar.
-# One arrives altered as RPMS sent it: ORQQPL EDIT LOAD separates its pieces with $C(254), the byte 0xFE, which
-# is not UTF-8. No captured reply of the identity readers holds such a byte, because the demo data is ASCII. So
+# One arrives with a byte that is not UTF-8 as RPMS sent it: ORQQPL EDIT LOAD separates its pieces with $C(254),
+# the byte 0xFE, and Problem.edit_load reads the replaced byte as that delimiter, so only a value can be altered.
+# No captured reply of the identity readers holds such a byte, because the demo data is ASCII. So
 # those tests take the capture and put one Latin-1 byte into a name, the way a stored Latin-1 name arrives: a
 # live read of a stored 0xB7 comes over every broker as that one byte (test/fixtures/wire_charset/).
 class RpmsRpc::DataMapperAlteredTest < Minitest::Test
@@ -37,15 +38,29 @@ class RpmsRpc::DataMapperAlteredTest < Minitest::Test
 
   def altered?(value) = RpmsRpc::Reply.altered?(value)
 
-  # -- a reply RPMS sends altered
+  # -- a reply RPMS sends with a byte that is not UTF-8
 
-  def test_a_captured_reply_with_a_byte_that_is_not_utf8_reads_as_an_altered_row
-    replay("ORQQPL LIST" => [ capture("read-call-formals", "orqqpl_list") ], "ORQQPL EDIT LOAD" => [ capture("read-call-formals", "orqqpl_edit_load") ])
+  # Its $C(254) delimiters arrive replaced, every line of it, and Problem.edit_load splits on them, so they
+  # alter no value: the result has no :altered key.
+  def test_a_delimiter_that_is_not_utf8_alters_no_value
+    replay("ORQQPL LIST" => [ capture("problem-edit-load", "edit_load_seed/1") ],
+           "ORQQPL EDIT LOAD" => [ capture("problem-edit-load", "edit_load_seed/2") ])
 
-    row = RpmsRpc::Problem.edit_load("4", "4", provider_duz: 206, institution_ien: 7819)
+    loaded = RpmsRpc::Problem.edit_load(99_902, 1, provider_duz: 206, institution_ien: 7819)
 
-    assert_equal true, row[:altered]
-    assert_includes row[:ien], REPLACED, "the $C(254) delimiter is the byte that was replaced"
+    refute loaded.key?(:altered), loaded.inspect
+    assert_equal "*TYPE 2 DIABETES MELLITUS", loaded[:new][:provider_narrative][:name]
+  end
+
+  # A value that had a byte replaced makes the result altered.
+  def test_a_value_that_is_not_utf8_reads_as_altered
+    replay("ORQQPL LIST" => [ capture("problem-edit-load", "edit_load_seed/1") ],
+           "ORQQPL EDIT LOAD" => [ latin1("problem-edit-load", "edit_load_seed/2", "DEMO,DOCTOR") ])
+
+    loaded = RpmsRpc::Problem.edit_load(99_902, 1, provider_duz: 206, institution_ien: 7819)
+
+    assert_equal true, loaded[:altered]
+    assert_equal "D#{REPLACED}MO,DOCTOR", loaded[:new][:responsible_provider][:name]
   end
 
   # -- the identity readers

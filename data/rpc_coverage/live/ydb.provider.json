@@ -418,6 +418,9 @@
     "ORQQPL DETAIL": {
       "outcome": "ok"
     },
+    "ORQQPL EDIT LOAD": {
+      "outcome": "ok"
+    },
     "ORQQPL INIT PT": {
       "outcome": "ok"
     },
@@ -751,14 +754,14 @@
   },
   "runs": [
     {
-      "at": "2026-12-03T06:11:48Z",
-      "cases": 265,
+      "at": "2026-12-03T06:56:35Z",
+      "cases": 267,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "provider",
-      "rpms_rpc": "0.4.0 @ f28a7d02",
+      "rpms_rpc": "0.5.0 @ e29ec0ec",
       "signons": 1,
       "tally": {
-        "ok": 265
+        "ok": 267
       }
     }
   ]

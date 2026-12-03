@@ -3993,6 +3993,7 @@
         "RpmsRpc::Problem.edit_load": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/problem-edit-load.yml",
         "test/fixtures/captured_replies/read-call-formals.yml"
       ]
     },
@@ -4016,6 +4017,7 @@
         "test/fixtures/captured_replies/iris-chart-read-errors.yml",
         "test/fixtures/captured_replies/orqqpl-list-retired-icd.yml",
         "test/fixtures/captured_replies/problem-detail.yml",
+        "test/fixtures/captured_replies/problem-edit-load.yml",
         "test/fixtures/captured_replies/problem-orqqpl-reads.yml",
         "test/fixtures/captured_replies/problem-reminder-reads.yml",
         "test/fixtures/captured_replies/read-call-formals.yml"
