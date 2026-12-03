@@ -63,11 +63,12 @@ module RpmsRpc
   # The rest runs: immunization auto-add (AUTOADD^BIPATE, AGGEXPRT.m:7), the
   # ^AGPATCH stamp on register (AGGPTADD.m:130) and the update HL7 event
   # (AGGEXPRT.m:28). Read from the FOIA source (Patient Registration GUI 1.0
-  # patch 1, IHS Patient Registration 7.1). Still open, and a question of
-  # data rather than source: which subscribers the two protocols (#101) have
-  # on a build, and so whether a protocol firing reaches an MPI subscriber
-  # without ^AGMPIHLO. The gem sends none of these events itself: it ships
-  # no M.
+  # patch 1, IHS Patient Registration 7.1). On the build, the two protocols
+  # (#101) have no item and no subscriber, and the MPI subscribers AGMP MPI
+  # REGISTRATION and UPGRADE are not defined, so a protocol firing reaches no
+  # MPI subscriber and :mpi_message holds
+  # (test/live/registration_protocol_subscribers_live_test.rb). The gem sends
+  # none of these events itself: it ships no M.
   #
   # ## No composition path (rpms-rpc#409)
   #
