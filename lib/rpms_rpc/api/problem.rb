@@ -453,6 +453,134 @@ module RpmsRpc
     end
     shape :cover_sheet, resource: "problems", verb: "GET", path: "/patients/{dfn}/problems/cover-sheet"
 
+    # The problem number VueCentric's problem entry proposes for the
+    # patient's next problem: BGOPROB NEXTID (NEXTID^BGOPROB ->
+    # NEXTID^BGOPROB1), in CIAV VUECENTRIC.
+    #
+    #   next_id(4) => "DIC-5"
+    #
+    # The ABBRV (LOCATION #9999999.06, .08) of the signed-on user's
+    # facility, "-", and one past the highest NUMBER (#9000011, .07) of the
+    # patient's problems at that facility, read from the AA index
+    # (BGOPROB1.m:377-383). From 1000 on the routine leaves the number off.
+    # The routine does not look the patient up: a patient with no problems
+    # there, or none on file, answers number 1. nil when the facility has
+    # no abbreviation (the routine answers ""), and, with nothing sent, for
+    # an id that is not a positive integer.
+    def next_id(dfn)
+      return nil unless ids?(dfn)
+
+      id = DataMapper.problem_next_id.lines!(dfn.to_s).first.to_s
+      id.empty? ? nil : id
+    end
+    shape :next_id, resource: "problems", verb: "GET", path: "/patients/{dfn}/problems/next-id"
+
+    # Whether a diagnosis is an asthma diagnosis, as VueCentric's problem
+    # entry asks before it offers the asthma classes: BGOASLK CHKASM
+    # (CHKASM^BGOASLK -> $$CHECK^BGOASLK), in CIAV VUECENTRIC.
+    #
+    #   asthma_code?("J45.909") => true
+    #   asthma_code?(nil, description_id: "301485011") => true
+    #
+    # True when the SNOMED CT description is in the EHR IPL ASTHMA DXS
+    # subset ($$VALSBTRM^BSTSAPI), else when the ICD code is in the BGP
+    # ASTHMA DXS taxonomy ($$ICD^ATXAPI) (BGOASLK.m:10-35). Always false at
+    # a site whose agency (DUZ("AG")) is not IHS. nil, with nothing sent,
+    # when neither is given, for a description id that is not a positive
+    # integer, or for an ICD code with a "^". A reply that is not 1 or 0
+    # raises Client::RpcError.
+    def asthma_code?(icd_code, description_id: nil)
+      params = asthma_params(icd_code, description_id)
+      return nil unless params
+
+      raw = DataMapper.problem_asthma_check.lines!(*params).first.to_s
+      raise Client::RpcError, "BGOASLK CHKASM answered #{raw.inspect}, neither 1 nor 0" unless %w[0 1].include?(raw)
+
+      raw == "1"
+    end
+    shape :asthma_code?, resource: "problems", verb: "GET", path: "/problems/asthma-code"
+
+    # The classes VueCentric offers for an asthma problem: BGOPROB GET CLASS
+    # (DICLASS^BGOASLK), in CIAV VUECENTRIC.
+    #
+    #   asthma_classes("J45.909") => [{ value: "1", text: "INTERMITTENT" }, ...]
+    #
+    # The OUTPUT VALUES (#9001002.911: VALUE .01, OUTPUT VALUE TEXT .02) of
+    # the PCC PROBLEM LIST CLASSIFICATION (#9001002.9) +category+ names, in
+    # their order, when the diagnosis is an asthma one (as asthma_code?
+    # answers; BGOASLK.m:54-66). [] for another diagnosis or a category not
+    # on file. nil, with nothing sent, as for asthma_code?, or for a
+    # category that is blank or holds a "^". A row with no value raises
+    # Client::RpcError.
+    def asthma_classes(icd_code, description_id: nil, category: "ASTHMA SEVERITY")
+      params = asthma_params(icd_code, description_id)
+      return nil unless params && caret_free?(category)
+
+      DataMapper.problem_asthma_classes.lines!([ *params, category ].join("^")).map do |line|
+        value, text = line.split("^", 2)
+        raise Client::RpcError, "BGOPROB GET CLASS answered a row with no value" if value.to_s.empty?
+
+        { value: value, text: text.to_s }
+      end
+    end
+    shape :asthma_classes, resource: "problems", verb: "GET", path: "/problems/asthma-classes"
+
+    # The ICD-10 map advice VueCentric shows for SNOMED CT concepts on the
+    # problem list: BGOPROB2 MAP (MAP^BGOPROB2), in CIAV VUECENTRIC.
+    #
+    #   map_advice(["57546000"])
+    #   => [{ concept_id: "57546000", advice: ["IHS Mapping Advice: ", " ",
+    #         "Rule #1   Map Group: 1  Target Code: J45.902", ...] }]
+    #
+    # One entry per concept, in the order given, with the lines of its map
+    # advice in the local BSTS cache ($$I10ADV^BSTSAPI) as the routine
+    # numbers them (BGOPROB2.m:5-25). A concept with none answers BSTS's one
+    # line, "No mapping advice available". [] for no concepts, with nothing
+    # sent. A concept id that is not a positive integer raises
+    # ArgumentError before anything is sent. A row that is neither a concept
+    # (C^) nor an advice line (~t^), or an advice line before any concept,
+    # raises Client::RpcError.
+    def map_advice(concept_ids)
+      ids = Array(concept_ids).map(&:to_s)
+      raise ArgumentError, "a concept id must be a positive integer: #{ids.inspect}" unless ids.all? { |id| ids?(id) }
+      return [] if ids.empty?
+
+      list = ids.each_with_index.to_h { |id, i| [ (i + 1).to_s, id ] }
+      DataMapper.problem_map_advice.lines!(list).each_with_object([]) do |line, advice|
+        kind, number, text = line.split("^", 3)
+        if kind == "C" then advice << { concept_id: number.to_s, advice: [] }
+        elsif kind == "~t" && advice.last then advice.last[:advice] << text.to_s
+        else raise Client::RpcError, "BGOPROB2 MAP answered #{line.inspect}"
+        end
+      end
+    end
+    shape :map_advice, resource: "problems", verb: "GET", path: "/problems/map-advice"
+
+    # The members of a BSTS subset, as VueCentric's problem and purpose of
+    # visit pickers list one: BGOSNLK SUBSET (SUBSET^BGOSNLK), in CIAV
+    # VUECENTRIC.
+    #
+    #   subset_terms("EHR IPL ASTHMA DXS")
+    #   => [{ term: "Asthma", description_id: "301485011", concept_id: "195967001", icd_code: "J45.909" }, ...]
+    #
+    # Each member of the subset in the local BSTS cache ($$SUBLST^BSTSAPI),
+    # in the cache's order, with the ICD code its concept maps to
+    # ($$CONC^AUPNSICD; "ZZZ.999" for none) (BGOSNLK.m:32-52). [] for a
+    # subset the cache does not hold. nil, with nothing sent, for a name
+    # that is blank or holds a "^". A row with no concept raises
+    # Client::RpcError.
+    def subset_terms(subset)
+      return nil unless caret_free?(subset)
+
+      DataMapper.problem_subset_terms.lines!(subset.to_s).map do |line|
+        term, description_id, concept_id, icd = line.split("^", -1)
+        raise Client::RpcError, "BGOSNLK SUBSET answered a row with no concept" unless ids?(concept_id)
+
+        { term: term.to_s, description_id: description_id.to_s, concept_id: concept_id, icd_code: icd.to_s.empty? ? nil : icd }
+      end
+    end
+    shape :subset_terms, resource: "problems", verb: "GET", path: "/problems/subset-terms"
+
     # Formals: EDLOAD(RETURN,DA,GMPROV,GMPVAMC) (ORQQPL1.m:83) — the problem
     # IEN, then the provider DUZ, then the facility: an INSTITUTION (#4) IEN,
     # DUZ(2) in the roll-and-scroll Problem List (GMPLUTL.m:89). The pinned
@@ -763,6 +891,20 @@ module RpmsRpc
     end
 
     def ids?(*values) = values.all? { |value| value.to_s.match?(/\A[1-9]\d*\z/) }
+
+    # Text the routine reads as one ^-piece: not blank, no "^".
+    def caret_free?(value) = !value.to_s.strip.empty? && !value.to_s.include?("^")
+
+    # [ICD code, SNOMED CT description id] as $$CHECK^BGOASLK takes them,
+    # or nil when neither is given or either cannot be one piece.
+    def asthma_params(icd_code, description_id)
+      icd = icd_code.to_s.strip
+      description = description_id.to_s
+      return nil if icd.empty? && description.empty?
+      return nil if icd.include?("^") || !(description.empty? || ids?(description))
+
+      [ icd, description ]
+    end
 
     # Whether the problem is one of the patient's: on the list for_patient
     # reads (ORQQPL PROBLEM LIST with STATUS "", every status). The reads

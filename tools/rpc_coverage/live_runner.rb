@@ -649,6 +649,31 @@ if clinic
   cases["Location.stop_code?(the first clinic's)"] = -> { RpmsRpc::Location.stop_code?(clinic[:ien], amis) } if amis.to_s.match?(/\A[0-9A-Z]{1,3}\z/)
 end
 cases["ExamComponent.result_codes"] = -> { RpmsRpc::ExamComponent.result_codes(ctx[:exam]) } if ctx[:exam]
+# The PCC data entry components' checks and lists (#957, ADR 0011). The problem number takes a problem's patient (above).
+# The asthma, map advice, qualifier, fracture and injury reads take the first term of the asthma subset (BGOSNLK SUBSET),
+# and the injury check the first VISIT and its patient. The E&M reads take the service type that visit's clinic stop
+# selects, and its first level that holds codes, for the visit's patient.
+cases["ChiefComplaint.pick_list(:symptom)"] = -> { RpmsRpc::ChiefComplaint.pick_list(:symptom) }
+cases["Problem.next_id(a problem's patient)"] = -> { RpmsRpc::Problem.next_id(problem_dfn) } if problem_dfn
+asthma = Array(run.call("Problem.subset_terms(\"EHR IPL ASTHMA DXS\")") { RpmsRpc::Problem.subset_terms("EHR IPL ASTHMA DXS") }).first
+if asthma
+  cases["Problem.asthma_code?(an asthma term)"] = -> { RpmsRpc::Problem.asthma_code?(asthma[:icd_code], description_id: asthma[:description_id]) }
+  cases["Problem.asthma_classes(an asthma term)"] = -> { RpmsRpc::Problem.asthma_classes(asthma[:icd_code], description_id: asthma[:description_id]) }
+  cases["Problem.map_advice(an asthma term)"] = -> { RpmsRpc::Problem.map_advice([ asthma[:concept_id] ]) }
+  cases["Pov.normal_abnormal_qualifier?(an asthma term)"] = -> { RpmsRpc::Pov.normal_abnormal_qualifier?(asthma[:description_id]) }
+  cases["Pov.fracture_healing(an asthma term)"] = -> { RpmsRpc::Pov.fracture_healing(asthma[:concept_id]) }
+  cases["Pov.injury?(the first VISIT, an asthma term)"] = -> { RpmsRpc::Pov.injury?(ctx[:visit_dfn], ctx[:visit], asthma[:concept_id]) } if ctx[:visit]
+end
+if ctx[:visit]
+  visit_stop = run.call("Encounter.clinic_stop(the first VISIT)") { RpmsRpc::Encounter.clinic_stop(ctx[:visit_dfn], ctx[:visit]) }
+  em_levels = run.call("Procedure.em_service_levels(that visit's clinic stop)") { RpmsRpc::Procedure.em_service_levels(clinic_stop: visit_stop) }
+  em_level = Array(em_levels).find { |l| l[:codes].positive? }
+  if em_level
+    cases["Procedure.em_codes(its first level with codes)"] = lambda do
+      RpmsRpc::Procedure.em_codes(em_level[:service_type_ien], em_level[:level_iens], dfn: ctx[:visit_dfn])
+    end
+  end
+end
 # The terminology reads run under BSTSRPC and the referred care reads under BMCRPC, which the provider holds and the
 # registration roles do not, so they run only as a role that holds the option.
 if ROLE.holds?(RpmsRpc::Terminology::CONTEXT)

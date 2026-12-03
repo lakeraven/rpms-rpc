@@ -199,6 +199,7 @@
     "RpmsRpc::ChiefComplaint": [
       "BEHOENCX GETVISIT",
       "BGOCC GET",
+      "BGOCC GETPL",
       "BGOCC SET"
     ],
     "RpmsRpc::ClinicalEvent": [
@@ -299,6 +300,7 @@
       "BEHOENCX VISITLST",
       "BEHOENP1 LOAD",
       "BEHOENPC SAVE",
+      "BGOUTL VCLN",
       "BGOVCPT GET",
       "BGOVHF GET",
       "BGOVPOV GET",
@@ -528,6 +530,9 @@
       "BGOVPOV GET",
       "BGOVPOV RECENT",
       "BGOVPOV SET",
+      "BGOVPOV1 FRAC",
+      "BGOVPOV1 QUALLK",
+      "BGOVPOV2 INJURY",
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::Practitioner": [
@@ -539,12 +544,17 @@
     ],
     "RpmsRpc::Problem": [
       "BEHOPLCV LIST",
+      "BGOASLK CHKASM",
       "BGOPROB DEL",
       "BGOPROB GET",
+      "BGOPROB GET CLASS",
+      "BGOPROB NEXTID",
       "BGOPROB SET",
       "BGOPROB1 EDPROB",
       "BGOPROB1 GETONE",
       "BGOPROB2 DUPCHK",
+      "BGOPROB2 MAP",
+      "BGOSNLK SUBSET",
       "DDR GETS ENTRY DATA",
       "ORQQPL AUDIT HIST",
       "ORQQPL CLIN SRCH",
@@ -559,6 +569,8 @@
     "RpmsRpc::Procedure": [
       "BEHOENPC SAVE",
       "BGOVCPT GET",
+      "BGOVEM GETDATA",
+      "BGOVEM GETSL",
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::ProgressNote": [
@@ -2020,6 +2032,7 @@
         "RpmsRpc::ClinicalReview.for_visit": "read",
         "RpmsRpc::ClinicalReview.record": "non_idempotent_write",
         "RpmsRpc::Encounter.activity_time": "read",
+        "RpmsRpc::Encounter.clinic_stop": "read",
         "RpmsRpc::Encounter.open": "non_idempotent_write",
         "RpmsRpc::Measurement.find": "read",
         "RpmsRpc::Measurement.for_visit": "read",
@@ -2027,11 +2040,13 @@
         "RpmsRpc::Measurement.newest_by_type": "read",
         "RpmsRpc::PatientEducation.problem_linked": "read",
         "RpmsRpc::Phr.referrals_for_visits": "read",
-        "RpmsRpc::Pov.for_visit": "read"
+        "RpmsRpc::Pov.for_visit": "read",
+        "RpmsRpc::Pov.injury?": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/amhg-encounters.yml",
         "test/fixtures/captured_replies/amhg-patient-binding.yml",
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml",
         "test/fixtures/captured_replies/clinical-review-for-visit.yml",
         "test/fixtures/captured_replies/encounter.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml",
@@ -2303,12 +2318,28 @@
         "test/fixtures/captured_replies/notifications.yml"
       ]
     },
+    "BGOASLK CHKASM": {
+      "methods": {
+        "RpmsRpc::Problem.asthma_code?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
+    },
     "BGOCC GET": {
       "methods": {
         "RpmsRpc::ChiefComplaint.for_visit": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+      ]
+    },
+    "BGOCC GETPL": {
+      "methods": {
+        "RpmsRpc::ChiefComplaint.pick_list": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
       ]
     },
     "BGOCC SET": {
@@ -2332,6 +2363,22 @@
       },
       "replies": [
         "test/fixtures/captured_replies/problem-reminder-reads.yml"
+      ]
+    },
+    "BGOPROB GET CLASS": {
+      "methods": {
+        "RpmsRpc::Problem.asthma_classes": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
+    },
+    "BGOPROB NEXTID": {
+      "methods": {
+        "RpmsRpc::Problem.next_id": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
       ]
     },
     "BGOPROB SET": {
@@ -2368,6 +2415,14 @@
         "test/fixtures/captured_replies/problem-duplicate-check.yml"
       ]
     },
+    "BGOPROB2 MAP": {
+      "methods": {
+        "RpmsRpc::Problem.map_advice": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
+    },
     "BGOREF GETREA": {
       "methods": {
         "RpmsRpc::ImmunizationRefusal.reasons": "read"
@@ -2382,11 +2437,27 @@
       },
       "replies": []
     },
+    "BGOSNLK SUBSET": {
+      "methods": {
+        "RpmsRpc::Problem.subset_terms": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
+    },
     "BGOUTL CHKSEC": {
       "methods": {
         "RpmsRpc::Authentication.component_security": "read"
       },
       "replies": []
+    },
+    "BGOUTL VCLN": {
+      "methods": {
+        "RpmsRpc::Encounter.clinic_stop": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
     },
     "BGOVCPT GET": {
       "methods": {
@@ -2400,6 +2471,22 @@
         "test/fixtures/captured_replies/pcc-vfile-reads.yml",
         "test/fixtures/captured_replies/procedure-add.yml",
         "test/fixtures/captured_replies/retry-safety-reads.yml"
+      ]
+    },
+    "BGOVEM GETDATA": {
+      "methods": {
+        "RpmsRpc::Procedure.em_codes": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
+    },
+    "BGOVEM GETSL": {
+      "methods": {
+        "RpmsRpc::Procedure.em_service_levels": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
       ]
     },
     "BGOVEXAM GET": {
@@ -2630,6 +2717,30 @@
         "RpmsRpc::Pov.add": "non_idempotent_write"
       },
       "replies": []
+    },
+    "BGOVPOV1 FRAC": {
+      "methods": {
+        "RpmsRpc::Pov.fracture_healing": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
+    },
+    "BGOVPOV1 QUALLK": {
+      "methods": {
+        "RpmsRpc::Pov.normal_abnormal_qualifier?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
+    },
+    "BGOVPOV2 INJURY": {
+      "methods": {
+        "RpmsRpc::Pov.injury?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgo-data-entry-reads.yml"
+      ]
     },
     "BGOVTM GET": {
       "methods": {

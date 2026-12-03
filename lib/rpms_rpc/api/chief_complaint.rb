@@ -68,6 +68,32 @@ module RpmsRpc
     end
     shape :record, resource: "chief-complaints", verb: "POST", path: "/chief-complaints"
 
+    # The TYPE (.02) of a BGO CHIEF COMPLAINT PICK LIST (#90362.2) entry, by
+    # the names its set of codes gives.
+    PICK_LIST_TYPES = { symptom: "1", disease: "2", request: "3" }.freeze
+
+    # The chief complaints the Triage tab offers to pick from: BGOCC GETPL
+    # (GETPL^BGOCC), in CIAV VUECENTRIC.
+    #
+    #   pick_list(:symptom) => [{ ien: 26, name: "Anxiety", body_location_related: false }, ...]
+    #
+    # The BGO CHIEF COMPLAINT PICK LIST (#90362.2) entries of the type, in
+    # IEN order on its AC index (BGOCC.m:99-109): NAME (.01) and BODY
+    # LOCATION RELATED (.03, 1 yes). [] for a type with none. A type other
+    # than PICK_LIST_TYPES' raises ArgumentError before anything is sent; an
+    # error row raises Client::RpcError.
+    def pick_list(type)
+      code = PICK_LIST_TYPES.fetch(type) { raise ArgumentError, "type must be one of #{PICK_LIST_TYPES.keys.join(', ')}" }
+
+      DataMapper.chief_complaint_pick_list.lines!(code).map do |line|
+        ien, name, body = line.split("^", -1)
+        raise Client::RpcError, "BGOCC GETPL answered a row without an IEN" if invalid_id?(ien)
+
+        { ien: ien.to_i, name: name.to_s, body_location_related: body == "1" }
+      end
+    end
+    shape :pick_list, resource: "chief-complaints", verb: "GET", path: "/chief-complaints/pick-list"
+
     def valid_text?(text)
       text.is_a?(String) && text.length <= MAX_TEXT && text.match?(TEXT_FORMAT) &&
         !text.include?("^") && !text.strip.empty?

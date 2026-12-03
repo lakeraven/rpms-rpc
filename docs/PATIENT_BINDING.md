@@ -26,6 +26,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Consult.fetch_text` | the patient's requests: ORQQCN LIST |
 | `ChiefComplaint.for_visit` | the visit's patient: `PatientVisit.read` |
 | `Pov.for_visit` | the visit's patient: `PatientVisit.read` |
+| `Pov.injury?` | the visit's patient: `PatientVisit.read` |
 | `PatientEducation.problem_linked` | the visit's patient: `PatientVisit.read` |
 | `PatientEducation.for_patient` | the server: BGOVPED GET takes the DFN and reads the patient's own index; `visit_ien:` filters that list |
 | `Encounter.activity_time` | the visit's patient: `PatientVisit.read` |
@@ -33,6 +34,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Phr.referrals_for_visits` | each visit's patient: `PatientVisit.read`; nil unless every visit is the patient's |
 | `Encounter.providers` | the server: BEHOENCX GETPRV takes the DFN and resolves the visit for it (VIS2VSTR^BEHOENCX) |
 | `Encounter.data_entry` | the server: BEHOENP1 LOAD takes the DFN and answers nothing for a visit of another patient (VIS2VSTR^BEHOENCX); a visit row naming another patient raises |
+| `Encounter.clinic_stop` | the visit's patient: `PatientVisit.read` |
 | `EmergencyRoom.visit` | the record's patient: ER VISIT (#9009080) .02, read with the record |
 | `ProgressNote.fetch_text` | the note's patient: `PatientNote` |
 | `ESignature.which_action` | the note's patient: `PatientNote` |

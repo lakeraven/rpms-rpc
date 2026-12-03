@@ -14,11 +14,11 @@ A web client that keeps them stays tied to VueCentric's option, so each one shou
 This ADR is the short list that analysis feeds: which VueCentric-only RPCs the gem keeps today, and why.
 
 The list is computed, not kept by hand: an RPC is on it when `lib/rpms_rpc/required_rpcs.json` names it and the broker-option inventory of the openrpms release under test (`<tag>-contexts_19_05.txt`, fetched by `rake openrpms:fetch`, rpms-rpc#724) lists it in `CIAV VUECENTRIC` only.
-On `bcer-9.0-20261203-78e84d9-ydb` that is 102 RPCs.
+On `bcer-9.0-20261203-78e84d9-ydb` that is 114 RPCs.
 
 ## Decision
 
-1. The gem keeps the 102 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
+1. The gem keeps the 114 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
 2. A VueCentric-only RPC is added to the gem only with a row here, in the same change. `test/rpms_rpc/vuecentric_only_rpcs_test.rb` fails when `required_rpcs.json` gains one this table does not list, and when the table lists one that is no longer VueCentric-only or no longer sent.
 3. The problem-list writes and the psych CPT are decided, not pending: problem writes stay on `BGOPROB SET` / `BGOPROB DEL` (#527), and the CPT is filed through `BEHOENPC SAVE` (#524). Both are live-proven.
 4. Leaving one of these for a stock route takes its own change: the stock route proven live, the RPC gone from `required_rpcs.json`, and its row deleted.
@@ -75,18 +75,27 @@ On `bcer-9.0-20261203-78e84d9-ydb` that is 102 RPCs.
 | `BEHOXQ ALRMSG` | `RpmsRpc::Notifications` | `ALRMSG^BEHOXQ` returns an alert's long text through `ENTRY^XQALGUI` (`GETLONG`), then adds its forwarding comment from the ALERT file (#8992). The stock route is not switched to yet. | `XQAL GUI ALERTS` (`ENTRY^XQALGUI`, in its own option `XQAL GUI ALERTS`) for the text, and a DDR read of #8992 for the comment, unverified. |
 | `BEHOXQ ALRPP` | `RpmsRpc::Notifications` | `ALRPP^BEHOXQ` runs the alert's IHS post-processing code (file 90460.021, node 3), which is how VueCentric clears an alert. That handler exists only in BEHOXQ. | None; `ORB DELETE ALERT` deletes without the handler, unverified. |
 | `BEHOXQ FORWARD` | `RpmsRpc::Notifications` | `FORWARD^BEHOXQ` calls `FORWARD^XQALFWD`, the Kernel forward. | `ORB FORWARD ALERT` (`OR CPRS GUI CHART`), a candidate, unverified. |
+| `BGOASLK CHKASM` | `RpmsRpc::Problem` | Whether a diagnosis is an asthma one, by the EHR IPL ASTHMA DXS subset or the BGP ASTHMA DXS taxonomy (`$$CHECK^BGOASLK`), as the problem entry asks before it offers the asthma classes; no stock route checked. | A BSTS subset read (`RpmsRpc::Terminology`) plus DDR reads of the taxonomy (#9002226), unverified. |
 | `BGOCC GET` | `RpmsRpc::ChiefComplaint` | The chief complaint as VueCentric's Triage tab files it, in V NARRATIVE TEXT (#9000010.34) of type CHIEF COMPLAINT; no stock route checked. | DDR LISTER on #9000010.34, unverified. |
+| `BGOCC GETPL` | `RpmsRpc::ChiefComplaint` | The chief complaints the Triage tab offers, by type (BGO CHIEF COMPLAINT PICK LIST, #90362.2); no stock route checked. | DDR LISTER on #90362.2 by TYPE (.02), unverified. |
 | `BGOCC SET` | `RpmsRpc::ChiefComplaint` | As above. | DDR FILER on #9000010.34, unverified. |
 | `BGOPROB DEL` | `RpmsRpc::Problem` | `ORQQPL DELETE` loses SNOMED CT, laterality and the IHS problem numbering. Decided (#527). | None; stays. |
 | `BGOPROB GET` | `RpmsRpc::Problem` | The integrated problem list as VueCentric reads it: SNOMED CT, the facility-scoped number, IHS status, laterality, qualifiers and notes. `ORQQPL LIST` answers the stock row without them. | DDR LISTER on PROBLEM (#9000011), unverified. |
+| `BGOPROB GET CLASS` | `RpmsRpc::Problem` | An asthma problem's classes (`DICLASS^BGOASLK`: the output values of PCC PROBLEM LIST CLASSIFICATION, #9001002.9), offered only for an asthma diagnosis. | DDR LISTER on #9001002.911 after `BGOASLK CHKASM`, unverified. |
+| `BGOPROB NEXTID` | `RpmsRpc::Problem` | The facility-scoped problem number IHS numbers problems by (`NEXTID^BGOPROB1`); stock `ORQQPL` numbers none. | As for `BGOPROB GET`. |
 | `BGOPROB SET` | `RpmsRpc::Problem` | `ORQQPL ADD SAVE` / `EDIT SAVE` lose the same. Decided (#527). | None; stays. |
 | `BGOPROB1 EDPROB` | `RpmsRpc::Problem` | The active problems that carry a SNOMED CT concept, as VueCentric offers them for education and care plans. | As for `BGOPROB GET`. |
 | `BGOPROB1 GETONE` | `RpmsRpc::Problem` | One integrated-list problem, any status. | As for `BGOPROB GET`. |
 | `BGOPROB2 DUPCHK` | `RpmsRpc::Problem` | The check VueCentric runs before it adds a concept: the patient's problems that hold it or an equivalent lateralized concept (`EQUIV^BSTSAPI`), else the concept as a new entry with the description and ICD codes BSTS gives it. No stock route checks SNOMED CT or laterality. | DDR LISTER on PROBLEM (#9000011) by the APCT and ASLT cross-references, without the BSTS equivalents, unverified. |
+| `BGOPROB2 MAP` | `RpmsRpc::Problem` | A SNOMED CT concept's ICD-10 map advice from the local BSTS cache (`$$I10ADV^BSTSAPI`), as the problem list shows it; no `BSTSRPC` read the gem sends answers it. | A `BSTSRPC` map-advice read, unverified. |
 | `BGOREF GETREA` | `RpmsRpc::ImmunizationRefusal` | Refusals; no stock route found. | None; primary care, planned for later. |
 | `BGOREF SET` | `RpmsRpc::ImmunizationRefusal` | As above. | As above. |
+| `BGOSNLK SUBSET` | `RpmsRpc::Problem` | A BSTS subset's terms with each concept's ICD code (`$$SUBLST^BSTSAPI`, `$$CONC^AUPNSICD`), as the problem and purpose-of-visit pickers list one. `Terminology.search` (`BSTSRPC`) searches a subset by text; it does not list one. | A `BSTSRPC` subset listing, unverified. |
 | `BGOUTL CHKSEC` | `RpmsRpc::Authentication` | Key flags and per-user parameter settings with the granting user class, in one call; how the BGO components decide editing (`BGO DISABLE ... EDITING`). Keys alone have the stock `ORWU NPHASKEY` (`held_keys`). | `ORWU NPHASKEY` for keys; for the parameter and its class grant, none found. |
+| `BGOUTL VCLN` | `RpmsRpc::Encounter` | A visit's clinic stop code (VISIT .08, then CLINIC STOP #40.7 1), as the encounter components read it before they offer E&M levels. | DDR GETS ENTRY DATA on VISIT (#9000010) .08 and CLINIC STOP (#40.7) 1, unverified. |
 | `BGOVCPT GET` | `RpmsRpc::Encounter`, `RpmsRpc::Procedure` | The V CPT read VueCentric's procedure component uses. | DDR LISTER on V CPT (#9000010.18). |
+| `BGOVEM GETDATA` | `RpmsRpc::Procedure` | The E&M codes of service levels (#90362.2511) with the patient type and the patient's age screen, as the E&M component lists them; no stock route checked. | DDR LISTER on #90362.25 and its subfiles, with the age screen applied by the caller, unverified. |
+| `BGOVEM GETSL` | `RpmsRpc::Procedure` | The E&M service levels of the service type a clinic stop selects (BGO E&M SERVICE LEVEL DEFAULT, #90362.25); no stock route checked. | As for `BGOVEM GETDATA`, plus an XPAR read of the parameter. |
 | `BGOVEXAM GET` | `RpmsRpc::ExamComponent` | The exams VueCentric lists for a patient (V EXAM), with the lock flag; no stock route checked. | DDR LISTER on V EXAM (#9000010.13), unverified. |
 | `BGOVEXAM GETRSLTS` | `RpmsRpc::ExamComponent` | The results an exam may be recorded with, in the order `VXAMR^AUPNCIX` allows them for the exam's code, as the Exam component offers them; no stock route checked. | The set of codes of V EXAM (#9000010.13) .04 from the data dictionary, without the per-exam screen, unverified. |
 | `BGOVEXAM GETTYPES` | `RpmsRpc::ExamComponent` | The exam types the Exam component offers for entry: active, less nutritional screening (CODE 40), each with the CPT it codes to. `ORWPCE GET EXAM TYPE` (`OR CPRS GUI CHART`, `ClinicalEvent.exam_types`) lists the active types without their codes or CPT. | `ExamComponent.types` (DDR LISTER on EXAM, #9999999.15) with .11 added and the CODE 40 screen applied by the caller, unverified. |
@@ -116,6 +125,9 @@ On `bcer-9.0-20261203-78e84d9-ydb` that is 102 RPCs.
 | `BGOVPOV GET` | `RpmsRpc::Encounter`, `RpmsRpc::Pov` | One visit's diagnoses with episodicity, modifiers, injury, primary/secondary and qualifiers. `ORWPCE PCE4NOTE` gives the visit's diagnoses without those. | DDR LISTER on V POV (#9000010.07). |
 | `BGOVPOV RECENT` | `RpmsRpc::Pov` | `RECENT^BGOVPOV` lists V POVs by patient or by visit, with SNOMED CT, asthma control and the lock flag. `ORWPCE PCE4NOTE` gives one visit's diagnoses only. | DDR LISTER on V POV (#9000010.07). |
 | `BGOVPOV SET` | `RpmsRpc::Pov` | Visit diagnosis outside BH. | `AMHG SAVE POV` for BH; `BEHOENPC SAVE` (VueCentric-only) otherwise. |
+| `BGOVPOV1 FRAC` | `RpmsRpc::Pov` | A fracture concept's healing prompt and choices, pieces 10 and 11 of the BSTS concept detail (`$$CONC^BSTSAPI`); `Terminology.concept` does not carry them. | A `BSTSRPC` concept detail with those pieces, unverified. |
+| `BGOVPOV1 QUALLK` | `RpmsRpc::Pov` | Whether a SNOMED CT description asks for a normal or abnormal qualifier (EHR IPL PROMPT ABN FINDINGS). `Terminology.concept` answers the same flag by concept (`prompt_abnormal_finding`); not compared beyond the one concept the live spec reads. | `Terminology.concept`, by concept rather than description, unverified as a drop-in. |
+| `BGOVPOV2 INJURY` | `RpmsRpc::Pov` | Whether a concept's ICD code on the visit's date is an injury code (`INJURY^BGOVPOV2`); no stock route checked. | `Terminology.concept`'s ICD code with the rule applied by the caller, unverified. |
 | `BGOVTM GET` | `RpmsRpc::Encounter` | A provider's activity and travel time on a visit (V ACTIVITY TIME); no stock route checked. | DDR LISTER on V ACTIVITY TIME (#9000010.19) by visit, unverified. |
 | `BGOVUPD GET` | `RpmsRpc::ClinicalReview` | That a list was reviewed or updated on a visit, as VueCentric files it in V UPDATED/REVIEWED (#9000010.54); no stock route checked. | DDR LISTER on #9000010.54, unverified. |
 | `BGOVUPD SET` | `RpmsRpc::ClinicalReview` | As above. | DDR FILER on #9000010.54, unverified. |
