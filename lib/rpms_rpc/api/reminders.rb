@@ -64,6 +64,36 @@ module RpmsRpc
     end
     shape :unevaluated, resource: "reminders", verb: "GET", path: "/patients/{dfn}/reminders/unevaluated"
 
+    # The cover-sheet reminders evaluated for the patient, as VueCentric's
+    # Cover Sheet lists them: BEHORMCV LIST (LIST^BEHORMCV), in CIAV
+    # VUECENTRIC.
+    #
+    #   cover_sheet(dfn, location_ien = nil)
+    #     => [{ ien:, name:, due_date:, due_text:, last_done: }, ...]
+    #
+    # Each reminder on the cover-sheet list for the location and the user's
+    # service (REMLIST^BEHORMCV: ORQQPX SEARCH ITEMS, or the new cover sheet
+    # parameters), evaluated by MAIN^PXRM (BEHORMCV.m:6-20), in list order:
+    # the REMINDER DEFINITION (#811.9) IEN, its print name, and the engine's
+    # DUE DATE, a Date in due_date when it is a FileMan date and its text in
+    # due_text otherwise ("DUE NOW", or the engine's error word), and LAST
+    # DONE (nil when none). With no location the routine takes the patient's
+    # ward's. A row without a reminder IEN raises Client::RpcError. [] for an
+    # id that is not a positive integer, with nothing sent.
+    def cover_sheet(dfn, location_ien = nil)
+      return [] if invalid_id?(dfn)
+
+      DataMapper.reminder_cover_sheet.lines!(dfn.to_s, location_ien.to_s, "").map do |line|
+        ien, name, due, last = line.split("^", -1)
+        raise Client::RpcError, "BEHORMCV LIST answered a row without a reminder IEN" unless ien.to_s.match?(/\A[1-9]\d*\z/)
+
+        due_date = due.to_s.match?(/\A\d{7}(\.\d+)?\z/) ? FilemanDateParser.parse_date(due) : nil
+        { ien: ien.to_i, name: name.to_s, due_date: due_date, due_text: due_date || due.to_s.strip.empty? ? nil : due.strip,
+          last_done: FilemanDateParser.parse_datetime_or_date(last.to_s) }
+      end
+    end
+    shape :cover_sheet, resource: "reminders", verb: "GET", path: "/patients/{dfn}/reminders/cover-sheet"
+
     # The reminder categories the PXRM CPRS LOOKUP CATEGORIES parameter
     # names for this user and +location_ien+, as a flat tree:
     #

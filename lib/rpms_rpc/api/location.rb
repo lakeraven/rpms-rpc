@@ -72,6 +72,56 @@ module RpmsRpc
     end
     shape :imo_authorized?, resource: "locations", verb: "GET", path: "/patients/{dfn}/locations/{location_ien}/imo-authorized"
 
+    # A page of clinics, as VueCentric's encounter location picker pages
+    # through them: BEHOENCX CLINLOC (CLINLOC^BEHOENCX -> HOSPLOC), in CIAV
+    # VUECENTRIC.
+    #
+    #   clinics("DEMO", max: 3) => [{ ien:, name:, service_category: }, ...]
+    #
+    # The HOSPITAL LOCATION (#44) entries after +from+ on the B index,
+    # ascending (descending: true walks back), at most +max+ of them, that
+    # are active ($$ACTLOC) and of TYPE CLINIC (BEHOENCX.m:201-213). With
+    # +appointments_from+ (a Date), only clinics with an appointment from
+    # that day through +appointments_to+ (the same day when nil).
+    # service_category is the clinic's CLINIC SERVICE CATEGORY at an IHS
+    # site (^BSDSC piece 12: A ambulatory, C chart review, ...), nil when
+    # unset. +max+ that is not a positive integer raises ArgumentError before
+    # anything is sent.
+    def clinics(from = "", descending: false, max: 44, appointments_from: nil, appointments_to: nil)
+      raise ArgumentError, "max must be a positive integer" unless max.to_s.match?(/\A[1-9]\d*\z/)
+
+      start, stop = [ appointments_from, appointments_to ].map { |date| date ? FilemanDateParser.format_date(date) : "" }
+      DataMapper.clinic_locations.lines!(from.to_s, descending ? "-1" : "1", max.to_s, start, stop).map do |line|
+        ien, name, category = line.split("^", -1)
+        raise Client::RpcError, "BEHOENCX CLINLOC answered a row without a location IEN" unless ien.to_s.match?(/\A[1-9]\d*\z/)
+
+        { ien: ien.to_i, name: name.to_s, service_category: presence(category) }
+      end
+    end
+    shape :clinics, resource: "locations", verb: "GET", path: "/locations/clinics"
+
+    # Whether a location's stop code is +stop_code+, as VueCentric checks a
+    # clinic before it offers a stop-code-specific component: BEHOENCX
+    # ISSTOPCD (ISSTOPCD^BEHOENCX), in CIAV VUECENTRIC.
+    #
+    #   stop_code?(10, "13") => true
+    #
+    # True when the AMIS REPORTING STOP CODE (#40.7, 1) of the location's
+    # STOP CODE NUMBER (#44, 8) is +stop_code+, compared as text
+    # (BEHOENCX.m:375-377): an IHS clinic code such as "13", "06" or "C4".
+    # nil, with nothing sent, for a location that is not a positive integer
+    # or a stop code that is not one to three digits or capital letters. A
+    # reply that is not 1 or 0 raises Client::RpcError.
+    def stop_code?(location_ien, stop_code)
+      return nil unless location_ien.to_s.match?(/\A[1-9]\d*\z/) && stop_code.to_s.match?(/\A[0-9A-Z]{1,3}\z/)
+
+      raw = DataMapper.location_stop_code.lines!(location_ien.to_s, stop_code.to_s).first.to_s
+      raise Client::RpcError, "BEHOENCX ISSTOPCD answered #{raw.inspect}, neither 1 nor 0" unless %w[0 1].include?(raw)
+
+      raw == "1"
+    end
+    shape :stop_code?, resource: "locations", verb: "GET", path: "/locations/{location_ien}/stop-code"
+
     private
 
     def presence(value)

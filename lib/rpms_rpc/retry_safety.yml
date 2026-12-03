@@ -54,6 +54,7 @@
 "RpmsRpc::Allergen.search": read
 "RpmsRpc::Allergy.assessment": read
 "RpmsRpc::Allergy.awaiting_signature": read
+"RpmsRpc::Allergy.cover_sheet": read
 "RpmsRpc::Allergy.for_patient": read
 "RpmsRpc::Allergy.no_known_allergies": non_idempotent_write
 "RpmsRpc::Allergy.save": non_idempotent_write
@@ -64,8 +65,10 @@
 "RpmsRpc::Authentication.component_security": read
 "RpmsRpc::Authentication.has_security_key?": read
 "RpmsRpc::Authentication.held_keys": read
+"RpmsRpc::Authentication.keys_held": read
 "RpmsRpc::Authentication.option_access": read
 "RpmsRpc::Authentication.timed_read": read
+"RpmsRpc::Authentication.user_context": read
 "RpmsRpc::Authentication.user_info": read
 "RpmsRpc::Authentication.user_security_keys": read
 "RpmsRpc::Authentication.user_type": read
@@ -258,8 +261,10 @@
 "RpmsRpc::EmergencyRoom.visit": read
 "RpmsRpc::Encounter.activity_time": read
 "RpmsRpc::Encounter.anytime_encounters?": read
+"RpmsRpc::Encounter.cover_sheet": read
 "RpmsRpc::Encounter.cpt_mappings": read
 "RpmsRpc::Encounter.create": non_idempotent_write
+"RpmsRpc::Encounter.data_entry": read
 "RpmsRpc::Encounter.field_codes": read
 "RpmsRpc::Encounter.for_patient": read
 "RpmsRpc::Encounter.open": non_idempotent_write
@@ -271,6 +276,7 @@
 "RpmsRpc::ExamComponent.add": non_idempotent_write
 "RpmsRpc::ExamComponent.entry_types": read
 "RpmsRpc::ExamComponent.for_patient": read
+"RpmsRpc::ExamComponent.result_codes": read
 "RpmsRpc::ExamComponent.results": read
 "RpmsRpc::ExamComponent.types": read
 "RpmsRpc::HealthFactor.add": non_idempotent_write
@@ -302,9 +308,11 @@
 "RpmsRpc::Lab.result_date_range": read
 "RpmsRpc::Lab.results": read
 "RpmsRpc::Lab.specimen": read
+"RpmsRpc::Location.clinics": read
 "RpmsRpc::Location.find": read
 "RpmsRpc::Location.imo_authorized?": read
 "RpmsRpc::Location.search": read
+"RpmsRpc::Location.stop_code?": read
 "RpmsRpc::Measurement.add": non_idempotent_write
 "RpmsRpc::Measurement.capture_mode_for": read
 "RpmsRpc::Measurement.find": read
@@ -313,6 +321,7 @@
 "RpmsRpc::Measurement.newest_by_type": read
 "RpmsRpc::Measurement.types": read
 "RpmsRpc::Medication.active_for_patient": read
+"RpmsRpc::Medication.cover_sheet": read
 "RpmsRpc::Medication.dea_check_fails?": read
 "RpmsRpc::Medication.default_days_supply": read
 "RpmsRpc::Medication.drug_message": read
@@ -372,6 +381,7 @@
 "RpmsRpc::Orwu.fileman_datetime": read
 "RpmsRpc::Orwu.valid_datetime": read
 "RpmsRpc::Patient.address": non_idempotent_write
+"RpmsRpc::Patient.address_and_phones": read
 "RpmsRpc::Patient.brief_header": non_idempotent_write
 "RpmsRpc::Patient.contact": non_idempotent_write
 "RpmsRpc::Patient.decode_global_array": read
@@ -424,6 +434,7 @@
 "RpmsRpc::Pov.for_visit": read
 "RpmsRpc::Practitioner.detail": non_idempotent_write
 "RpmsRpc::Practitioner.find": read
+"RpmsRpc::Practitioner.names_from": read
 "RpmsRpc::Practitioner.roles": read
 "RpmsRpc::Practitioner.search": read
 "RpmsRpc::Problem.add": non_idempotent_write
@@ -431,6 +442,7 @@
 "RpmsRpc::Problem.clinic_search": read
 "RpmsRpc::Problem.coded_active": read
 "RpmsRpc::Problem.comments": read
+"RpmsRpc::Problem.cover_sheet": read
 "RpmsRpc::Problem.delete": non_idempotent_write
 "RpmsRpc::Problem.details": read
 "RpmsRpc::Problem.duplicate_check": read
@@ -543,6 +555,7 @@
 "RpmsRpc::RegistrationSetup.update_local_flag": non_idempotent_write
 "RpmsRpc::Reminders.applicable": read
 "RpmsRpc::Reminders.categories": read
+"RpmsRpc::Reminders.cover_sheet": read
 "RpmsRpc::Reminders.education_topics": read
 "RpmsRpc::Reminders.unevaluated": read
 "RpmsRpc::Reminders.web_references": read

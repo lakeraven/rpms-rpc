@@ -1,0 +1,251 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb beho-chart-reads.rb.
+---
+rpc: BEHOARCV LIST
+entry_point: LIST^BEHOARCV
+release_tag: bcer-9.0-20261203-78e84d9-ydb
+image: ghcr.io/lakeraven/openrpms@sha256:6a75cf839b72cc0c40db6965457416364a4441959b2e28b9da11386a220be716
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair; DUZ
+  206)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-12-03T07:37:59Z'
+note: Synthetic demo data of the release; every flow is a read.
+captures:
+- name: allergy_cover_sheet/1
+  rpc: BEHOARCV LIST
+  inputs:
+  - '99902'
+  - '1'
+  - ''
+  context: Allergy.cover_sheet(99902)
+  raw_return: "5\01^PENICILLIN^^HIVES^0^S^^D\r"
+  sha256: 52e1b677bd23af697897d86c01d1dcb4d364235a558e687b6740c4f05f799c51
+- name: allergy_cover_sheet_active/1
+  rpc: BEHOARCV LIST
+  inputs:
+  - '4'
+  - '1'
+  - '1'
+  context: 'Allergy.cover_sheet(4, inactive: false)'
+  raw_return: "5\02^BEE POLLEN^^^0^V^^D\r"
+  sha256: b5143949fb2970e12056efec99344246fb2fa122bfcd8bfa3d2dad5666674f1f
+- name: allergy_cover_sheet_not_on_file/1
+  rpc: BEHOARCV LIST
+  inputs:
+  - '999999999'
+  - '1'
+  - ''
+  context: Allergy.cover_sheet(999999999), a patient not on file
+  raw_return: "5\0^No Allergy Assessment\r"
+  sha256: 2cf5cb579c76761a47e49cfeff16b7ca519480b96b0374d87be310ccbd1307b3
+- name: visits_cover_sheet/1
+  rpc: BEHOENCV LIST
+  inputs:
+  - '99902'
+  context: Encounter.cover_sheet(99902)
+  raw_return: "5\03;3261203.0223;A;13^DEMO IHS CLINIC^3261203.0223^AMBULATORY^0^^1\r10;3261005.1;A;12^DEMO
+    PRIMARY CARE^3261005.1^AMBULATORY^0^206^PROFILE,MD^1\r10;3260825.09;A;1^DEMO PRIMARY
+    CARE^3260825.09^AMBULATORY^0^206^PROFILE,MD^1\r"
+  sha256: c603799c80a09ac983eb872a7c647f84703be9ec4337b653e84500ecc6d46932
+- name: visits_cover_sheet_many/1
+  rpc: BEHOENCV LIST
+  inputs:
+  - '4'
+  context: Encounter.cover_sheet(4)
+  raw_return: "5\010;3261016.1744;A;7^DEMO PRIMARY CARE^3261016.1744^AMBULATORY^0^206^PROFILE,MD^1\r11;3261005.09;A;11^CHART
+    REVIEW^3261005.09^AMBULATORY^0^206^PROFILE,MD^1\r10;3261002.1;A;10^DEMO PRIMARY
+    CARE^3261002.1^AMBULATORY^0^206^PROFILE,MD^1\r10;3261002.09;A;9^DEMO PRIMARY CARE^3261002.09^AMBULATORY^0^206^PROFILE,MD^1\r10;3261001.09;A;8^DEMO
+    PRIMARY CARE^3261001.09^AMBULATORY^0^206^PROFILE,MD^1\r3;3260911.1947;A;6^DEMO
+    IHS CLINIC^3260911.1947^AMBULATORY^1^4^MANAGER,SYSTEM^1\r11;3260904.2344;T;5^CHART
+    REVIEW^3260904.2344^TELECOMMUNICATIONS^1^4^MANAGER,SYSTEM^1\r;3260902.12;E;4^Unknown^3260902.12^EVENT
+    (HISTORICAL)^1^4^MANAGER,SYSTEM^1\r3;3260826.1614;A;2^DEMO IHS CLINIC^3260826.1614^AMBULATORY^1^4^MANAGER,SYSTEM^1\r;3260805.12;E;3^Unknown^3260805.12^EVENT
+    (HISTORICAL)^1^^1\r"
+  sha256: f23c72f95a3e34e11928138a6b44170766927873730927ddb0a34e8440f7606a
+- name: problems_cover_sheet/1
+  rpc: BEHOPLCV LIST
+  inputs:
+  - '4'
+  - A
+  context: Problem.cover_sheet(4)
+  raw_return: "5\04^A^Type 2 diabetes mellitus ^Invalid Code (not found in the ICD-9-CM
+    system)^^3260902.213244^^^^^44054006^197761014\r3^E^Acute bronchitis ^Invalid
+    Code (not found in the ICD-9-CM system)^^3260902.213131^^^*^^10509002^18268014\r5^E^Acute
+    urinary tract infection ^Invalid Code (not found in the ICD-9-CM system)^^3260902.214632^^^*^^431309003^2768145014\r6^E^Coronary
+    atherosclerosis ^Invalid Code (not found in the ICD-9-CM system)^^3260903.173526^^^*^^443502000^2842265012\r"
+  sha256: f8180abb8692b1096ecd46982c8a434455c6c31e9ad14e4ff201195bbf5d39f8
+- name: problems_cover_sheet_none/1
+  rpc: BEHOPLCV LIST
+  inputs:
+  - '999999999'
+  - A
+  context: Problem.cover_sheet(999999999)
+  raw_return: "5\0^No problems found.\r"
+  sha256: 9c6dd0cf39f95b55fe27398d0a34be62f7054c2a3fedda4e6bcddd875fe4b559
+- name: reminders_cover_sheet/1
+  rpc: BEHORMCV LIST
+  inputs:
+  - '99902'
+  - ''
+  - ''
+  context: Reminders.cover_sheet(99902)
+  raw_return: "5\0123^Depression Screen^DUE NOW^\r211^Tobacco Screen^DUE NOW^\r"
+  sha256: e6bdb58fcc3e7e74e3e2321b4842e03e5680b386370113a3b34d90b4045ca8cb
+- name: medications_cover_sheet/1
+  rpc: BEHORXCV LIST
+  inputs:
+  - '99902'
+  context: Medication.cover_sheet(99902)
+  raw_return: "5\01R;O^ASPIRIN^^3271203^3^^^4^ACTIVE^3261203^30^30^^^3261203^^30\r2P;O^ASPIRIN^^^^^^5^PENDING^^^30^^0\r"
+  sha256: 00f9cc7a94359320f7d4a7dacd080c7a7b5f61bdac1916ae1c4a004888f67f85
+- name: medications_cover_sheet_none/1
+  rpc: BEHORXCV LIST
+  inputs:
+  - '4'
+  context: Medication.cover_sheet(4)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: address_and_phones/1
+  rpc: BEHOPTCX PTINFO1
+  inputs:
+  - '4'
+  context: Patient.address_and_phones(4)
+  raw_return: "5\0123 MEADE RIVER ROAD^^^ATQASUK^ALASKA^99791^^907-901-0101^907-910-1010^^"
+  sha256: f03ace69326d92a0ae744622ca2f8ed2460e13fa33b1a89d4221dc6d90d0473b
+- name: address_and_phones_blank/1
+  rpc: BEHOPTCX PTINFO1
+  inputs:
+  - '99902'
+  context: Patient.address_and_phones(99902)
+  raw_return: "5\0^^^^^^^^^^"
+  sha256: 3b3a2a6f3e267e453813c2a78185548d46ea893763511d1bbe1dfca4ba7fa087
+- name: user_context/1
+  rpc: BEHOUSCX USERINFO
+  inputs:
+  - ''
+  context: Authentication.user_context, the signed-on user
+  raw_return: "5\0206^PROFILE,MD^3^1^1^3^0^1800;1800;60^3^"
+  sha256: 75cedd890f5cb5249f049821408fc3ff60689afc818f98520efb49f227aa97cd
+- name: user_context_other/1
+  rpc: BEHOUSCX USERINFO
+  inputs:
+  - '12'
+  context: Authentication.user_context(12), DEMO,DOCTOR
+  raw_return: "5\012^DEMO,DOCTOR^0^0^1^4^0^1800;1800;60^0^"
+  sha256: d1494edf8e69cab11d5a150fc498a57a7c57066024e20ae94cb6a93cbf024591
+- name: user_context_not_on_file/1
+  rpc: BEHOUSCX USERINFO
+  inputs:
+  - '999999999'
+  context: Authentication.user_context(999999999)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: keys_held/1
+  rpc: BEHOUSCX HASKEYS
+  inputs:
+  - PROVIDER^ORES^XUPROGMODE^@ORWOR DISABLE ORDERING
+  context: Authentication.keys_held(PROVIDER, ORES, XUPROGMODE, @ORWOR DISABLE ORDERING)
+  raw_return: "5\01^1^0^0"
+  sha256: 1101a45936d39c905b18c7a9ddc4a4c16115b54fb1a14bdc1dd55cf7c535c088
+- name: keys_held_other/1
+  rpc: BEHOUSCX HASKEYS
+  inputs:
+  - PROVIDER^ORES
+  - '12'
+  context: 'Authentication.keys_held(PROVIDER, ORES, duz: 12)'
+  raw_return: "5\01^0"
+  sha256: c846b8b57f7903d2af42e4ea263bcc84a25f630d5995a1d835c3ea5f2724d4e2
+- name: names_from/1
+  rpc: BEHOUSCX NEWPERS
+  inputs:
+  - PROF
+  - '1'
+  - ''
+  - ''
+  - AD
+  - '5'
+  context: 'Practitioner.names_from("PROF", max: 5)'
+  raw_return: "5\0211^PROFILE,BH\r213^PROFILE,BHSUP\r209^PROFILE,BILL\r215^PROFILE,CM\r216^PROFILE,CRED\r"
+  sha256: 3750d844c4e84a86398a5f28cf2be3d2dde3a05183955b9aa18a037c8b17cae5
+- name: names_from_key/1
+  rpc: BEHOUSCX NEWPERS
+  inputs:
+  - ''
+  - '1'
+  - PROVIDER
+  - ''
+  - AD
+  - '5'
+  context: 'Practitioner.names_from("", key: "PROVIDER", max: 5)'
+  raw_return: "5\012^DEMO,DOCTOR\r203^FENNIMORE,DARA\r4^MANAGER,SYSTEM\r202^OSTRANDER,PRIYA\r211^PROFILE,BH\r"
+  sha256: 07524b02440ffe5dc2397f86ad2d81479782d8c9dce8c762c1c2457069ba3512
+- name: clinics/1
+  rpc: BEHOENCX CLINLOC
+  inputs:
+  - DEMO
+  - '1'
+  - '3'
+  - ''
+  - ''
+  context: 'Location.clinics("DEMO", max: 3)'
+  raw_return: "5\015^DEMO BEHAVIORAL HEALTH^\r13^DEMO DIABETES^\r3^DEMO IHS CLINIC^A\r"
+  sha256: 12da89fcd6b622ea19960eb51f18d55e5d598ecd62b37b5f15ebd13b33147160
+- name: stop_code/1
+  rpc: BEHOENCX ISSTOPCD
+  inputs:
+  - '10'
+  - '13'
+  context: Location.stop_code?(10, "13"), DEMO PRIMARY CARE's
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: stop_code_other/1
+  rpc: BEHOENCX ISSTOPCD
+  inputs:
+  - '10'
+  - '28'
+  context: Location.stop_code?(10, "28"), DEMO IHS CLINIC's
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: result_codes/1
+  rpc: BEHOENP1 EXAMCODE
+  inputs:
+  - '34'
+  context: ExamComponent.result_codes(34)
+  raw_return: "5\0N^NORMAL/NEGATIVE\rPO^POSITIVE\rRF^REFERRAL NEEDED\r"
+  sha256: 1855f937acb01a7698d788656ba6721a89058afd7ed3539b52800442f716c379
+- name: result_codes_not_on_file/1
+  rpc: BEHOENP1 EXAMCODE
+  inputs:
+  - '99999'
+  context: ExamComponent.result_codes(99999)
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: data_entry/1
+  rpc: BEHOENP1 LOAD
+  inputs:
+  - '4'
+  - '7'
+  context: Encounter.data_entry(4, 7)
+  raw_return: "5\0HDR^0^^10;3261016.1744;A;7\rVST^DT^3261016.1744\rVST^PT^4\rVST^HL^10^^DEMO
+    PRIMARY CARE\rVST^PS^0\rPRV^206^^^PROFILE,MD^1\rPRV^4^^^MANAGER,SYSTEM^0\rPRV^205^^^PROFILE,RN^0\rPOV^F43.25^^Adjustment
+    disorder with mixed disturbance of emotions AND conduct | ^^^1\rPOV^N39.0^^Acute
+    urinary tract infection | ^^^0\rCPT^^^^^4^1^\rCPT^^^^^206^1^\rCPT^^^^^206^1^\r"
+  sha256: 89c3f2ec5416d0038c955b1246208152fcea1b1ca4a8a80468e090985804db84
+- name: data_entry_vitals/1
+  rpc: BEHOENP1 LOAD
+  inputs:
+  - '99902'
+  - '1'
+  context: Encounter.data_entry(99902, 1)
+  raw_return: "5\0HDR^0^^10;3260825.09;A;1\rVST^DT^3260825.09\rVST^PT^99902\rVST^HL^10^^DEMO
+    PRIMARY CARE\rVST^PS^0\rPRV^206^^^PROFILE,MD^1\rPOV^E11.9^^TYPE 2 DIABETES MELLITUS^^^0\rPOV^I10.^^ESSENTIAL
+    HYPERTENSION^^^0\rCPT^^^^^^1^\rCPT^^^^^^1^\rMSR^4^^BP^^^142/88\rMSR^2^^WT^^^214\rMSR^1^^HT^^^70\rMSR^5^^PU^^^82\r"
+  sha256: 58b25b165c04eb673aaaac8fc9dc9dd0b6432aa3148d4f2149b97d84f519a436
+- name: data_entry_another_patients_visit/1
+  rpc: BEHOENP1 LOAD
+  inputs:
+  - '4'
+  - '1'
+  context: Encounter.data_entry(4, 1), visit 1 is DFN 99902's
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f

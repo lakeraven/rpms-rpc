@@ -2430,6 +2430,67 @@ module RpmsRpc
     end
 
     # ========================================================================
+    # COVER SHEET AND CHART CONTEXT (BEHO*; rpms-rpc#957)
+    # ========================================================================
+
+    # The reads VueCentric's Cover Sheet components and its chart context
+    # objects make, each recorded in a VueCentric session. The build lists them
+    # in CIAV VUECENTRIC only, so each binds it (ADR 0011). Each answers lines
+    # the API reads itself. Line numbers are the release's routines
+    # (bcer-9.0-20261203-78e84d9-ydb).
+    {
+      # LIST^BEHOARCV(DATA,DFN,UNRL,NOIN) (BEHOARCV.m:5): one row per PATIENT
+      # ALLERGIES (#120.8) entry, IEN^REACTANT^SEVERITY^REACTIONS^SIGNABLE^
+      # STATUS^INACTIVATED^ALLERGY TYPE; "-1^Unassessable: REASON" first when
+      # the assessment is unassessable; "^No ..." when no entry is listed.
+      allergy_cover_sheet: "BEHOARCV LIST",
+      # LIST^BEHOENCV(DATA,DFN) (BEHOENCV.m:5-7) -> VISITLST^BEHOENCX with LOC
+      # -1: the encounter_visit_list rows over the site's search range, then
+      # every appointment not checked in.
+      cover_sheet_visits: "BEHOENCV LIST",
+      # LIST^BEHOPLCV(DATA,DFN,STATUS) (BEHOPLCV.m:5-13) -> LIST^GMPLUTL3:
+      # IFN^STATUS^NARRATIVE^ICD^ONSET^MODIFIED^SC^EXPOSURES^PRIORITY^
+      # TRANSCRIBED^SNOMED CT CONCEPT^DESIGNATION; "^No problems found." for none.
+      problem_cover_sheet: "BEHOPLCV LIST",
+      # LIST^BEHORMCV(DATA,DFN,LOC,SRV) (BEHORMCV.m:6-20): each cover-sheet
+      # reminder evaluated (MAIN^PXRM), REMINDER IEN^PRINT NAME^DUE^LAST DONE.
+      reminder_cover_sheet: "BEHORMCV LIST",
+      # LIST^BEHORXCV(DATA,DFN) (BEHORXCV.m:6-20): OCL^PSOORRL's rows, then the
+      # outside medications on historical visits (V MEDICATION, ID;E).
+      medication_cover_sheet: "BEHORXCV LIST",
+      # PTINFO1^BEHOPTCX(DATA,DFN) (BEHOPTCX.m:35-41): ADD^VADPT's STREET 1-3^
+      # CITY^STATE^ZIP^COUNTY, then PATIENT (#2) .131^.132^.134^.133.
+      patient_address_and_phones: "BEHOPTCX PTINFO1",
+      # USERINFO^BEHOUSCX(DATA,USER) (BEHOUSCX.m:4-22): DUZ^NAME^USRCLS^CANSIGN^
+      # ISPROVIDER^ORDERROLE^NOORDER^PTMOUT;STMOUT;CNTDN^SRVIEN^SRVNAME.
+      user_context: "BEHOUSCX USERINFO",
+      # HASKEYS^BEHOUSCX(DATA,KEYS,USR) (BEHOUSCX.m:46-50): 1 or 0 per key of
+      # KEYS (^-delimited), in order; a key "@NAME" asks the parameter NAME.
+      keys_held: "BEHOUSCX HASKEYS",
+      # NEWPERS^BEHOUSCX(DATA,FROM,DIR,KEY,DATE,FLT,CNT) (BEHOUSCX.m:52-71):
+      # IEN^NAME of NEW PERSON (#200) entries after FROM on the B index.
+      person_names: "BEHOUSCX NEWPERS",
+      # CLINLOC^BEHOENCX(DATA,FROM,DIR,MAX,START,END) (BEHOENCX.m:213) ->
+      # HOSPLOC (:201-208): IEN^NAME^CLINIC SERVICE CATEGORY of active clinics.
+      clinic_locations: "BEHOENCX CLINLOC",
+      # ISSTOPCD^BEHOENCX(DATA,LOCIEN,STOPCODE) (BEHOENCX.m:375-377): 1 when the
+      # location's STOP CODE NUMBER (#44, 8) has STOPCODE as its AMIS code.
+      location_stop_code: "BEHOENCX ISSTOPCD",
+      # EXAMCODE^BEHOENP1(DATA,EXAM) (BEHOENP1.m:209-220) -> VXAMR^AUPNCIX:
+      # CODE^NAME of each result the exam allows.
+      exam_result_codes: "BEHOENP1 EXAMCODE",
+      # LOAD^BEHOENP1(DATA,DFN,VIEN) (BEHOENP1.m:5-29): HDR, VST, then one row
+      # per V file entry of the patient's visit (GET, :32-44), COM after any
+      # with a comment. Nothing for a visit that is not the patient's.
+      visit_data_entry: "BEHOENP1 LOAD"
+    }.each do |name, rpc|
+      DataMapper.define(name) do |m|
+        m.rpc rpc
+        m.context VUECENTRIC
+      end
+    end
+
+    # ========================================================================
     # E-PRESCRIBING REFILL QUEUE (APSPES*; RpmsRpc::RefillRequest, rpms-rpc#959)
     # ========================================================================
 

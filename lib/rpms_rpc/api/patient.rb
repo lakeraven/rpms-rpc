@@ -376,6 +376,34 @@ module RpmsRpc
     end
     shape :postings, resource: "patients", verb: "GET", path: "/patients/{dfn}/postings"
 
+    # The patient's address and phones as VueCentric's patient context reads
+    # them: BEHOPTCX PTINFO1 (PTINFO1^BEHOPTCX), in CIAV VUECENTRIC.
+    #
+    #   address_and_phones(dfn)
+    #     => { street: ["123 MAIN ST"], city:, state:, zip:, county:,
+    #          home_phone:, work_phone:, cell_phone:, email: }
+    #
+    # The address is the one ADD^VADPT gives (BEHOPTCX.m:35-41): STREET
+    # lines 1-3 (the blank ones left out), CITY, STATE by name, ZIP and
+    # COUNTY by name; the temporary address when one is in effect. The
+    # phones and email are PATIENT (#2) .131 PHONE NUMBER [RESIDENCE], .132
+    # PHONE NUMBER [WORK], .134 PHONE NUMBER [CELLULAR] and .133 EMAIL
+    # ADDRESS. A blank piece is nil. nil when every piece is blank, as for a
+    # patient not on file, and, with nothing sent, for an id that is not a
+    # positive integer. #address and #contact read the same fields with DDR.
+    def address_and_phones(dfn)
+      return nil unless dfn.to_s.match?(/\A[1-9]\d*\z/)
+
+      line = DataMapper.patient_address_and_phones.lines!(dfn.to_s).first.to_s
+      pieces = line.split("^", -1).map { |piece| piece.strip.empty? ? nil : piece.strip }
+      return nil if pieces.none?
+
+      street1, street2, street3, city, state, zip, county, home, work, cell, email = pieces
+      { street: [ street1, street2, street3 ].compact, city: city, state: state, zip: zip, county: county,
+        home_phone: home, work_phone: work, cell_phone: cell, email: email }
+    end
+    shape :address_and_phones, resource: "patients", verb: "GET", path: "/patients/{dfn}/address-and-phones"
+
     # The patient's remote treating facilities, as VueCentric's remote data
     # list shows them: ORWCIRN FACLIST (FACLIST^ORWCIRN), in OR CPRS GUI
     # CHART.
@@ -430,9 +458,11 @@ module RpmsRpc
     # returns the phone as a structured patient read —
     #   BEHOPTCX PTINFO  — 20-piece identity bundle, no .13 data
     #                      (PTINFO^BEHOPTCX: BEHOPTCX.m:7-31)
-    #   BEHOPTCX PTINFO1 — has exactly these fields but is NOT in the
-    #                      #8994 registry (.broker_dumps_8994_20260607.txt
-    #                      has PTINFO/PTINQ/LAST/... only)
+    #   BEHOPTCX PTINFO1 — has these fields, and was NOT in the #8994
+    #                      registry then (.broker_dumps_8994_20260607.txt
+    #                      has PTINFO/PTINQ/LAST/... only); the openrpms
+    #                      releases register it, in CIAV VUECENTRIC only,
+    #                      and #address_and_phones reads it (rpms-rpc#957)
     #   BEHOPTCX PTINQ   — report text, not structured
     #   DGRR GET PATIENT SERVICES DATA — home+work only, XML envelope
     #                      (DGRRPSAM.m:35-37), no cellular

@@ -611,6 +611,44 @@ if key_name
   }
 end
 cases["Tribal.validate(\"SYN12345\")"] = -> { RpmsRpc::Tribal.validate("SYN12345") }
+# The Cover Sheet's and the chart context's VueCentric-only reads (#957, ADR 0011). Each patient-keyed read takes a patient
+# the demo data gives it: the first PATIENT ALLERGIES (#120.8 .01) entry's for the allergies, the
+# first PROBLEM's (#9000011 .02) for the problems, the first PRESCRIPTION's for the medications, the first VISIT's and that
+# visit for the visit list and its data entry load, and the first PATIENT (#2) with a STREET ADDRESS [LINE 1] (.111) for
+# the address. The stop code is the first clinic's own (#44 8, then #40.7 1).
+allergy_on_file = run.call("DdrFileman.lister(PATIENT ALLERGIES)") { RpmsRpc::DdrFileman.lister(file: "120.8", fields: ".01", flags: "IP", max: "1") }
+allergy_dfn = Array(allergy_on_file && allergy_on_file[:entries]).map { |e| e[:pieces].first.to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+if allergy_dfn
+  cases["Allergy.cover_sheet(an allergy's patient)"] = -> { RpmsRpc::Allergy.cover_sheet(allergy_dfn) }
+end
+problem_on_file = run.call("DdrFileman.lister(PROBLEM)") { RpmsRpc::DdrFileman.lister(file: "9000011", fields: ".02", flags: "IP", max: "1") }
+problem_dfn = Array(problem_on_file && problem_on_file[:entries]).map { |e| e[:pieces].first.to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+cases["Problem.cover_sheet(a problem's patient)"] = -> { RpmsRpc::Problem.cover_sheet(problem_dfn) } if problem_dfn
+cases["Medication.cover_sheet(PRESCRIPTION's patient)"] = -> { RpmsRpc::Medication.cover_sheet(rx_dfn) } if rx_dfn
+if ctx[:visit]
+  cases["Encounter.cover_sheet(VISIT's patient)"] = -> { RpmsRpc::Encounter.cover_sheet(ctx[:visit_dfn]) }
+  cases["Encounter.data_entry(the first VISIT)"] = -> { RpmsRpc::Encounter.data_entry(ctx[:visit_dfn], ctx[:visit]) }
+end
+cases["Reminders.cover_sheet"] = -> { RpmsRpc::Reminders.cover_sheet(d, ctx[:location]) }
+address_on_file = run.call("DdrFileman.lister(PATIENT, with an address)") do
+  RpmsRpc::DdrFileman.lister(file: "2", fields: ".111", flags: "IP", max: "1", screen: "I $P($G(^DPT(Y,.11)),U)]\"\"")
+end
+address_dfn = Array(address_on_file && address_on_file[:entries]).first&.dig(:ien).to_s
+cases["Patient.address_and_phones(a patient with an address)"] = -> { RpmsRpc::Patient.address_and_phones(address_dfn) } if address_dfn.match?(/\A[1-9]\d*\z/)
+cases["Authentication.user_context"] = -> { RpmsRpc::Authentication.user_context }
+cases["Authentication.keys_held(\"PROVIDER\", \"ORES\")"] = -> { RpmsRpc::Authentication.keys_held(%w[PROVIDER ORES]) }
+cases["Practitioner.names_from(\"\", key: \"PROVIDER\")"] = -> { RpmsRpc::Practitioner.names_from("", key: "PROVIDER", max: 10) }
+clinic = Array(run.call("Location.clinics") { RpmsRpc::Location.clinics("", max: 10) }).first
+if clinic
+  stop = run.call("DdrFileman.gets_entry(HOSPITAL LOCATION, the first clinic's stop code)") do
+    RpmsRpc::DdrFileman.gets_entry(file: "44", iens: "#{clinic[:ien]},", fields: "8", flags: "I")
+  end&.dig(:fields, "8", :internal).to_s
+  amis = stop.match?(/\A[1-9]\d*\z/) && run.call("DdrFileman.gets_entry(CLINIC STOP)") do
+    RpmsRpc::DdrFileman.gets_entry(file: "40.7", iens: "#{stop},", fields: "1", flags: "I")
+  end&.dig(:fields, "1", :internal).to_s
+  cases["Location.stop_code?(the first clinic's)"] = -> { RpmsRpc::Location.stop_code?(clinic[:ien], amis) } if amis.to_s.match?(/\A[0-9A-Z]{1,3}\z/)
+end
+cases["ExamComponent.result_codes"] = -> { RpmsRpc::ExamComponent.result_codes(ctx[:exam]) } if ctx[:exam]
 # The terminology reads run under BSTSRPC and the referred care reads under BMCRPC, which the provider holds and the
 # registration roles do not, so they run only as a role that holds the option.
 if ROLE.holds?(RpmsRpc::Terminology::CONTEXT)

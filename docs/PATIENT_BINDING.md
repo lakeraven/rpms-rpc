@@ -32,6 +32,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `ClinicalReview.for_visit` | the visit's patient: `PatientVisit.read` |
 | `Phr.referrals_for_visits` | each visit's patient: `PatientVisit.read`; nil unless every visit is the patient's |
 | `Encounter.providers` | the server: BEHOENCX GETPRV takes the DFN and resolves the visit for it (VIS2VSTR^BEHOENCX) |
+| `Encounter.data_entry` | the server: BEHOENP1 LOAD takes the DFN and answers nothing for a visit of another patient (VIS2VSTR^BEHOENCX); a visit row naming another patient raises |
 | `EmergencyRoom.visit` | the record's patient: ER VISIT (#9009080) .02, read with the record |
 | `ProgressNote.fetch_text` | the note's patient: `PatientNote` |
 | `ESignature.which_action` | the note's patient: `PatientNote` |

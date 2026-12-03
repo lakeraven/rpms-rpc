@@ -43,6 +43,7 @@
       "ORWDAL32 ALLERGY MATCH"
     ],
     "RpmsRpc::Allergy": [
+      "BEHOARCV LIST",
       "BEHOART SIGNLIST",
       "ORQQAL LIST",
       "ORWDAL32 SAVE ALLERGY"
@@ -51,6 +52,8 @@
       "LKR FIELD AUDIT"
     ],
     "RpmsRpc::Authentication": [
+      "BEHOUSCX HASKEYS",
+      "BEHOUSCX USERINFO",
       "BGOUTL CHKSEC",
       "DDR LISTER",
       "ORWU HAS OPTION ACCESS",
@@ -288,11 +291,13 @@
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::Encounter": [
+      "BEHOENCV LIST",
       "BEHOENCX CHKVISIT",
       "BEHOENCX FETCH",
       "BEHOENCX GETPRV",
       "BEHOENCX GETVISIT",
       "BEHOENCX VISITLST",
+      "BEHOENP1 LOAD",
       "BEHOENPC SAVE",
       "BGOVCPT GET",
       "BGOVHF GET",
@@ -306,6 +311,7 @@
       "ORWPT APPTLST"
     ],
     "RpmsRpc::ExamComponent": [
+      "BEHOENP1 EXAMCODE",
       "BGOVEXAM GET",
       "BGOVEXAM GETRSLTS",
       "BGOVEXAM GETTYPES",
@@ -354,6 +360,8 @@
       "ORWU DT"
     ],
     "RpmsRpc::Location": [
+      "BEHOENCX CLINLOC",
+      "BEHOENCX ISSTOPCD",
       "DDR GETS ENTRY DATA",
       "DDR LISTER",
       "ORIMO IMOLOC"
@@ -369,6 +377,7 @@
       "ORQQVI VITALS"
     ],
     "RpmsRpc::Medication": [
+      "BEHORXCV LIST",
       "BEHORXFN GETRXS",
       "ORQQPS DETAIL",
       "ORQQPS LIST",
@@ -451,6 +460,7 @@
       "AGG WINDOW DATA VALIDATION",
       "BEHOCACV LIST",
       "BEHOPTCX PTINFO",
+      "BEHOPTCX PTINFO1",
       "BEHOPTPC GETBDP",
       "DDR GETS ENTRY DATA",
       "DDR LISTER",
@@ -521,12 +531,14 @@
       "DDR GETS ENTRY DATA"
     ],
     "RpmsRpc::Practitioner": [
+      "BEHOUSCX NEWPERS",
       "DDR GETS ENTRY DATA",
       "ORWU NEWPERS",
       "ORWU USERINFO",
       "TIU DIV AND CLASS INFO"
     ],
     "RpmsRpc::Problem": [
+      "BEHOPLCV LIST",
       "BGOPROB DEL",
       "BGOPROB GET",
       "BGOPROB SET",
@@ -630,6 +642,7 @@
       "ORWU DT"
     ],
     "RpmsRpc::Reminders": [
+      "BEHORMCV LIST",
       "ORQQPXRM EDUCATION SUMMARY",
       "ORQQPXRM REMINDER CATEGORIES",
       "ORQQPXRM REMINDER WEB",
@@ -1896,6 +1909,14 @@
         "test/fixtures/captured_replies/refill-requests.yml"
       ]
     },
+    "BEHOARCV LIST": {
+      "methods": {
+        "RpmsRpc::Allergy.cover_sheet": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
     "BEHOART SIGNLIST": {
       "methods": {
         "RpmsRpc::Allergy.awaiting_signature": "read"
@@ -1945,12 +1966,28 @@
         "test/fixtures/captured_replies/behocir1-getccds.yml"
       ]
     },
+    "BEHOENCV LIST": {
+      "methods": {
+        "RpmsRpc::Encounter.cover_sheet": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
     "BEHOENCX CHKVISIT": {
       "methods": {
         "RpmsRpc::Encounter.open": "non_idempotent_write"
       },
       "replies": [
         "test/fixtures/captured_replies/encounter.yml"
+      ]
+    },
+    "BEHOENCX CLINLOC": {
+      "methods": {
+        "RpmsRpc::Location.clinics": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
       ]
     },
     "BEHOENCX FETCH": {
@@ -2002,12 +2039,36 @@
         "test/fixtures/captured_replies/phr.yml"
       ]
     },
+    "BEHOENCX ISSTOPCD": {
+      "methods": {
+        "RpmsRpc::Location.stop_code?": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
     "BEHOENCX VISITLST": {
       "methods": {
         "RpmsRpc::Encounter.visits": "read"
       },
       "replies": [
         "test/fixtures/captured_replies/encounter-visits.yml"
+      ]
+    },
+    "BEHOENP1 EXAMCODE": {
+      "methods": {
+        "RpmsRpc::ExamComponent.result_codes": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
+    "BEHOENP1 LOAD": {
+      "methods": {
+        "RpmsRpc::Encounter.data_entry": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
       ]
     },
     "BEHOENPC SAVE": {
@@ -2036,6 +2097,14 @@
         "test/fixtures/captured_replies/cover-sheet-reads.yml"
       ]
     },
+    "BEHOPLCV LIST": {
+      "methods": {
+        "RpmsRpc::Problem.cover_sheet": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
     "BEHOPTCX PTINFO": {
       "methods": {
         "RpmsRpc::Patient.brief_header": "non_idempotent_write",
@@ -2046,6 +2115,14 @@
         "test/fixtures/captured_replies/patient-brief-header.yml",
         "test/fixtures/captured_replies/patient-designated-providers.yml",
         "test/fixtures/captured_replies/patient-selection-find.yml"
+      ]
+    },
+    "BEHOPTCX PTINFO1": {
+      "methods": {
+        "RpmsRpc::Patient.address_and_phones": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
       ]
     },
     "BEHOPTPC GETBDP": {
@@ -2084,6 +2161,22 @@
       },
       "replies": []
     },
+    "BEHORMCV LIST": {
+      "methods": {
+        "RpmsRpc::Reminders.cover_sheet": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
+    "BEHORXCV LIST": {
+      "methods": {
+        "RpmsRpc::Medication.cover_sheet": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
     "BEHORXFN GETRXS": {
       "methods": {
         "RpmsRpc::Medication.profile": "read"
@@ -2099,6 +2192,30 @@
       },
       "replies": [
         "test/fixtures/captured_replies/behosicx-siteinfo.yml"
+      ]
+    },
+    "BEHOUSCX HASKEYS": {
+      "methods": {
+        "RpmsRpc::Authentication.keys_held": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
+    "BEHOUSCX NEWPERS": {
+      "methods": {
+        "RpmsRpc::Practitioner.names_from": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
+      ]
+    },
+    "BEHOUSCX USERINFO": {
+      "methods": {
+        "RpmsRpc::Authentication.user_context": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/beho-chart-reads.yml"
       ]
     },
     "BEHOVM GRID": {

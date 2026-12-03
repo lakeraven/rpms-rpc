@@ -134,6 +134,29 @@ module RpmsRpc
     end
     shape :results, resource: "exam-components", verb: "GET", path: "/exam-components/exams/{exam_ien}/results"
 
+    # The results an exam may be recorded with, by code, as VueCentric's
+    # encounter components offer them: BEHOENP1 EXAMCODE (EXAMCODE^BEHOENP1
+    # -> VXAMR^AUPNCIX), in CIAV VUECENTRIC.
+    #
+    #   result_codes(exam_ien) => [{ code: "N", name: "NORMAL/NEGATIVE" }, ...]
+    #
+    # Each is a V EXAM RESULT (#9000010.13, .04) set value, its code and its
+    # name, in the order VXAMR^AUPNCIX allows them for the exam's CODE
+    # (BEHOENP1.m:209-220); #results answers the names alone. [] for an exam
+    # not on file. A row without a code raises Client::RpcError. nil, with
+    # nothing sent, for an IEN that is not a positive integer.
+    def result_codes(exam_ien)
+      return nil unless exam_ien.to_s.match?(/\A[1-9]\d*\z/)
+
+      DataMapper.exam_result_codes.lines!(exam_ien.to_s).map do |line|
+        code, name = line.split("^", 2)
+        raise Client::RpcError, "BEHOENP1 EXAMCODE answered a row without a code" if code.to_s.strip.empty?
+
+        { code: code, name: name.to_s }
+      end
+    end
+    shape :result_codes, resource: "exam-components", verb: "GET", path: "/exam-components/exams/{exam_ien}/result-codes"
+
     private
 
     def failure

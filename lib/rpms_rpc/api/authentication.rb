@@ -290,6 +290,83 @@ module RpmsRpc
     end
     shape :component_security, resource: "users", verb: "GET", path: "/users/component-security"
 
+    # ORDERROLE of a BEHOUSCX USERINFO reply (ORDROLE^BEHOUSCX, BEHOUSCX.m:23-31).
+    ORDER_ROLES = { "0" => :none, "1" => :clerk, "2" => :nurse, "3" => :physician, "4" => :student, "5" => :conflicting_keys }.freeze
+    # USRCLS of the same reply: the ordering key that decides it (BEHOUSCX.m:11).
+    ORDER_KEYS = { "3" => "ORES", "2" => "ORELSE", "1" => "OREMAS", "0" => nil }.freeze
+
+    # A user as VueCentric's user context object reads them at sign-on:
+    # BEHOUSCX USERINFO (USERINFO^BEHOUSCX), in CIAV VUECENTRIC.
+    #
+    #   user_context(duz = nil)
+    #     => { duz:, name:, order_key:, can_sign:, provider:, order_role:,
+    #          ordering_disabled:, primary_timeout:, secondary_timeout:,
+    #          countdown:, service_ien: }
+    #
+    # The signed-on user, or the NEW PERSON (#200) entry +duz+ names
+    # (BEHOUSCX.m:4-22): order_key is the ordering key that decides the
+    # user's class (ORES, then ORELSE, then OREMAS, nil for none); can_sign
+    # whether they hold ORES and PROVIDER; provider whether they hold
+    # PROVIDER; order_role ORDER_ROLES' role; ordering_disabled the ORWOR
+    # DISABLE ORDERING parameter; the timeouts in seconds, CIAVM PRIMARY
+    # TIMEOUT and CIAVM SECONDARY TIMEOUT (DTIME, else 300, when unset), and
+    # CIAVM COUNTDOWN INTERVAL; service_ien their SERVICE/SECTION (#49), nil
+    # when none. The reply's tenth piece, the service's name, is always
+    # empty: the routine reads it from the reply's own tenth piece
+    # (BEHOUSCX.m:21). nil for a user not on file. A reply of another shape
+    # raises Client::RpcError. nil, with nothing sent, for a +duz+ that is
+    # not a positive integer.
+    def user_context(duz = nil)
+      return nil unless duz.nil? || duz.to_s.match?(/\A[1-9]\d*\z/)
+
+      line = DataMapper.user_context.lines!(duz.to_s).first
+      return nil if line.nil?
+
+      id, name, cls, can_sign, provider, role, disabled, timeouts, service = line.split("^", -1)
+      primary, secondary, countdown = timeouts.to_s.split(";", -1)
+      unless id.to_s.match?(/\A[1-9]\d*\z/) && ORDER_KEYS.key?(cls) && ORDER_ROLES.key?(role)
+        raise Client::RpcError, "BEHOUSCX USERINFO answered a reply it does not write"
+      end
+
+      seconds = ->(value) { value.to_s.match?(/\A\d+\z/) ? value.to_i : nil }
+      { duz: id.to_i, name: name.to_s, order_key: ORDER_KEYS[cls], can_sign: can_sign == "1", provider: provider == "1",
+        order_role: ORDER_ROLES[role], ordering_disabled: disabled == "1", primary_timeout: seconds.(primary),
+        secondary_timeout: seconds.(secondary), countdown: seconds.(countdown), service_ien: service.to_i.positive? ? service.to_i : nil }
+    end
+    shape :user_context, resource: "users", verb: "GET", path: "/users/context"
+
+    # Whether a user holds each of +keys+, as VueCentric asks before it
+    # enables a feature: BEHOUSCX HASKEYS (HASKEYS^BEHOUSCX), in CIAV
+    # VUECENTRIC.
+    #
+    #   keys_held(["PROVIDER", "ORES", "@ORWOR DISABLE ORDERING"], duz: nil)
+    #     => { "PROVIDER" => true, "ORES" => true, "@ORWOR DISABLE ORDERING" => false }
+    #
+    # One flag per name, in order (BEHOUSCX.m:36-50): a security key is
+    # held when the user is in its SECURITY KEY holders (^XUSEC); a name
+    # that starts with "@" asks the parameter after it (GETPAR^CIAVMRPC) for
+    # the user, true when it is set true. The signed-on user's, or the user
+    # +duz+ names. {} with nothing sent for no names. A name that is blank
+    # or carries "^", or a +duz+ that is not a positive integer, raises
+    # ArgumentError before anything is sent. A reply that does not answer
+    # every name with 1 or 0 raises Client::RpcError.
+    def keys_held(keys, duz: nil)
+      names = Array(keys).map(&:to_s)
+      return {} if names.empty?
+      raise ArgumentError, "key names must not be blank or carry ^" if names.any? { |name| name.strip.empty? || name.include?("^") }
+      raise ArgumentError, "duz must be a positive integer" unless duz.nil? || duz.to_s.match?(/\A[1-9]\d*\z/)
+
+      # USR is left unsent for the signed-on user: HASKEY takes $G(USR,DUZ),
+      # and an empty USR would ask about user 0 (BEHOUSCX.m:40).
+      flags = DataMapper.keys_held.lines!(*[ names.join("^"), duz&.to_s ].compact).first.to_s.split("^", -1)
+      unless flags.size == names.size && flags.all? { |flag| %w[0 1].include?(flag) }
+        raise Client::RpcError, "BEHOUSCX HASKEYS answered #{flags.size} flags for #{names.size} names"
+      end
+
+      names.zip(flags.map { |flag| flag == "1" }).to_h
+    end
+    shape :keys_held, resource: "users", verb: "GET", path: "/users/keys-held"
+
     # The subset of option +names+ the signed-on user may run, in the order
     # asked, by Kernel's rule ($$ACCESS^XQCHK: on the user's primary or
     # secondary menu tree, not out of order, not locked by a key they lack).

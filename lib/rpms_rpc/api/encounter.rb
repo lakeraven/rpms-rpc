@@ -75,6 +75,99 @@ module RpmsRpc
     end
     shape :visits, resource: "encounters", verb: "GET", path: "/patients/{dfn}/encounters/visits"
 
+    # The patient's visits and the appointments not yet checked in, as
+    # VueCentric's Cover Sheet lists them: BEHOENCV LIST (LIST^BEHOENCV ->
+    # VISITLST^BEHOENCX with LOC -1), in CIAV VUECENTRIC.
+    #
+    #   cover_sheet(dfn) => [{ visit_ien:, location_ien:, location:, datetime:,
+    #                          service_category:, category:, locked:,
+    #                          provider_ien:, provider:, standalone: }, ...]
+    #
+    # Newest first, over the site's search range: BEHOENCX SEARCH RANGE START
+    # and STOP, T-365 and T+90 when unset (DTSTART and DTSTOP, BEHOENCX.m).
+    # A visit is #visits' row. An appointment not checked in (SDA^VADPT, every
+    # status but checked in, BEHOENCX.m:257-271) has visit_ien nil, category
+    # its appointment status, and locked, provider_ien, provider and
+    # standalone nil. A visit with no provider has one piece fewer: VISITLST
+    # writes its empty provider as one piece (BEHOENCX.m:249-253), so the
+    # standalone flag comes seventh. [] for a patient with neither. A row
+    # with no date raises Client::RpcError, which does not carry the reply.
+    # nil, with nothing sent, for an id that is not a positive integer.
+    def cover_sheet(dfn)
+      return nil unless dfn.to_s.match?(/\A[1-9]\d*\z/)
+
+      DataMapper.cover_sheet_visits.lines!(dfn.to_s).map do |line|
+        pieces = line.split("^", -1)
+        pieces.insert(6, "") if pieces.size == 7
+        vstr, location, datetime, category, locked, provider_ien, provider, standalone = pieces
+        location_ien, _date, service_category, visit_ien = vstr.to_s.split(";", -1)
+        at = FilemanDateParser.parse_datetime_or_date(datetime.to_s)
+        raise Client::RpcError, "BEHOENCV LIST answered a row with no date" unless at
+
+        visit = visit_ien.to_s.match?(/\A[1-9]\d*\z/)
+        { visit_ien: visit ? visit_ien.to_i : nil, location_ien: positive_id(location_ien),
+          location: location, datetime: at, service_category: service_category, category: category,
+          locked: visit ? locked == "1" : nil, provider_ien: visit ? positive_id(provider_ien) : nil,
+          provider: visit && !provider.to_s.empty? ? provider : nil, standalone: visit ? standalone == "1" : nil }
+      end
+    end
+    shape :cover_sheet, resource: "encounters", verb: "GET", path: "/patients/{dfn}/encounters/cover-sheet"
+
+    # Each V file row type BEHOENP1 LOAD writes (GET^BEHOENP1 and its tags,
+    # BEHOENP1.m:32-159), as [item type, the pieces it writes after TYPE^CODE^
+    # CATEGORY^NARRATIVE^COMMENT^PROVIDER, named from the tag's own comment].
+    # MSR carries V MEASUREMENT (#9000010.01) and GMRV VITAL MEASUREMENT
+    # (#120.5) entries alike.
+    DATA_ENTRY_ITEMS = {
+      "POV" => [ :diagnosis, %i[primary] ],
+      "CPT" => [ :procedure, %i[quantity modifiers] ],
+      "IMM" => [ :immunization, %i[series reaction contraindicated refused lot site volume vis_date vis_presented_date] ],
+      "SK" => [ :skin_test, %i[result reading read_at given_at read_by refused] ],
+      "PED" => [ :education, %i[level_of_understanding refused minutes setting goals outcome] ],
+      "HF" => [ :health_factor, %i[level] ],
+      "XAM" => [ :exam, %i[result refused] ],
+      "TRT" => [ :treatment, %i[quantity] ],
+      "MSR" => [ :measurement, %i[value] ]
+    }.freeze
+
+    # One of the patient's visits as VueCentric's encounter components load
+    # it for data entry: BEHOENP1 LOAD (LOAD^BEHOENP1), in CIAV VUECENTRIC.
+    #
+    #   data_entry(dfn, visit_ien)
+    #     => { visit_string:, inpatient:, datetime:, location_ien:, location:,
+    #          items: [{ type: :provider, ien:, name:, primary: },
+    #                  { type: :diagnosis, code:, category:, narrative:,
+    #                    comment:, provider_ien:, primary: }, ...] }
+    #
+    # The header (HDR^INPATIENT^^VISIT STRING) and the visit's own date,
+    # patient and location (VST rows, BEHOENP1.m:5-18), then one item per
+    # entry of the visit in V PROVIDER, V POV, V CPT, V IMMUNIZATION, V SKIN
+    # TEST, V PATIENT ED, V HEALTH FACTORS, V EXAM, V TREATMENT, V
+    # MEASUREMENT and GMRV VITAL MEASUREMENT, in that order, each of the
+    # patient (:19-29). A provider item is the V PROVIDER's NEW PERSON entry
+    # and whether it is primary. Every other item is DATA_ENTRY_ITEMS' type:
+    # code is what the routine names it by (the ICD code of a diagnosis, the
+    # type IEN of the rest; nil where it finds none, as for a CPT it cannot
+    # look up), narrative its text, comment the entry's comment (COM rows),
+    # provider_ien its ENCOUNTER PROVIDER, then the pieces its type writes,
+    # as text (primary a Boolean). A blank piece is nil.
+    #
+    # The server binds the visit to the patient: VIS2VSTR^BEHOENCX answers
+    # nothing for a visit whose PATIENT is another (BEHOENCX.m:117-123), so
+    # the reply is empty and this answers nil, as it does for a visit not on
+    # file or a hospitalization. A reply whose visit names another patient
+    # raises Client::RpcError. nil, with nothing sent, for an id that is not
+    # a positive integer.
+    def data_entry(dfn, visit_ien)
+      return nil unless [ dfn, visit_ien ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+
+      lines = DataMapper.visit_data_entry.lines!(dfn.to_s, visit_ien.to_s)
+      return nil if lines.empty?
+
+      data_entry_load(lines, dfn.to_s)
+    end
+    shape :data_entry, resource: "encounters", verb: "GET", path: "/patients/{dfn}/encounters/{visit_ien}/data-entry"
+
     # The providers on one of the patient's visits: BEHOENCX GETPRV
     # (GETPRV^BEHOENCX), from V PROVIDER (#9000010.06).
     #
@@ -784,6 +877,44 @@ module RpmsRpc
         message = row[:message]
         texts = CHKVISIT_SATISFIED_TEXTS[row[:component]&.strip]
         !message.nil? && texts&.include?(message.strip)
+      end
+    end
+
+    # A piece that is a positive integer id as an Integer, else nil.
+    private def positive_id(piece) = piece.to_s.match?(/\A[1-9]\d*\z/) ? piece.to_i : nil
+
+    # A BEHOENP1 LOAD reply's lines as data_entry answers them.
+    private def data_entry_load(lines, dfn)
+      blank = ->(piece) { piece.to_s.strip.empty? ? nil : piece.strip }
+      load = { visit_string: nil, inpatient: nil, datetime: nil, location_ien: nil, location: nil, items: [] }
+      comments = {}
+      lines.each do |line|
+        type, *rest = line.split("^", -1)
+        case type
+        when "HDR" then load.merge!(inpatient: rest[0] == "1", visit_string: rest[2])
+        when "VST" then data_entry_visit(load, rest, dfn)
+        when "COM" then comments[rest[0]] = rest[1..].join("^")
+        when "PRV" then load[:items] << { type: :provider, ien: positive_id(rest[0]), name: blank.(rest[3]), primary: rest[4] == "1" }
+        else
+          item_type, names = DATA_ENTRY_ITEMS.fetch(type) { raise Client::RpcError, "BEHOENP1 LOAD answered a row of type #{type.inspect}" }
+          code, category, narrative, comment, provider = rest
+          item = { type: item_type, code: blank.(code), category: blank.(category), narrative: blank.(narrative),
+                   comment: comment, provider_ien: positive_id(provider) }
+          names.each_with_index { |name, i| item[name] = blank.(rest[5 + i]) }
+          item[:primary] = item[:primary] == "1" if item.key?(:primary)
+          load[:items] << item
+        end
+      end
+      load[:items].each { |item| item[:comment] = comments[item[:comment]] if item.key?(:comment) }
+      load
+    end
+
+    # A VST row (VST^DT^date, VST^PT^DFN, VST^HL^IEN^^NAME, VST^PS^0) into +load+.
+    private def data_entry_visit(load, rest, dfn)
+      case rest[0]
+      when "DT" then load[:datetime] = FilemanDateParser.parse_datetime_or_date(rest[1].to_s)
+      when "PT" then raise Client::RpcError, "BEHOENP1 LOAD answered another patient's visit" unless rest[1] == dfn
+      when "HL" then load.merge!(location_ien: positive_id(rest[1]), location: rest[3].to_s.empty? ? nil : rest[3])
       end
     end
 

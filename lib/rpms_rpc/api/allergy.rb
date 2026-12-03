@@ -2,6 +2,7 @@
 
 require_relative "../shape"
 require_relative "../reply"
+require_relative "../mappings"
 
 module RpmsRpc
   # Symbolic API for patient allergies. The read is ORQQAL LIST,
@@ -272,6 +273,51 @@ module RpmsRpc
       lines.map { |line| sign_list_entry(line, dfn) }
     end
     shape :awaiting_signature, resource: "allergies", verb: "GET", path: "/patients/{dfn}/allergies/awaiting-signature"
+
+    # STATUS of a BEHOARCV LIST row (BEHOARCV.m:41): V when the entry is
+    # verified (#120.8 piece 16), S when it is signed off (piece 12), U
+    # otherwise.
+    COVER_SHEET_STATUS = { "V" => :verified, "S" => :signed, "U" => :unsigned }.freeze
+
+    # The patient's allergies as VueCentric's Cover Sheet lists them: BEHOARCV
+    # LIST (LIST^BEHOARCV), in CIAV VUECENTRIC.
+    #
+    #   cover_sheet(dfn, inactive: true)
+    #     => { entries: [{ ien:, reactant:, severity:, reactions:, signable:,
+    #                      status:, inactivated_on:, type: }, ...],
+    #          unassessable: nil, message: nil }
+    #
+    # One entry per PATIENT ALLERGIES (#120.8) entry of the patient that is
+    # not entered in error, in IEN order (BEHOARCV.m:18-46): reactant is
+    # REACTANT (.02); severity the highest SEVERITY (14.5) of its ADVERSE
+    # REACTION REPORTING (#120.85) entries, by name, nil when none; reactions
+    # the names of its REACTIONS (10); signable whether the signed-on user
+    # entered or reactivated it and it is not signed off; status :verified,
+    # :signed or :unsigned (COVER_SHEET_STATUS); inactivated_on the date of
+    # its latest inactivation when it is inactive, else nil; type ALLERGY
+    # TYPE (3.1), such as "D" or "DF". UNRL is sent as 1, as VueCentric sends
+    # it. inactive: false sends NOIN 1, which leaves the inactive entries out.
+    #
+    # unassessable is the reason of the patient's latest assessment when it
+    # is Unassessable (#120.86 9999999.11), from the row the routine writes
+    # first ("-1^Unassessable: REASON"). message is the routine's text when
+    # it lists no entry: "No Allergy Assessment", "No Known Allergies", "No
+    # Allergies Found", or the Unassessable form of those (:47-53). A row of
+    # another shape raises Client::RpcError, which does not carry the reply.
+    # nil, with nothing sent, for an id that is not a positive integer.
+    def cover_sheet(dfn, inactive: true)
+      return nil unless dfn.to_s.match?(/\A[1-9]\d*\z/)
+
+      mapping = DataMapper.allergy_cover_sheet
+      client = RpmsRpc.client
+      reply = mapping.in_context(client) { client.call_rpc(mapping.rpc_name, dfn.to_s, "1", inactive ? "" : "1") }
+      lines = Array(reply.is_a?(String) ? reply.split(/\r\n|\r|\n/) : reply)
+              .map { |line| DataMapper.strip_recordset_separators(line.to_s) }.reject(&:empty?)
+      lines.each_with_object({ entries: [], unassessable: nil, message: nil }) do |line, listed|
+        cover_sheet_row(line, listed)
+      end
+    end
+    shape :cover_sheet, resource: "allergies", verb: "GET", path: "/patients/{dfn}/allergies/cover-sheet"
 
     # Add an allergy. ORALIEN "" is new: UPDATE sets NEW='$G(GMRAIEN)
     # (GMRAGUI1.m:88) and EDITSAVE passes that ORALIEN through
@@ -611,6 +657,24 @@ module RpmsRpc
       raise Client::RpcError, "BEHOART SIGNLIST answered a row it does not write: #{line.inspect}" unless md && ien.match?(/\A[1-9]\d*\z/)
 
       { ien: ien.to_i, action: md[1] ? :verify : :sign, reactant: md[2] }
+    end
+
+    # One BEHOARCV LIST row into +listed+ (see cover_sheet).
+    def cover_sheet_row(line, listed)
+      ien, reactant, severity, reactions, signable, status, inactivated, type = line.split("^", -1)
+      if ien == "-1" && reactant.to_s.start_with?("Unassessable: ")
+        listed[:unassessable] = reactant.delete_prefix("Unassessable: ")
+      elsif ien.to_s.empty? && !reactant.to_s.empty?
+        listed[:message] = line.delete_prefix("^")
+      elsif ien.to_s.match?(/\A[1-9]\d*\z/) && COVER_SHEET_STATUS.key?(status)
+        listed[:entries] << {
+          ien: ien.to_i, reactant: reactant.to_s, severity: severity.to_s.empty? ? nil : severity,
+          reactions: reactions.to_s.split(";"), signable: signable == "1", status: COVER_SHEET_STATUS[status],
+          inactivated_on: FilemanDateParser.parse_date(inactivated.to_s), type: type.to_s.empty? ? nil : type
+        }
+      else
+        raise Client::RpcError, "BEHOARCV LIST answered a row it does not write"
+      end
     end
 
     def invalid_dfn
