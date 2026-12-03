@@ -331,9 +331,12 @@
       "BGOVIMM GETCASE",
       "BGOVIMM GETCONT",
       "BGOVIMM PROFILE",
+      "BGOVIMM SET",
+      "BGOVIMM4 FORECAST",
       "BGOVIMM5 DTERUN",
       "BGOVIMM5 FOREON",
-      "BGOVIMM6 DUPALLOW"
+      "BGOVIMM6 DUPALLOW",
+      "DDR VALIDATOR"
     ],
     "RpmsRpc::ImmunizationLot": [
       "DDR GETS ENTRY DATA",
@@ -2340,6 +2343,7 @@
       },
       "replies": [
         "test/fixtures/captured_replies/bgovimm-forecast.yml",
+        "test/fixtures/captured_replies/bgovimm-set.yml",
         "test/fixtures/captured_replies/immunization-find.yml"
       ]
     },
@@ -2373,12 +2377,28 @@
         "test/fixtures/captured_replies/bgovimm-profile.yml"
       ]
     },
+    "BGOVIMM SET": {
+      "methods": {
+        "RpmsRpc::Immunization.record": "non_idempotent_write"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm-set.yml"
+      ]
+    },
     "BGOVIMM2 GETELIG": {
       "methods": {
         "RpmsRpc::Eligibility.codes": "read",
         "RpmsRpc::Eligibility.for_patient": "read"
       },
       "replies": []
+    },
+    "BGOVIMM4 FORECAST": {
+      "methods": {
+        "RpmsRpc::Immunization.state_forecast": "read"
+      },
+      "replies": [
+        "test/fixtures/captured_replies/bgovimm4-forecast.yml"
+      ]
     },
     "BGOVIMM5 DTERUN": {
       "methods": {
@@ -3653,10 +3673,12 @@
     "DDR VALIDATOR": {
       "methods": {
         "RpmsRpc::DdrFileman.validate_field": "read",
+        "RpmsRpc::Immunization.record": "non_idempotent_write",
         "RpmsRpc::SchedulingSetup.add_clinic_provider": "non_idempotent_write",
         "RpmsRpc::Tribal.validate": "read"
       },
       "replies": [
+        "test/fixtures/captured_replies/bgovimm-set.yml",
         "test/fixtures/captured_replies/ddr-fileman.yml",
         "test/fixtures/captured_replies/tribal.yml"
       ]

@@ -1,0 +1,41 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb bgovimm4-forecast.rb.
+---
+rpc: BGOVIMM4 FORECAST
+entry_point: FORECAST^BGOVIMM4
+release_tag: bcer-9.0-20261203-78e84d9-ydb
+image: ghcr.io/lakeraven/openrpms@sha256:6a75cf839b72cc0c40db6965457416364a4441959b2e28b9da11386a220be716
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-12-03T06:27:06Z'
+note: Each flow raises StateForecastError, which it rescues; the reply is kept. turned_off
+  sets BGO IMM REGISTRY ON (SYS, F) to 0 on a session of its own first and deletes
+  it after.
+captures:
+- name: no_response_wa/1
+  rpc: BGOVIMM4 FORECAST
+  inputs:
+  - '990001'
+  - WA
+  context: 'state_forecast(990001, state: "WA"): no registry answer for ALPHA,CASEY'
+  raw_return: "5\0No Query Response: ALPHA,CASEY for WASHINGTON\r"
+  sha256: c2019a3615d75904d4db38deb9fa5ad021cef89c3cbf0686208fa6911d1108d2
+- name: no_response_ca/1
+  rpc: BGOVIMM4 FORECAST
+  inputs:
+  - '99902'
+  - CA
+  context: 'state_forecast(99902, state: "CA"): no registry answer for DEMO,PATIENT
+    TWO'
+  raw_return: "5\0No Query Response: DEMO,PATIENT TWO for CALIFORNIA\r"
+  sha256: 679fb07b17f3fe7a3c0de7643aff0ecc907d07cdd6d4c42945465b487c77bc4d
+- name: turned_off/1
+  rpc: BGOVIMM4 FORECAST
+  inputs:
+  - '990001'
+  - WA
+  context: 'state_forecast(990001, state: "WA") with BGO IMM REGISTRY ON turning the
+    forecaster off'
+  raw_return: "5\0State forecaster is turned off\r"
+  sha256: b4c307a9f3c206ccd5e55979d77b6c75de8d4b8ae40f1f78af8c9f67958abbf4
