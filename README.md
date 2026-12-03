@@ -47,32 +47,33 @@ the full scope rationale.
 
 ## Installation
 
-Add to your `Gemfile`:
+rpms-rpc is not published on rubygems.org.
+A host depends on a released version by its tag, in its `Gemfile`:
 
 ```ruby
-gem "rpms-rpc"
+gem "rpms-rpc", github: "lakeraven/rpms-rpc", tag: "v0.5.0"
 ```
 
 Then `bundle install`.
+To move to a newer version, change the tag; the versions and their notes are at https://github.com/lakeraven/rpms-rpc/releases.
 
 Requires Ruby 4.0+ (the version in `.ruby-version`).
 
-### Versions follow openrpms releases
+### Versions and releases
 
-rpms-rpc is the conformance suite for openrpms, kept in its own repository, and the client lakeraven-ehr uses (#724).
-Its versions are openrpms release names, not semver.
-- `main` is tested by this repository's CI against the latest published openrpms release; a change merges when green.
-- An openrpms release gate checks out rpms-rpc `main` as it stands at the cut and runs its live suite and wire cases against the candidate.
-- The gate records that commit in the release's `<tag>-harness.json`. Once the release is published, rpms-rpc tags itself: `.github/workflows/openrpms-tags.yml` reads the record and, when its contract passed, tags the commit with the release's name (for example `bcer-9.0-20261116-2a9b3fe-ydb`) and creates the rpms-rpc release of that name, with the records, the OpenAPI documents and the RPC inventory attached.
-  That tag means "this build, and the client verified against it".
-  The `-ydb` and `-iris` releases of one openrpms commit are cut at different times, so each takes its own tag, which may name different rpms-rpc commits; pin the one for the engine you deploy against.
-- A host pins the rpms-rpc tag that matches the openrpms release it deploys against:
+rpms-rpc is the client lakeraven-ehr uses, and the conformance suite openrpms holds its releases to (https://github.com/lakeraven/rpms-rpc/issues/724).
+Its versions follow [semantic versioning](https://semver.org/): `RpmsRpc::VERSION` in `lib/rpms_rpc/version.rb`, released as the tag `v<VERSION>` with a GitHub release of the same name.
+Before 1.0, the next minor version may change or remove a public method, and the next patch version only fixes one.
 
-```ruby
-gem "rpms-rpc", github: "lakeraven/rpms-rpc", tag: "bcer-9.0-20261116-2a9b3fe-ydb"
-```
+- **A host depends on a version by its tag**, as in Installation, and moves to a newer one on purpose.
+  Each release's notes list the pull requests merged since the previous version.
+- **The openrpms releases a version supports** run from the oldest one this README names (Testing) to the latest published one.
+  CI tests `main` against both, so a merge that needs something newer than the oldest moves that line in the same change.
+- **Release-name tags are records, not versions.** An openrpms release gate runs rpms-rpc against its candidate and records the commit it ran in the release's `<tag>-harness.json`.
+  Once the release is published, `.github/workflows/openrpms-tags.yml` reads the record and, when its contract passed, tags that commit with the release's name (for example `bcer-9.0-20261203-78e84d9-ydb`) and creates an rpms-rpc release of that name, with the records, the OpenAPI documents and the RPC inventory attached.
+  That tag means "this rpms-rpc commit judged that build"; a host does not pin it.
+- **How a version is released:** Releasing, under Testing.
 
-`RpmsRpc::VERSION` is not a compatibility promise; the tag is.
 Which pin lives where, across openrpms, rpms-rpc, lakeraven-ehr and cloud-rpms, is stated once, in openrpms [docs/PINS.md](https://github.com/lakeraven/openrpms/blob/main/docs/PINS.md).
 What the gate holds each release to is the contract in `lib/rpms_rpc/required_rpcs.json` (schema `rpms-rpc-contract.v1`):
 - `modules`: every RPC each public API module sends, which `client.compatibility` checks a server against;
@@ -836,9 +837,19 @@ The gates (every RPC name registered, every RPC callable, every feature served) 
 The first `rake test` fetches it if needed, and `OPENRPMS_RELEASE=<tag>` names a specific release.
 That needs `gh` with read access to lakeraven/openrpms.
 `OPENRPMS_OFFLINE=1` keeps the run hermetic: those gate tests skip, each saying so, and the rest read a small fixture inventory cut from a real release.
-CI runs both: the hermetic `Test` job on every pull request and push, and `.github/workflows/openrpms-release.yml`, which runs the gates and the live specs (once per test role, through `bin/live_engine`, as `rake live:ydb` does) against the latest release and uploads `tested-against.json`.
-That workflow runs on pushes to main, daily and by hand, never on a pull request: it holds a token that reads the private openrpms repository, and only code already on main gets it.
-So before pushing a branch, run the gates yourself with `bundle exec rake openrpms:fetch test`, which reads the release with your own `gh` login.
+
+The oldest openrpms release this version supports is `bcer-9.0-20261201-5340909-ydb`; CI runs the gates against it as well.
+It is the first published YottaDB release that registers `LKR FIELD AUDIT`, which `Audit.field_audit` sends.
+This line is the one place that names it: `bundle exec rake openrpms:oldest` reads it from here, and a change that needs something this release lacks moves it in the same pull request.
+
+CI runs all of it: the hermetic `Test` job on every pull request and push, and `.github/workflows/openrpms-release.yml`, which runs the gates and the live specs (once per test role, through `bin/live_engine`, as `rake live:ydb` does) against the latest release and uploads `tested-against.json`, and runs the gates against the oldest supported release.
+That workflow runs on pushes to main and by hand, and the latest-release jobs daily as well, never on a pull request: it holds a token that reads the private openrpms repository, and only code already on main gets it.
+So before pushing a branch, run the gates yourself, against the latest release and then the oldest, which reads each release with your own `gh` login:
+
+```sh
+bundle exec rake openrpms:fetch test
+OPENRPMS_RELEASE="$(bundle exec rake openrpms:oldest)" bundle exec rake openrpms:fetch test
+```
 
 ### Test results, quickly
 
@@ -969,7 +980,28 @@ A row whose account no build carries yet is marked `pending:` with its openrpms 
 
 ### Releasing
 
-`rake release` refuses to tag or push unless the live summaries in `coverage/live/`, or `LIVE_SUMMARY_DIR`, prove a green run of exactly what it is about to ship (#361, #441).
+A version is released by pushing its tag: `.github/workflows/release.yml` creates the GitHub release of that name.
+
+1. In a pull request, set `RpmsRpc::VERSION` in `lib/rpms_rpc/version.rb` to the next version (Versions and releases), and the version in Installation to match. Merge it once its checks pass.
+2. Once CI's `Test` and `Lint` have passed on the merge commit, tag it and push the tag:
+
+   ```sh
+   git fetch origin
+   git tag v0.5.0 origin/main
+   git push origin v0.5.0
+   ```
+
+3. The workflow refuses, naming why, unless the tag is `v` + `RpmsRpc::VERSION` at its commit, that commit is on main, and CI's `Test` and `Lint` passed on it.
+   It then writes the notes, the titles of the pull requests merged since the previous version (`ruby tools/release_notes.rb notes v0.5.0` prints them on a checkout), creates the release as Latest, reads it back, and attaches the two OpenAPI documents (`openapi-release.yml`).
+   After a refusal, fix its cause and run it again for the same tag: `gh workflow run release.yml -R lakeraven/rpms-rpc -f tag=v0.5.0`.
+   A release is never replaced; a fix goes out as the next version.
+4. Read it back: `gh release view v0.5.0 -R lakeraven/rpms-rpc`.
+
+The notes come from the pull request titles, not from `CHANGELOG.md` or `changelog.d/`.
+Bundler's `rake release` is not how a version is released: besides tagging, it pushes the gem to rubygems.org.
+Its live guard runs on its own, as a check before tagging, for a release that should also carry live proof: `bundle exec rake release:live_guard`.
+
+The live guard passes only when the live summaries in `coverage/live/`, or `LIVE_SUMMARY_DIR`, prove a green run of exactly what the tag would ship (#361, #441); `rake release` runs it first and refuses to tag or push without it.
 Each summary is schema 3. It names the openrpms release it ran against (the one `rake openrpms:fetch` recorded), the source it tested, and the suite it ran, and records `passed`.
 The source is a SHA-256 over every file the gemspec ships, plus the gemspec, read from the working tree.
 The suite is a SHA-256 over every file under `test/live/` plus `data/rpc_coverage/config.yml`, so a change to the specs or the coverage config is a different suite.
@@ -977,7 +1009,7 @@ The suite is a SHA-256 over every file under `test/live/` plus `data/rpc_coverag
 `CHANGELOG.md` is not shipped, so the release section can quote the live summary without invalidating the source fingerprint.
 Anything that is shipped does invalidate the source, including the version bump and a README edit. A change under `test/live/` or to the coverage config invalidates the suite.
 
-So the order is: bump the version and finish every shipped file and the live specs, then `rake live:ydb` (every test role, each on a fresh container of the release under test), then `rake changelog:assemble` and commit the result (`rake release` refuses while any fragment is left in `changelog.d/`), then `LIVE_SUMMARY_DIR=coverage/live/ydb rake release`.
+So the order for that check is: bump the version and finish every shipped file and the live specs, then `rake live:ydb` (every test role, each on a fresh container of the release under test), then `LIVE_SUMMARY_DIR=coverage/live/ydb bundle exec rake release:live_guard`, then tag.
 A run during which a shipped file or the live suite changes is not recorded.
 A summary from before schema 3, or for another build, source, or suite, or with `passed` other than true, is refused until `rake test:live` is re-run for that role. Delete the file if that role is not part of the release.
 

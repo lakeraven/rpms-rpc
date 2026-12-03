@@ -8,6 +8,8 @@
 #                            into tmp/openrpms/<tag>/ (OPENRPMS_INVENTORIES= moves the cache), verify
 #                            every byte, and record it in tmp/openrpms/current.json
 #   rake openrpms:current    print the release current.json records, verified, without the network
+#   rake openrpms:oldest     print the oldest release this version supports, which the README names once;
+#                            CI runs the gates against it too (OPENRPMS_RELEASE="$(rake openrpms:oldest)")
 #
 # The name gate, the callable gate and Features read that recorded release. Reading
 # lakeraven/openrpms needs a token that can (gh auth, or GH_TOKEN in CI).
@@ -50,5 +52,16 @@ namespace :openrpms do
       abort "openrpms:current: #{e.message}"
     end
     puts "#{inv.tag} (#{inv.surface.rpcs.size} RPCs, image #{inv.image_ref}, #{inv.dir})"
+  end
+
+  desc "Print the oldest openrpms release this version supports (named once, in the README)"
+  task :oldest do
+    require_relative "../../tools/supported_releases"
+
+    begin
+      puts SupportedReleases.oldest
+    rescue SupportedReleases::Error => e
+      abort "openrpms:oldest: #{e.message}"
+    end
   end
 end

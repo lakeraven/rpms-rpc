@@ -5,6 +5,9 @@ name: openrpms release
 #   Release gate  resolves the release (`rake openrpms:fetch`), then runs `rake test` with its RPC surface:
 #                 the name gate, the callable gate, Features and the stock-RPC checks run against it.
 #                 Writes tested-against.json (which release, how chosen, the result) as an artifact.
+#   Oldest gate   the same tests against the oldest release this version supports, which the README names once
+#                 (`rake openrpms:oldest`). When the gem starts to need something an older release lacks, this fails,
+#                 and the README's oldest supported release moves up in the same change.
 #   Live          runs the live specs (`rake test:live`) against that release's image, once per test role
 #                 a live spec runs as (README, Test roles), each on a fresh container: `bin/live_engine ydb
 #                 <role>`, the script `rake live:ydb` runs on a workstation. Each role signs on with its row's
@@ -17,13 +20,13 @@ name: openrpms release
 #                              read access ("Manage Actions access" in the package settings)
 # A missing one fails its job with an error naming it; nothing is skipped quietly.
 #
-# Both jobs run on every push to main, daily (a new release moves "latest" with no commit here), and by hand
-# with a release tag to test a specific one. Neither runs on a pull request: both hold OPENRPMS_READ_TOKEN,
-# which reads the private openrpms repository, and a pull request run executes the branch's own code
-# (rake openrpms:fetch, rake test) in a public repository with public logs. Only code already on main gets
-# the token. Before pushing a branch, its author runs the Release gate locally with their own gh login:
-# `bundle exec rake openrpms:fetch test` (README, Testing); the hermetic Test
-# job in ci.yml still runs on every pull request.
+# The Release gate and Live run on every push to main, daily (a new release moves "latest" with no commit here), and
+# by hand with a release tag to test a specific one; the Oldest gate runs on pushes and by hand. None runs on a pull
+# request: each holds OPENRPMS_READ_TOKEN, which reads the private openrpms repository, and a pull request run
+# executes the branch's own code (rake openrpms:fetch, rake test) in a public repository with public logs. Only code
+# already on main gets the token. Before pushing a branch, its author runs both gates locally with their own gh login:
+# `bundle exec rake openrpms:fetch test`, then the same with OPENRPMS_RELEASE="$(bundle exec rake openrpms:oldest)"
+# (README, Testing); the hermetic Test job in ci.yml still runs on every pull request.
 on:
   push:
     branches: [main]
@@ -92,6 +95,40 @@ jobs:
         with:
           name: tested-against
           path: tested-against.json
+
+  oldest:
+    name: Release gate (oldest supported openrpms)
+    # The oldest release does not move on its own, so only a change here can change this result: not on the schedule.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.OPENRPMS_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # rpc_tiers_test diffs data/rpc_tiers/grandfathered.yml against the base branch.
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+      - name: Resolve and fetch the oldest supported openrpms release
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=No access to openrpms releases::OPENRPMS_READ_TOKEN is not set, so this job cannot read the release to test against."
+            exit 1
+          fi
+          tag="$(bundle exec rake openrpms:oldest)"
+          echo "OPENRPMS_RELEASE=$tag" >> "$GITHUB_ENV"
+          OPENRPMS_RELEASE="$tag" bundle exec rake openrpms:fetch
+          echo "### Tested against openrpms $tag, the oldest release this version supports (README)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the tests against it (gates included)
+        env:
+          RUBYOPT: --enable-frozen-string-literal
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq stunnel4
+          bundle exec rake test
 
   live:
     name: Live (${{ matrix.role }})
