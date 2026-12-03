@@ -1,0 +1,706 @@
+{
+  "backend": "bcer-9.0-20261202-a95ad8c-ydb",
+  "rpcs": {
+    "AGG BUILD WINDOW DISPLAY": {
+      "outcome": "ok"
+    },
+    "AGG BUILD WINDOW MANY": {
+      "outcome": "ok"
+    },
+    "AGG BUILD WINDOW MULTIPLE": {
+      "outcome": "ok"
+    },
+    "AGG CHECK DIVISION": {
+      "outcome": "ok"
+    },
+    "AGG GET INSURANCE DATA": {
+      "outcome": "ok"
+    },
+    "AGG GET WINDOW DEF TABLE": {
+      "outcome": "ok"
+    },
+    "AGG GET WINDOW DEFINITION": {
+      "outcome": "ok"
+    },
+    "AGG LOOKUP PATIENTS": {
+      "outcome": "ok"
+    },
+    "AGG REPORT LIST": {
+      "outcome": "ok"
+    },
+    "AGG VALIDATE KEY": {
+      "outcome": "ok"
+    },
+    "AGG VERSION INFO": {
+      "outcome": "ok"
+    },
+    "AGG WINDOW TABLE LOOKUP": {
+      "outcome": "ok"
+    },
+    "APSPESG GETLIST": {
+      "outcome": "ok"
+    },
+    "APSPESG QUEVWCNT": {
+      "outcome": "ok"
+    },
+    "BEHOART SIGNLIST": {
+      "outcome": "ok"
+    },
+    "BEHOCACV LIST": {
+      "outcome": "ok"
+    },
+    "BEHOCCD PHR": {
+      "outcome": "ok"
+    },
+    "BEHOCIR GETNUM": {
+      "outcome": "ok"
+    },
+    "BEHOENCX CHKVISIT": {
+      "outcome": "ok"
+    },
+    "BEHOENCX FETCH": {
+      "outcome": "ok"
+    },
+    "BEHOENCX GETPRV": {
+      "outcome": "ok"
+    },
+    "BEHOENCX GETVISIT": {
+      "outcome": "ok"
+    },
+    "BEHOENCX VISITLST": {
+      "outcome": "ok"
+    },
+    "BEHOLRCV LIST": {
+      "outcome": "ok"
+    },
+    "BEHOPGAP GETGOAL": {
+      "outcome": "ok"
+    },
+    "BEHOPTCX PTINFO": {
+      "outcome": "ok"
+    },
+    "BEHOPTPC GETBDP": {
+      "outcome": "ok"
+    },
+    "BEHOPTPL HRNLKP": {
+      "outcome": "ok"
+    },
+    "BEHOPTPL LISTALL": {
+      "outcome": "ok"
+    },
+    "BEHORXFN GETRXS": {
+      "outcome": "ok"
+    },
+    "BEHOSICX SITEINFO": {
+      "outcome": "ok"
+    },
+    "BEHOVM GRID": {
+      "outcome": "ok"
+    },
+    "BEHOVM LIST": {
+      "outcome": "ok"
+    },
+    "BEHOVM TEMPLATE": {
+      "outcome": "ok"
+    },
+    "BEHOVM VALIDATE": {
+      "outcome": "ok"
+    },
+    "BEHOVM2 VUNITS": {
+      "outcome": "ok"
+    },
+    "BEHOXQ ALRLIST": {
+      "outcome": "ok"
+    },
+    "BGOCC GET": {
+      "outcome": "ok"
+    },
+    "BGOPROB GET": {
+      "outcome": "ok"
+    },
+    "BGOPROB1 EDPROB": {
+      "outcome": "ok"
+    },
+    "BGOPROB1 GETONE": {
+      "outcome": "ok"
+    },
+    "BGOPROB2 DUPCHK": {
+      "outcome": "ok"
+    },
+    "BGOREF GETREA": {
+      "outcome": "ok"
+    },
+    "BGOUTL CHKSEC": {
+      "outcome": "ok"
+    },
+    "BGOVCPT GET": {
+      "outcome": "ok"
+    },
+    "BGOVEXAM GET": {
+      "outcome": "ok"
+    },
+    "BGOVEXAM GETRSLTS": {
+      "outcome": "ok"
+    },
+    "BGOVEXAM GETTYPES": {
+      "outcome": "ok"
+    },
+    "BGOVHF GET": {
+      "outcome": "ok"
+    },
+    "BGOVHF GETTYPES": {
+      "outcome": "ok"
+    },
+    "BGOVIMM GETCONT": {
+      "outcome": "ok"
+    },
+    "BGOVIMM GETVFC": {
+      "outcome": "ok"
+    },
+    "BGOVIMM PROFILE": {
+      "outcome": "ok"
+    },
+    "BGOVIMM2 GETELIG": {
+      "outcome": "ok"
+    },
+    "BGOVIMM5 FOREON": {
+      "outcome": "ok"
+    },
+    "BGOVMSR GET": {
+      "outcome": "ok"
+    },
+    "BGOVMSR LAST": {
+      "outcome": "ok"
+    },
+    "BGOVPED GET": {
+      "outcome": "ok"
+    },
+    "BGOVPED GETNAME": {
+      "outcome": "ok"
+    },
+    "BGOVPED2 GETPVED": {
+      "outcome": "ok"
+    },
+    "BGOVPED2 TOPIC": {
+      "outcome": "ok"
+    },
+    "BGOVPOV GET": {
+      "outcome": "ok"
+    },
+    "BGOVPOV RECENT": {
+      "outcome": "ok"
+    },
+    "BGOVTM GET": {
+      "outcome": "ok"
+    },
+    "BMC GET PURPOSE OF REF API": {
+      "error": "4 Access denied for remote procedure: BMC GET PURPOSE OF REF API",
+      "outcome": "error"
+    },
+    "BMC HEALTH SUMMARY TYPE": {
+      "error": "4 Access denied for remote procedure: BMC HEALTH SUMMARY TYPE",
+      "outcome": "error"
+    },
+    "BMC PROVIDERS": {
+      "error": "4 Access denied for remote procedure: BMC PROVIDERS",
+      "outcome": "error"
+    },
+    "BMC SEARCH REFERRAL": {
+      "error": "4 Access denied for remote procedure: BMC SEARCH REFERRAL",
+      "outcome": "error"
+    },
+    "BMX DEMO": {
+      "outcome": "ok"
+    },
+    "BMX FIELD LIST": {
+      "outcome": "ok"
+    },
+    "BMX FIND": {
+      "outcome": "ok"
+    },
+    "BMX FIND PATIENT": {
+      "outcome": "ok"
+    },
+    "BMX FIND VISIT": {
+      "outcome": "ok"
+    },
+    "BMX IM HERE": {
+      "outcome": "ok"
+    },
+    "BMX MULT LIST": {
+      "outcome": "ok"
+    },
+    "BMX PATIENT DEMOG DATA GET": {
+      "outcome": "ok"
+    },
+    "BMX PDATA CHART": {
+      "outcome": "ok"
+    },
+    "BMX SECURITY KEY": {
+      "outcome": "ok"
+    },
+    "BMX SQL": {
+      "outcome": "ok"
+    },
+    "BMX SQL COLINFO": {
+      "outcome": "ok"
+    },
+    "BMX TLIST": {
+      "outcome": "ok"
+    },
+    "BMX USER": {
+      "outcome": "ok"
+    },
+    "BMX VERSION INFO": {
+      "outcome": "ok"
+    },
+    "BMXGetFacRS": {
+      "outcome": "ok"
+    },
+    "BMXPatientInfoRS": {
+      "outcome": "ok"
+    },
+    "BMXPatientLookupRS": {
+      "outcome": "ok"
+    },
+    "BMXUserKeyRS": {
+      "outcome": "ok"
+    },
+    "BSDX ALL APPOINTMENTS": {
+      "outcome": "ok"
+    },
+    "BSDX APPT EVENT LOG": {
+      "outcome": "ok"
+    },
+    "BSDX CLINIC SETUP": {
+      "outcome": "ok"
+    },
+    "BSDX GROUP RESOURCE": {
+      "outcome": "ok"
+    },
+    "BSDX HOSPITAL LOCATION": {
+      "outcome": "ok"
+    },
+    "BSDX HS PWH TYPES": {
+      "outcome": "ok"
+    },
+    "BSDX NOSHOW COUNT": {
+      "outcome": "ok"
+    },
+    "BSDX PATIENT APPT DISPLAY": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCE GROUPS BY USER": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCE LETTERS": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCES": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCES BY USER": {
+      "outcome": "ok"
+    },
+    "BSDX SCHEDULE USER": {
+      "outcome": "ok"
+    },
+    "BSDX SCHEDULING USER INFO": {
+      "outcome": "ok"
+    },
+    "BSDX SEARCH AVAILABILITY": {
+      "outcome": "ok"
+    },
+    "BSDX TYPE BLOCKS OVERLAP": {
+      "outcome": "ok"
+    },
+    "BSDXPatientLookupRS": {
+      "outcome": "ok"
+    },
+    "CIANBRPC CANRUN": {
+      "outcome": "ok"
+    },
+    "CIAVCXUS VIMINFO": {
+      "outcome": "ok"
+    },
+    "DDR GETS ENTRY DATA": {
+      "outcome": "ok"
+    },
+    "DDR LISTER": {
+      "outcome": "ok"
+    },
+    "DG CHK PAT/DIV MEANS TEST": {
+      "error": "4 Access denied for remote procedure: DG CHK PAT/DIV MEANS TEST",
+      "outcome": "error"
+    },
+    "ORDEA CSVALUE": {
+      "error": "4 Access denied for remote procedure: ORDEA CSVALUE",
+      "outcome": "error"
+    },
+    "ORDEA DEATEXT": {
+      "error": "4 Access denied for remote procedure: ORDEA DEATEXT",
+      "outcome": "error"
+    },
+    "ORDEA SIGINFO": {
+      "error": "4 Access denied for remote procedure: ORDEA SIGINFO",
+      "outcome": "error"
+    },
+    "OREVNTX PAT": {
+      "outcome": "ok"
+    },
+    "OREVNTX1 DLGIEN": {
+      "error": "4 Access denied for remote procedure: OREVNTX1 DLGIEN",
+      "outcome": "error"
+    },
+    "OREVNTX1 GTEVT": {
+      "error": "4 Access denied for remote procedure: OREVNTX1 GTEVT",
+      "outcome": "error"
+    },
+    "OREVNTX1 ODPTEVID": {
+      "error": "4 Access denied for remote procedure: OREVNTX1 ODPTEVID",
+      "outcome": "error"
+    },
+    "ORIMO IMOLOC": {
+      "error": "4 Access denied for remote procedure: ORIMO IMOLOC",
+      "outcome": "error"
+    },
+    "ORQQAL LIST": {
+      "outcome": "ok"
+    },
+    "ORQQCN CANEDIT": {
+      "outcome": "ok"
+    },
+    "ORQQCN DETAIL": {
+      "error": "4 Access denied for remote procedure: ORQQCN DETAIL",
+      "outcome": "error"
+    },
+    "ORQQCN GET CONSULT": {
+      "outcome": "ok"
+    },
+    "ORQQCN LIST": {
+      "outcome": "ok"
+    },
+    "ORQQCN SVC W/SYNONYMS": {
+      "error": "4 Access denied for remote procedure: ORQQCN SVC W/SYNONYMS",
+      "outcome": "error"
+    },
+    "ORQQCN UNRESOLVED": {
+      "error": "4 Access denied for remote procedure: ORQQCN UNRESOLVED",
+      "outcome": "error"
+    },
+    "ORQQPL AUDIT HIST": {
+      "outcome": "ok"
+    },
+    "ORQQPL CLIN SRCH": {
+      "outcome": "ok"
+    },
+    "ORQQPL DETAIL": {
+      "outcome": "ok"
+    },
+    "ORQQPL INIT PT": {
+      "outcome": "ok"
+    },
+    "ORQQPL LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPL PROBLEM LEX SEARCH": {
+      "outcome": "ok"
+    },
+    "ORQQPL PROVIDER LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPS LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPX REMINDER DETAIL": {
+      "outcome": "ok"
+    },
+    "ORQQPX REMINDERS LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM EDUCATION SUMMARY": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDER CATEGORIES": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDER WEB": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDERS APPLICABLE": {
+      "outcome": "ok"
+    },
+    "ORQQPXRM REMINDERS UNEVALUATED": {
+      "outcome": "ok"
+    },
+    "ORQQVI VITALS": {
+      "outcome": "ok"
+    },
+    "ORWCIRN FACLIST": {
+      "error": "4 Access denied for remote procedure: ORWCIRN FACLIST",
+      "outcome": "error"
+    },
+    "ORWD DT": {
+      "error": "4 Access denied for remote procedure: ORWD DT",
+      "outcome": "error"
+    },
+    "ORWD1 SIG4ONE": {
+      "error": "4 Access denied for remote procedure: ORWD1 SIG4ONE",
+      "outcome": "error"
+    },
+    "ORWD2 DEVINFO": {
+      "error": "4 Access denied for remote procedure: ORWD2 DEVINFO",
+      "outcome": "error"
+    },
+    "ORWDAL32 ALLERGY MATCH": {
+      "outcome": "ok"
+    },
+    "ORWDAL32 DEF": {
+      "outcome": "ok"
+    },
+    "ORWDAL32 SYMPTOMS": {
+      "outcome": "ok"
+    },
+    "ORWDPS1 DFLTSPLY": {
+      "error": "4 Access denied for remote procedure: ORWDPS1 DFLTSPLY",
+      "outcome": "error"
+    },
+    "ORWDPS1 FAILDEA": {
+      "error": "4 Access denied for remote procedure: ORWDPS1 FAILDEA",
+      "outcome": "error"
+    },
+    "ORWDPS1 SCHALL": {
+      "error": "4 Access denied for remote procedure: ORWDPS1 SCHALL",
+      "outcome": "error"
+    },
+    "ORWDPS2 DAY2QTY": {
+      "error": "4 Access denied for remote procedure: ORWDPS2 DAY2QTY",
+      "outcome": "error"
+    },
+    "ORWDPS2 MAXREF": {
+      "error": "4 Access denied for remote procedure: ORWDPS2 MAXREF",
+      "outcome": "error"
+    },
+    "ORWDPS32 AUTH": {
+      "error": "4 Access denied for remote procedure: ORWDPS32 AUTH",
+      "outcome": "error"
+    },
+    "ORWDPS32 DRUGMSG": {
+      "error": "4 Access denied for remote procedure: ORWDPS32 DRUGMSG",
+      "outcome": "error"
+    },
+    "ORWDPS32 VALQTY": {
+      "error": "4 Access denied for remote procedure: ORWDPS32 VALQTY",
+      "outcome": "error"
+    },
+    "ORWDPS32 VALSCH": {
+      "error": "4 Access denied for remote procedure: ORWDPS32 VALSCH",
+      "outcome": "error"
+    },
+    "ORWDXA DCREQIEN": {
+      "error": "4 Access denied for remote procedure: ORWDXA DCREQIEN",
+      "outcome": "error"
+    },
+    "ORWDXA ISACTOI": {
+      "error": "4 Access denied for remote procedure: ORWDXA ISACTOI",
+      "outcome": "error"
+    },
+    "ORWDXA VALID": {
+      "error": "4 Access denied for remote procedure: ORWDXA VALID",
+      "outcome": "error"
+    },
+    "ORWDXC DISPLAY": {
+      "error": "4 Access denied for remote procedure: ORWDXC DISPLAY",
+      "outcome": "error"
+    },
+    "ORWDXC ON": {
+      "outcome": "ok"
+    },
+    "ORWDXC SESSION": {
+      "error": "4 Access denied for remote procedure: ORWDXC SESSION",
+      "outcome": "error"
+    },
+    "ORWDXIHS CLININD": {
+      "outcome": "ok"
+    },
+    "ORWLRR INTERIMG": {
+      "outcome": "ok"
+    },
+    "ORWLRR NEWOLD": {
+      "outcome": "ok"
+    },
+    "ORWOR EXPIRED": {
+      "outcome": "ok"
+    },
+    "ORWOR PKISITE": {
+      "error": "4 Access denied for remote procedure: ORWOR PKISITE",
+      "outcome": "error"
+    },
+    "ORWOR PKIUSE": {
+      "error": "4 Access denied for remote procedure: ORWOR PKIUSE",
+      "outcome": "error"
+    },
+    "ORWOR SHEETS": {
+      "outcome": "ok"
+    },
+    "ORWOR TSALL": {
+      "outcome": "ok"
+    },
+    "ORWOR UNSIGN": {
+      "outcome": "ok"
+    },
+    "ORWORDG IEN": {
+      "outcome": "ok"
+    },
+    "ORWORR AGET": {
+      "outcome": "ok"
+    },
+    "ORWORR GET4LST": {
+      "outcome": "ok"
+    },
+    "ORWORR GETBYIFN": {
+      "error": "4 Access denied for remote procedure: ORWORR GETBYIFN",
+      "outcome": "error"
+    },
+    "ORWPCE ANYTIME": {
+      "error": "4 Access denied for remote procedure: ORWPCE ANYTIME",
+      "outcome": "error"
+    },
+    "ORWPCE GET EDUCATION TOPICS": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET EXAM TYPE": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET HEALTH FACTORS TY": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET IMMUNIZATION TYPE": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET SET OF CODES": {
+      "error": "4 Access denied for remote procedure: ORWPCE GET SET OF CODES",
+      "outcome": "error"
+    },
+    "ORWPCE GET SKIN TEST TYPE": {
+      "outcome": "ok"
+    },
+    "ORWPCE HASCPT": {
+      "error": "4 Access denied for remote procedure: ORWPCE HASCPT",
+      "outcome": "error"
+    },
+    "ORWPCE VISIT": {
+      "error": "4 Access denied for remote procedure: ORWPCE VISIT",
+      "outcome": "error"
+    },
+    "ORWPFSS IS PFSS ACTIVE?": {
+      "error": "4 Access denied for remote procedure: ORWPFSS IS PFSS ACTIVE?",
+      "outcome": "error"
+    },
+    "ORWPT ADMITLST": {
+      "outcome": "ok"
+    },
+    "ORWPT APPTLST": {
+      "outcome": "ok"
+    },
+    "ORWPT CWAD": {
+      "outcome": "ok"
+    },
+    "ORWPT ID INFO": {
+      "outcome": "ok"
+    },
+    "ORWPT INPLOC": {
+      "outcome": "ok"
+    },
+    "ORWPT LIST ALL": {
+      "outcome": "ok"
+    },
+    "ORWPT SELECT": {
+      "outcome": "ok"
+    },
+    "ORWRA IMAGING EXAMS1": {
+      "outcome": "ok"
+    },
+    "ORWRP REPORT TEXT": {
+      "outcome": "ok"
+    },
+    "ORWU DT": {
+      "outcome": "ok"
+    },
+    "ORWU EXTNAME": {
+      "error": "4 Access denied for remote procedure: ORWU EXTNAME",
+      "outcome": "error"
+    },
+    "ORWU HAS OPTION ACCESS": {
+      "outcome": "ok"
+    },
+    "ORWU NEWPERS": {
+      "outcome": "ok"
+    },
+    "ORWU NPHASKEY": {
+      "outcome": "ok"
+    },
+    "ORWU USERINFO": {
+      "outcome": "ok"
+    },
+    "ORWU VALDT": {
+      "error": "4 Access denied for remote procedure: ORWU VALDT",
+      "outcome": "error"
+    },
+    "TIU DIV AND CLASS INFO": {
+      "error": "4 Access denied for remote procedure: TIU DIV AND CLASS INFO",
+      "outcome": "error"
+    },
+    "TIU DOCUMENTS BY CONTEXT": {
+      "outcome": "ok"
+    },
+    "TIU GET ALERT INFO": {
+      "error": "4 Access denied for remote procedure: TIU GET ALERT INFO",
+      "outcome": "error"
+    },
+    "TIU GET DOCUMENT PARAMETERS": {
+      "error": "4 Access denied for remote procedure: TIU GET DOCUMENT PARAMETERS",
+      "outcome": "error"
+    },
+    "TIU LONG LIST OF TITLES": {
+      "error": "4 Access denied for remote procedure: TIU LONG LIST OF TITLES",
+      "outcome": "error"
+    },
+    "TIU PERSONAL TITLE LIST": {
+      "error": "4 Access denied for remote procedure: TIU PERSONAL TITLE LIST",
+      "outcome": "error"
+    },
+    "TIU TEMPLATE ACCESS LEVEL": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETBOIL": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETITEMS": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETROOTS": {
+      "outcome": "ok"
+    },
+    "TIU TEMPLATE GETTEXT": {
+      "outcome": "ok"
+    },
+    "XUS GET USER INFO": {
+      "outcome": "ok"
+    }
+  },
+  "runs": [
+    {
+      "at": "2026-12-03T00:00:53Z",
+      "cases": 234,
+      "context": "CIAV VUECENTRIC (sign-on)",
+      "role": "front_desk_clerk",
+      "rpms_rpc": "0.4.0 @ 5d1417df",
+      "signons": 1,
+      "tally": {
+        "broker-error": 60,
+        "ok": 174
+      }
+    }
+  ]
+}

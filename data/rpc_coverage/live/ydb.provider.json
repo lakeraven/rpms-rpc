@@ -1,5 +1,5 @@
 {
-  "backend": "bcer-9.0-20261124-60d39b6-ydb",
+  "backend": "bcer-9.0-20261202-a95ad8c-ydb",
   "rpcs": {
     "APSPESG GETLIST": {
       "outcome": "ok"
@@ -17,6 +17,12 @@
       "outcome": "ok"
     },
     "BEHOCIR GETNUM": {
+      "outcome": "ok"
+    },
+    "BEHOENCX CHKVISIT": {
+      "outcome": "ok"
+    },
+    "BEHOENCX FETCH": {
       "outcome": "ok"
     },
     "BEHOENCX GETPRV": {
@@ -40,6 +46,9 @@
     "BEHOPTPC GETBDP": {
       "outcome": "ok"
     },
+    "BEHOPTPL HRNLKP": {
+      "outcome": "ok"
+    },
     "BEHOPTPL LISTALL": {
       "outcome": "ok"
     },
@@ -59,6 +68,9 @@
       "outcome": "ok"
     },
     "BEHOVM VALIDATE": {
+      "outcome": "ok"
+    },
+    "BEHOVM2 VUNITS": {
       "outcome": "ok"
     },
     "BEHOXQ ALRLIST": {
@@ -85,22 +97,58 @@
     "BGOREF GETREA": {
       "outcome": "ok"
     },
+    "BGOUTL CHKSEC": {
+      "outcome": "ok"
+    },
     "BGOVCPT GET": {
       "outcome": "ok"
     },
     "BGOVEXAM GET": {
       "outcome": "ok"
     },
+    "BGOVEXAM GETRSLTS": {
+      "outcome": "ok"
+    },
+    "BGOVEXAM GETTYPES": {
+      "outcome": "ok"
+    },
     "BGOVHF GET": {
+      "outcome": "ok"
+    },
+    "BGOVHF GETTYPES": {
+      "outcome": "ok"
+    },
+    "BGOVIMM GETCONT": {
+      "outcome": "ok"
+    },
+    "BGOVIMM GETVFC": {
       "outcome": "ok"
     },
     "BGOVIMM PROFILE": {
       "outcome": "ok"
     },
+    "BGOVIMM2 GETELIG": {
+      "outcome": "ok"
+    },
+    "BGOVIMM5 FOREON": {
+      "outcome": "ok"
+    },
+    "BGOVMSR GET": {
+      "outcome": "ok"
+    },
+    "BGOVMSR LAST": {
+      "outcome": "ok"
+    },
     "BGOVPED GET": {
       "outcome": "ok"
     },
+    "BGOVPED GETNAME": {
+      "outcome": "ok"
+    },
     "BGOVPED2 GETPVED": {
+      "outcome": "ok"
+    },
+    "BGOVPED2 TOPIC": {
       "outcome": "ok"
     },
     "BGOVPOV GET": {
@@ -118,16 +166,118 @@
     "BMC HEALTH SUMMARY TYPE": {
       "outcome": "ok"
     },
+    "BMC PROVIDERS": {
+      "outcome": "ok"
+    },
     "BMC SEARCH REFERRAL": {
+      "outcome": "ok"
+    },
+    "BMX DEMO": {
+      "outcome": "ok"
+    },
+    "BMX FIELD LIST": {
+      "outcome": "ok"
+    },
+    "BMX FIND": {
+      "outcome": "ok"
+    },
+    "BMX FIND PATIENT": {
+      "outcome": "ok"
+    },
+    "BMX FIND VISIT": {
+      "outcome": "ok"
+    },
+    "BMX IM HERE": {
+      "outcome": "ok"
+    },
+    "BMX MULT LIST": {
+      "outcome": "ok"
+    },
+    "BMX PATIENT DEMOG DATA GET": {
+      "outcome": "ok"
+    },
+    "BMX PDATA CHART": {
+      "outcome": "ok"
+    },
+    "BMX SECURITY KEY": {
+      "outcome": "ok"
+    },
+    "BMX SQL": {
+      "outcome": "ok"
+    },
+    "BMX SQL COLINFO": {
+      "outcome": "ok"
+    },
+    "BMX TLIST": {
+      "outcome": "ok"
+    },
+    "BMX USER": {
+      "outcome": "ok"
+    },
+    "BMX VERSION INFO": {
+      "outcome": "ok"
+    },
+    "BMXGetFacRS": {
+      "outcome": "ok"
+    },
+    "BMXPatientInfoRS": {
+      "outcome": "ok"
+    },
+    "BMXPatientLookupRS": {
+      "outcome": "ok"
+    },
+    "BMXUserKeyRS": {
       "outcome": "ok"
     },
     "BSDX ALL APPOINTMENTS": {
       "outcome": "ok"
     },
+    "BSDX APPT EVENT LOG": {
+      "outcome": "ok"
+    },
     "BSDX CLINIC SETUP": {
       "outcome": "ok"
     },
+    "BSDX GROUP RESOURCE": {
+      "outcome": "ok"
+    },
     "BSDX HOSPITAL LOCATION": {
+      "outcome": "ok"
+    },
+    "BSDX HS PWH TYPES": {
+      "outcome": "ok"
+    },
+    "BSDX NOSHOW COUNT": {
+      "outcome": "ok"
+    },
+    "BSDX PATIENT APPT DISPLAY": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCE GROUPS BY USER": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCE LETTERS": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCES": {
+      "outcome": "ok"
+    },
+    "BSDX RESOURCES BY USER": {
+      "outcome": "ok"
+    },
+    "BSDX SCHEDULE USER": {
+      "outcome": "ok"
+    },
+    "BSDX SCHEDULING USER INFO": {
+      "outcome": "ok"
+    },
+    "BSDX SEARCH AVAILABILITY": {
+      "outcome": "ok"
+    },
+    "BSDX TYPE BLOCKS OVERLAP": {
+      "outcome": "ok"
+    },
+    "BSDXPatientLookupRS": {
       "outcome": "ok"
     },
     "CIANBRPC CANRUN": {
@@ -202,7 +352,13 @@
     "ORQQPL AUDIT HIST": {
       "outcome": "ok"
     },
+    "ORQQPL CLIN SRCH": {
+      "outcome": "ok"
+    },
     "ORQQPL DETAIL": {
+      "outcome": "ok"
+    },
+    "ORQQPL INIT PT": {
       "outcome": "ok"
     },
     "ORQQPL LIST": {
@@ -215,6 +371,9 @@
       "outcome": "ok"
     },
     "ORQQPS LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPX REMINDER DETAIL": {
       "outcome": "ok"
     },
     "ORQQPX REMINDERS LIST": {
@@ -245,6 +404,9 @@
       "outcome": "ok"
     },
     "ORWD1 SIG4ONE": {
+      "outcome": "ok"
+    },
+    "ORWD2 DEVINFO": {
       "outcome": "ok"
     },
     "ORWDAL32 ALLERGY MATCH": {
@@ -292,6 +454,15 @@
     "ORWDXA VALID": {
       "outcome": "ok"
     },
+    "ORWDXC DISPLAY": {
+      "outcome": "ok"
+    },
+    "ORWDXC ON": {
+      "outcome": "ok"
+    },
+    "ORWDXC SESSION": {
+      "outcome": "ok"
+    },
     "ORWDXIHS CLININD": {
       "outcome": "ok"
     },
@@ -319,6 +490,9 @@
     "ORWOR UNSIGN": {
       "outcome": "ok"
     },
+    "ORWORDG IEN": {
+      "outcome": "ok"
+    },
     "ORWORR AGET": {
       "outcome": "ok"
     },
@@ -331,7 +505,22 @@
     "ORWPCE ANYTIME": {
       "outcome": "ok"
     },
+    "ORWPCE GET EDUCATION TOPICS": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET EXAM TYPE": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET HEALTH FACTORS TY": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET IMMUNIZATION TYPE": {
+      "outcome": "ok"
+    },
     "ORWPCE GET SET OF CODES": {
+      "outcome": "ok"
+    },
+    "ORWPCE GET SKIN TEST TYPE": {
       "outcome": "ok"
     },
     "ORWPCE GET VISIT": {
@@ -344,6 +533,9 @@
       "outcome": "ok"
     },
     "ORWPCE NOTEVSTR": {
+      "outcome": "ok"
+    },
+    "ORWPCE PCE4NOTE": {
       "outcome": "ok"
     },
     "ORWPCE VISIT": {
@@ -388,6 +580,9 @@
     "ORWU EXTNAME": {
       "outcome": "ok"
     },
+    "ORWU HAS OPTION ACCESS": {
+      "outcome": "ok"
+    },
     "ORWU NEWPERS": {
       "outcome": "ok"
     },
@@ -401,6 +596,9 @@
       "outcome": "ok"
     },
     "TIU AUTHORIZATION": {
+      "outcome": "ok"
+    },
+    "TIU DIV AND CLASS INFO": {
       "outcome": "ok"
     },
     "TIU DOCUMENTS BY CONTEXT": {
@@ -475,14 +673,14 @@
   },
   "runs": [
     {
-      "at": "2026-11-30T23:59:57Z",
-      "cases": 166,
+      "at": "2026-12-02T23:52:58Z",
+      "cases": 231,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "provider",
-      "rpms_rpc": "0.4.0 @ b8a5e01",
+      "rpms_rpc": "0.4.0 @ 5d1417df",
       "signons": 1,
       "tally": {
-        "ok": 166
+        "ok": 231
       }
     }
   ]
