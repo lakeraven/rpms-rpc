@@ -168,6 +168,29 @@ module RpmsRpc
     end
     shape :data_entry, resource: "encounters", verb: "GET", path: "/patients/{dfn}/encounters/{visit_ien}/data-entry"
 
+    # The clinic stop code of one of the patient's visits, as VueCentric's
+    # encounter components read it before they offer a clinic's E&M levels:
+    # BGOUTL VCLN (VCLN^BGOUTL), in CIAV VUECENTRIC.
+    #
+    #   clinic_stop(4, 7) => "13"
+    #
+    # The AMIS REPORTING STOP CODE (#40.7, 1) of the visit's CLINIC
+    # (#9000010, .08), as text ("01", "C4") (BGOUTL.m:283-287). VCLN^BGOUTL
+    # takes the visit alone, so clinic_stop takes the patient too and reads
+    # only one of the patient's visits (PatientVisit.read, BEHOENCX
+    # GETVISIT; rpms-rpc#919): nil for a visit that is not the patient's,
+    # with only GETVISIT sent. nil for a visit with no clinic, and, with
+    # nothing sent, for an id that is not a positive integer. An error row
+    # (-1003, a visit not on file) raises Client::RpcError.
+    def clinic_stop(dfn, visit_ien)
+      return nil unless [ dfn, visit_ien ].all? { |id| id.to_s.match?(/\A[1-9]\d*\z/) }
+      return nil unless PatientVisit.read(dfn, visit_ien)
+
+      code = DataMapper.visit_clinic_stop.lines!(visit_ien.to_s).first.to_s
+      code.empty? ? nil : code
+    end
+    shape :clinic_stop, resource: "encounters", verb: "GET", path: "/patients/{dfn}/encounters/{visit_ien}/clinic-stop"
+
     # The providers on one of the patient's visits: BEHOENCX GETPRV
     # (GETPRV^BEHOENCX), from V PROVIDER (#9000010.06).
     #

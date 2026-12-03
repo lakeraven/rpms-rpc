@@ -1330,8 +1330,8 @@ module RpmsRpc
       m.scalar :result
     end
 
-    # BGOPROB GET CLASS — RETIRED, never bound. The #8994 registry sends
-    # this name to DICLASS^BGOASLK (.broker_dumps_8994_20260607.txt:3103
+    # BGOPROB GET CLASS: the #8994 registry sends this name to
+    # DICLASS^BGOASLK (.broker_dumps_8994_20260607.txt:3103
     # "BGOPROB GET CLASS^DICLASS^BGOASLK^2"), which is "Get the
     # classifications for an asthma DX" (BGOASLK.m:52-67): ONE param
     # "ICD ^ SNOMED ^ class type" (BGOASLK.m:53), "" unless $$CHECK^BGOASLK
@@ -1340,8 +1340,8 @@ module RpmsRpc
     # The former :problem_filter mapping declared a ten-piece ORQQPL row
     # over it and Problem.filter called it with (DFN, scope_code) — an
     # invented capability of the same class as the retired BHDPTRPC family
-    # (#174/#184). Rebind it deliberately, as an asthma-classification read,
-    # if a caller ever needs one.
+    # (#174/#184). It is rebound deliberately, as the asthma-classification
+    # read it is: :problem_asthma_classes, Problem.asthma_classes (#957).
 
     # ========================================================================
     # VISIT DATA ENTRY WRITES (BGOVPOV*, BGOVHF*, BGOVEXAM*, BGOVMSR*, BGOVCPT*)
@@ -2483,6 +2483,76 @@ module RpmsRpc
       # per V file entry of the patient's visit (GET, :32-44), COM after any
       # with a comment. Nothing for a visit that is not the patient's.
       visit_data_entry: "BEHOENP1 LOAD"
+    }.each do |name, rpc|
+      DataMapper.define(name) do |m|
+        m.rpc rpc
+        m.context VUECENTRIC
+      end
+    end
+
+    # ========================================================================
+    # PCC DATA ENTRY CHECKS AND LISTS (BGO*; rpms-rpc#957)
+    # ========================================================================
+
+    # The reads VueCentric's BGO components make as a provider enters a
+    # visit's problems, purposes of visit, chief complaint and E&M level,
+    # each recorded in a VueCentric session. The build lists them in CIAV
+    # VUECENTRIC only, so each binds it (ADR 0011). Each answers lines the
+    # API reads itself. Line numbers are the release's routines
+    # (bcer-9.0-20261203-78e84d9-ydb).
+    {
+      # GETPL^BGOCC(RET,TYP) (BGOCC.m:99-109): IEN^NAME^BODY LOCATION RELATED
+      # of each BGO CHIEF COMPLAINT PICK LIST (#90362.2) entry of TYPE (.02:
+      # 1 symptom, 2 disease, 3 request); -1006^text with no type.
+      chief_complaint_pick_list: "BGOCC GETPL",
+      # NEXTID^BGOPROB(RET,DFN) (BGOPROB.m:24) -> NEXTID^BGOPROB1
+      # (BGOPROB1.m:377-383): the facility's ABBRV (#9999999.06 .08),
+      # "-", one past the patient's highest problem number there; "" with no
+      # abbreviation.
+      problem_next_id: "BGOPROB NEXTID",
+      # CHKASM^BGOASLK(RET,CODE,SNOMED) (BGOASLK.m:4-9) -> $$CHECK (:10-35):
+      # 1 when the SNOMED CT description is in the EHR IPL ASTHMA DXS subset
+      # or the ICD code is in the BGP ASTHMA DXS taxonomy, else 0; 0 at a
+      # site whose agency is not IHS.
+      problem_asthma_check: "BGOASLK CHKASM",
+      # DICLASS^BGOASLK(RET,INP) (BGOASLK.m:54-66), registered as BGOPROB GET
+      # CLASS: VALUE^OUTPUT VALUE TEXT of each output value (#9001002.911) of
+      # the PCC PROBLEM LIST CLASSIFICATION (#9001002.9) named, when ICD ^
+      # SNOMED is an asthma diagnosis ($$CHECK); nothing otherwise.
+      problem_asthma_classes: "BGOPROB GET CLASS",
+      # MAP^BGOPROB2(DATA,LIST) (BGOPROB2.m:5-25): per SNOMED CT concept of
+      # LIST, C^CONCEPT, then ~t^N^TEXT, the lines of its ICD-10 map advice
+      # ($$I10ADV^BSTSAPI).
+      problem_map_advice: "BGOPROB2 MAP",
+      # SUBSET^BGOSNLK(RET,INP) (BGOSNLK.m:32-52): TERM^DESCRIPTION ID^
+      # CONCEPT ID^ICD^^TERM of each member of the BSTS subset named
+      # ($$SUBLST^BSTSAPI), the ICD code from $$CONC^AUPNSICD.
+      problem_subset_terms: "BGOSNLK SUBSET",
+      # QUALLK^BGOVPOV1(PROMPT,SNOMED,TYPE) (BGOVPOV1.m:196-204): 1 when TYPE
+      # is N and the SNOMED CT description is in the EHR IPL PROMPT ABN
+      # FINDINGS subset ($$VSBTRMF^BSTSAPI), else 0.
+      pov_normal_abnormal_check: "BGOVPOV1 QUALLK",
+      # FRAC^BGOVPOV1(CODES,CONCT) (BGOVPOV1.m:205-212): pieces 10 and 11 of
+      # $$CONC^BSTSAPI, the fracture's episode letters and NAME|CONCEPT;...
+      # of its healing qualifiers; "^" for a concept that is not a fracture.
+      pov_fracture_healing: "BGOVPOV1 FRAC",
+      # INJURY^BGOVPOV2(RET,SNOMED,VIEN) (BGOVPOV2.m:181-201): 1 when the
+      # concept's ICD code is an injury code on the visit's date (ICD10:
+      # S, or T below T89, after the ICD-10 date), else 0.
+      pov_injury_check: "BGOVPOV2 INJURY",
+      # VCLN^BGOUTL(RET,VIEN) (BGOUTL.m:283-287): the AMIS REPORTING STOP
+      # CODE (#40.7, 1) of the visit's CLINIC (#9000010 .08); -1003^text for
+      # a visit not on file.
+      visit_clinic_stop: "BGOUTL VCLN",
+      # GETSL^BGOVEM(RET,CLSTOP,SRVTP) (BGOVEM.m:8-58): SERVICE TYPE IEN^TYPE
+      # (#90362.25 .01)^LEVEL IENS (;)^PRINT NAME (#90362.251 .02)^ROWS, for
+      # the service type the clinic stop selects (BGO E&M SERVICE LEVEL
+      # DEFAULT) or names.
+      em_service_levels: "BGOVEM GETSL",
+      # GETDATA^BGOVEM(RET,IEN,DFN) (BGOVEM.m:60-96): the column names, then
+      # CPT^DESCRIPTION^HISTEXAM^COMPLEXITY^APPTIME^AGE^PTTYPE^APPT TIME^CPT
+      # IEN of each code of the levels, screened by the patient's age.
+      em_codes: "BGOVEM GETDATA"
     }.each do |name, rpc|
       DataMapper.define(name) do |m|
         m.rpc rpc

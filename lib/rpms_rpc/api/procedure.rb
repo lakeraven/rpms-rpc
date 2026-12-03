@@ -95,6 +95,75 @@ module RpmsRpc
     end
     shape :add, resource: "procedures", verb: "POST", path: "/patients/{dfn}/procedures"
 
+    # The E&M service levels VueCentric's E&M component offers for a visit:
+    # BGOVEM GETSL (GETSL^BGOVEM), in CIAV VUECENTRIC.
+    #
+    #   em_service_levels(clinic_stop: "01")
+    #   => [{ service_type_ien: 6, service_type: "OFFICE OR OTHER OUTPATIENT SERVICES",
+    #         level_iens: [1, 2], level: "OFFICE VISIT", codes: 9 }, ...]
+    #
+    # The levels (PTTYPE, #90362.251) of one service type (#90362.25), by
+    # PRINT NAME (.02), levels of the same name in one row; codes is how
+    # many E&M codes they hold, and em_codes lists them (BGOVEM.m:8-58).
+    # The service type is +service_type+ (an IEN, or a TYPE name) when
+    # given; else the one the BGO E&M SERVICE LEVEL DEFAULT parameter names
+    # for the clinic stop, else OFFICE OR OTHER OUTPATIENT SERVICES. With
+    # neither, it is HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES, the
+    # routine's choice for an inpatient visit, which has no clinic stop.
+    # ArgumentError, before anything is sent, for a clinic stop that is not
+    # one to three digits or capital letters, or a service type with a "^".
+    # A row with no service type or level raises Client::RpcError.
+    def em_service_levels(clinic_stop: nil, service_type: nil)
+      raise ArgumentError, "clinic_stop must be one to three digits or capital letters" unless clinic_stop.nil? || clinic_stop.to_s.match?(/\A[0-9A-Z]{1,3}\z/)
+      raise ArgumentError, "service_type must not contain ^" if service_type.to_s.include?("^")
+
+      DataMapper.em_service_levels.lines!(clinic_stop.to_s, service_type.to_s).map do |line|
+        type_ien, type, levels, level, codes = line.split("^", -1)
+        level_iens = levels.to_s.split(";")
+        unless positive_id?(type_ien) && !level_iens.empty? && level_iens.all? { |l| positive_id?(l) }
+          raise Client::RpcError, "BGOVEM GETSL answered #{line.inspect}"
+        end
+
+        { service_type_ien: type_ien.to_i, service_type: type.to_s, level_iens: level_iens.map(&:to_i), level: level.to_s,
+          codes: codes.to_i }
+      end
+    end
+    shape :em_service_levels, resource: "procedures", verb: "GET", path: "/procedures/em-service-levels"
+
+    # The E&M codes of service levels, as VueCentric's E&M component lists
+    # them to pick from: BGOVEM GETDATA (GETDATA^BGOVEM), in CIAV VUECENTRIC.
+    #
+    #   em_codes(6, [1, 2])
+    #   => [{ cpt_code: nil, description: nil, history_and_exam: "MEDICALLY APPROPRIATE",
+    #         decision_making: "STRAIGHTFORWARD", time: "15 MINUTES", age: nil, patient_type: "NEW",
+    #         appointment_time: nil, cpt_ien: 99202 }, ...]
+    #
+    # Each HISTEXAM (#90362.2511) entry of each level (em_service_levels'
+    # level_iens), in level order (BGOVEM.m:60-96): the CPT (#81) code and
+    # its description, the HISTEXAM (.01), COMPLEXITY (.02) and APPTIME
+    # (.03), external, the age range shown, the level's PTTYPE (.01:
+    # NEW, ESTABLISHED, BOTH), the time a timed code counts, and the CPT
+    # pointer. A CPT the build's CPT file does not hold leaves its code and
+    # description nil. With +dfn+, only the codes whose age range admits
+    # the patient's age (PATIENT #2 .03). The routine skips an inactive CPT
+    # by the encounter in the VueCentric session's context; a session that
+    # sets none, as the gem's, is not screened by date. The column header
+    # the routine writes first is not returned. nil, with nothing sent, for
+    # a service type, level or patient id that is not a positive integer,
+    # or no level. A reply without the header, or a row without a CPT
+    # pointer, raises Client::RpcError.
+    def em_codes(service_type_ien, level_iens, dfn: nil)
+      levels = Array(level_iens).map(&:to_s)
+      return nil unless positive_id?(service_type_ien) && !levels.empty? && levels.all? { |l| positive_id?(l) }
+      return nil unless dfn.nil? || positive_id?(dfn)
+
+      header, *rows = DataMapper.em_codes.lines!([ service_type_ien, *levels ].join(";"), dfn.to_s)
+      raise Client::RpcError, "BGOVEM GETDATA answered no column header: #{header.inspect}" unless header.to_s.start_with?("8^CPT^")
+
+      rows.map { |line| em_code(line) }
+    end
+    shape :em_codes, resource: "procedures", verb: "GET", path: "/procedures/service_types/{service_type_ien}/em-codes"
+
     # The option that carries BEHOENPC SAVE, BGOVCPT GET and DDR GETS ENTRY
     # DATA on the pinned build (the context CIA sign-on binds).
     CONTEXT = "CIAV VUECENTRIC"
@@ -128,6 +197,19 @@ module RpmsRpc
     rescue Date::Error
       nil
     end
+
+    # The pieces of a GETDATA^BGOVEM row, in order (BGOVEM.m:94-95).
+    EM_CODE_FIELDS = %i[cpt_code description history_and_exam decision_making time age patient_type
+                        appointment_time cpt_ien].freeze
+
+    def em_code(line)
+      code = EM_CODE_FIELDS.zip(line.split("^", -1)).to_h { |name, piece| [ name, piece.to_s.empty? ? nil : piece ] }
+      raise Client::RpcError, "BGOVEM GETDATA answered a row without a CPT pointer: #{line.inspect}" unless positive_id?(code[:cpt_ien])
+
+      code.merge(cpt_ien: code[:cpt_ien].to_i)
+    end
+
+    def positive_id?(value) = value.to_s.match?(/\A[1-9]\d*\z/)
 
     def failure
       { success: false, ien: nil, raw: nil }

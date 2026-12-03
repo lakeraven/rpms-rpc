@@ -123,6 +123,7 @@ RpmsRpc::Bmx.user_keys	GET /users/{duz}/bmx/keys
 RpmsRpc::Bmx.user_name	GET /users/{duz}/bmx/name
 RpmsRpc::Bmx.version	GET /bmx/version
 RpmsRpc::ChiefComplaint.for_visit	GET /patients/{dfn}/chief-complaints/visits/{visit_ien}
+RpmsRpc::ChiefComplaint.pick_list	GET /chief-complaints/pick-list
 RpmsRpc::ClinicalEvent.education_topics	GET /clinical-events/education-topics
 RpmsRpc::ClinicalEvent.exam_types	GET /clinical-events/exam-types
 RpmsRpc::ClinicalEvent.has_visit?	GET /progress-notes/{note_ien}/clinical-events/patients/{dfn}/has-visit
@@ -167,6 +168,7 @@ RpmsRpc::Eligibility.for_patient	GET /patients/{dfn}/eligibility
 RpmsRpc::EmergencyRoom.visit	GET /patients/{dfn}/emergency-rooms/visits/{visit_ien}
 RpmsRpc::Encounter.activity_time	GET /patients/{dfn}/encounters/{visit_ien}/activity-time
 RpmsRpc::Encounter.anytime_encounters?	GET /encounters/anytime
+RpmsRpc::Encounter.clinic_stop	GET /patients/{dfn}/encounters/{visit_ien}/clinic-stop
 RpmsRpc::Encounter.cover_sheet	GET /patients/{dfn}/encounters/cover-sheet
 RpmsRpc::Encounter.cpt_mappings	GET /encounters/cpt-mappings
 RpmsRpc::Encounter.data_entry	GET /patients/{dfn}/encounters/{visit_ien}/data-entry
@@ -300,10 +302,15 @@ RpmsRpc::Phr.has_access?	GET /patients/{dfn}/phr/has-access
 RpmsRpc::Phr.referrals_for_visits	GET /patients/{dfn}/phr/referrals
 RpmsRpc::Pov.for_patient	GET /patients/{dfn}/purposes-of-visit
 RpmsRpc::Pov.for_visit	GET /patients/{dfn}/purposes-of-visit/visits/{visit_ien}
+RpmsRpc::Pov.fracture_healing	GET /purposes-of-visit/fracture-healing
+RpmsRpc::Pov.injury?	GET /patients/{dfn}/purposes-of-visit/visits/{visit_ien}/injury
+RpmsRpc::Pov.normal_abnormal_qualifier?	GET /purposes-of-visit/normal-abnormal-qualifier
 RpmsRpc::Practitioner.find	GET /practitioners/{ien}
 RpmsRpc::Practitioner.names_from	GET /practitioners/names-from
 RpmsRpc::Practitioner.roles	GET /users/{duz}/practitioners/roles
 RpmsRpc::Practitioner.search	GET /practitioners
+RpmsRpc::Problem.asthma_classes	GET /problems/asthma-classes
+RpmsRpc::Problem.asthma_code?	GET /problems/asthma-code
 RpmsRpc::Problem.audit_history	GET /patients/{dfn}/problems/{ien}/audit-history
 RpmsRpc::Problem.clinic_search	GET /problems/clinics/{clinic_ien}/search
 RpmsRpc::Problem.coded_active	GET /patients/{dfn}/problems/coded-active
@@ -316,7 +323,12 @@ RpmsRpc::Problem.for_patient	GET /patients/{dfn}/problems
 RpmsRpc::Problem.integrated	GET /patients/{dfn}/problems/integrated
 RpmsRpc::Problem.integrated_entry	GET /patients/{dfn}/problems/{ien}/integrated-entry
 RpmsRpc::Problem.lex_search	GET /problems/lex-search
+RpmsRpc::Problem.map_advice	GET /problems/map-advice
+RpmsRpc::Problem.next_id	GET /patients/{dfn}/problems/next-id
 RpmsRpc::Problem.provider_list	GET /patients/{dfn}/problems/provider-list
+RpmsRpc::Problem.subset_terms	GET /problems/subset-terms
+RpmsRpc::Procedure.em_codes	GET /procedures/service_types/{service_type_ien}/em-codes
+RpmsRpc::Procedure.em_service_levels	GET /procedures/em-service-levels
 RpmsRpc::Procedure.for_patient	GET /patients/{dfn}/procedures
 RpmsRpc::ProgressNote.authorize	GET /patients/{dfn}/progress-notes/{note_ien}/authorize
 RpmsRpc::ProgressNote.consult_title?	GET /progress-notes/consult-titles/{title_ien}

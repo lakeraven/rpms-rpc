@@ -32,12 +32,14 @@ class ProblemTest < Minitest::Test
       "an asthma-classification RPC must not be registered as a problem-list filter"
   end
 
-  # Nothing else may quietly re-bind the name to the old shape either.
-  def test_no_mapping_claims_bgoprob_get_class
+  # Nothing else may quietly re-bind the name to the old shape either: the
+  # one mapping that claims it binds it deliberately, as the
+  # asthma-classification read it is (Problem.asthma_classes, #957).
+  def test_only_the_asthma_classes_mapping_claims_bgoprob_get_class
     registry = RpmsRpc::DataMapper.instance_variable_get(:@registry)
-    claimed = registry.values.select { |m| m.rpc_name == "BGOPROB GET CLASS" }
+    claimed = registry.select { |_, m| m.rpc_name == "BGOPROB GET CLASS" }.keys
 
-    assert_empty claimed,
+    assert_equal [ :problem_asthma_classes ], claimed,
       "BGOPROB GET CLASS is DICLASS^BGOASLK — bind it deliberately or not at all"
   end
 

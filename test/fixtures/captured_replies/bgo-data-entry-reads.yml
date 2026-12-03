@@ -1,0 +1,399 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb bgo-data-entry-reads.rb.
+---
+rpc: BGOCC GETPL
+entry_point: GETPL^BGOCC
+release_tag: bcer-9.0-20261203-78e84d9-ydb
+image: ghcr.io/lakeraven/openrpms@sha256:6a75cf839b72cc0c40db6965457416364a4441959b2e28b9da11386a220be716
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, the provider test role's published demo pair; DUZ
+  206)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-12-03T08:07:02Z'
+note: Synthetic demo data of the release; every flow is a read.
+captures:
+- name: pick_list_symptoms/1
+  rpc: BGOCC GETPL
+  inputs:
+  - '1'
+  context: ChiefComplaint.pick_list(:symptom)
+  raw_return: "5\026^Anxiety^\r27^Back Ache^\r28^Chest Pain^\r29^Chills^\r30^Cold^\r31^Cough^\r32^Decreased
+    Appetite^\r33^Diarrhea^\r34^Dizziness^\r35^Ear Ache^\r36^Eye Pain^\r37^Fever^\r38^Head
+    Ache^\r39^Hemmoridal Discomfort^\r40^Hoarseness^\r41^Insomnia^\r42^Joint Pain^\r43^Laceration^\r44^Nausea^\r45^Pain^\r46^Rash^\r47^Running
+    Nose^\r48^Sinus Pain^\r49^Sore Throat^\r50^Vision Problem^\r61^Acne^\r62^Urinary
+    Problem^\r63^Venereal Disease^\r64^Infection^\r"
+  sha256: 646e5e99cae32e16f378a019b8f12444736e373c2094b4867e88d577901770a2
+- name: pick_list_requests/1
+  rpc: BGOCC GETPL
+  inputs:
+  - '3'
+  context: ChiefComplaint.pick_list(:request)
+  raw_return: "5\051^Cast Removal^\r52^Med Refill^\r53^Physical^\r54^Work Excuse^\r55^School
+    Excuse^\r56^Immunization^\r57^Injection^\r58^Consult^\r59^Exam^\r60^Medical Supply^\r"
+  sha256: de54f5dd107a74affcd7c87323ed36aca7a5cf3f2d6556e1a1bf11a34d801fad
+- name: pick_list_none/1
+  rpc: BGOCC GETPL
+  inputs:
+  - '2'
+  context: ChiefComplaint.pick_list(:disease), a type with no entry
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: next_id/1
+  rpc: BGOPROB NEXTID
+  inputs:
+  - '4'
+  context: Problem.next_id(4)
+  raw_return: "5\0DIC-5"
+  sha256: 571e1a404f21cfab10e95735ecef44caeded86b5d452b750cde94e3490f39623
+- name: next_id_not_on_file/1
+  rpc: BGOPROB NEXTID
+  inputs:
+  - '999999999'
+  context: Problem.next_id(999999999)
+  raw_return: "5\0DIC-1"
+  sha256: 4dcd7ad48c1e4d8de04c672011da76618b7060ba42c731f10149bafa60f6759f
+- name: asthma_code/1
+  rpc: BGOASLK CHKASM
+  inputs:
+  - J45.909
+  - ''
+  context: Problem.asthma_code?("J45.909")
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: asthma_code_other/1
+  rpc: BGOASLK CHKASM
+  inputs:
+  - I10
+  - ''
+  context: Problem.asthma_code?("I10")
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: asthma_code_description/1
+  rpc: BGOASLK CHKASM
+  inputs:
+  - ''
+  - '301485011'
+  context: 'Problem.asthma_code?(nil, description_id: "301485011")'
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: asthma_classes/1
+  rpc: BGOPROB GET CLASS
+  inputs:
+  - J45.909^^ASTHMA SEVERITY
+  context: Problem.asthma_classes("J45.909")
+  raw_return: "5\01^INTERMITTENT\r2^MILD PERSISTENT\r3^MODERATE PERSISTENT\r4^SEVERE
+    PERSISTENT\r"
+  sha256: 99bd8a3ef9322f63a4028f79998970a51563d9d0baf4721f0303380abc90c110
+- name: asthma_classes_other/1
+  rpc: BGOPROB GET CLASS
+  inputs:
+  - I10^^ASTHMA SEVERITY
+  context: Problem.asthma_classes("I10")
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: map_advice/1
+  rpc: BGOPROB2 MAP
+  inputs:
+  - '1': '421092003'
+    '2': '44054006'
+  context: Problem.map_advice(["421092003", "44054006"])
+  raw_return: "5\0C^421092003\r~t^1^IHS Mapping Advice: \r~t^2^ \r~t^3^Rule #1   Map
+    Group: 1  Target Code: T78.40XA\r~t^4^             Target Name: \r~t^5^If Episodicity
+    is First/New episode choose T78.40XA [Allergy, unspecified, initial encounter]\r~t^6^
+    \r~t^7^Rule #2   Map Group: 1  Target Code: T78.40XD\r~t^8^             Target
+    Name: \r~t^9^If Episodicity is Ongoing episode choose T78.40XD [Allergy, unspecified,
+    subsequent encounter]\r~t^10^ \r~t^11^Rule #3   Map Group: 2  Target Code: J99\r~t^12^
+    \            Target Name: \r~t^13^Otherwise choose J99\rC^44054006\r~t^1^No mapping
+    advice available\r"
+  sha256: dba7c4bc46547302810e68d1d855cb4a80f0a5fa92fa40a6f400a20a9f2d248a
+- name: subset_terms/1
+  rpc: BGOSNLK SUBSET
+  inputs:
+  - EHR IPL ASTHMA DXS
+  context: Problem.subset_terms("EHR IPL ASTHMA DXS")
+  raw_return: "5\0Absent from work or school due to asthma^1484953014^390921001^J45.909^^Absent
+    from work or school due to asthma\rAsthma limiting activities^264546012^170637003^J45.909^^Asthma
+    limiting activities\rAcute asthma^446841017^304527002^J45.901^^Acute asthma\rAsthma^301485011^195967001^J45.909^^Asthma\rAcute
+    exacerbation of chronic asthmatic bronchitis^2818419010^442025000^J44.1^^Acute
+    exacerbation of chronic asthmatic bronchitis\rAllergic asthma^1483199016^389145006^J45.909^^Allergic
+    asthma\rIgE-mediated allergic asthma^2644386013^424643009^J45.909^^IgE-mediated
+    allergic asthma\rNon-IgE mediated allergic asthma^2644387016^423889005^J45.909^^Non-IgE
+    mediated allergic asthma\rAllergic-infective asthma^50801012^30352005^J45.909^^Allergic-infective
+    asthma\rAspirin-induced asthma^2159273015^407674008^J45.909^^Aspirin-induced asthma\rDrug-induced
+    asthma^154654016^93432008^J70.4^^Drug-induced asthma\rAsthma - currently active^456163018^312453004^J45.909^^Asthma
+    - currently active\rAsthma finding^1484832016^390798007^ZZZ.999^^Asthma finding\rAsthma
+    - currently dormant^456164012^312454005^J45.909^^Asthma - currently dormant\rAsthma
+    without status asthmaticus^92367019^55570000^J45.909^^Asthma without status asthmaticus\rAsthmatic
+    bronchitis^2157699014^405944004^J45.909^^Asthmatic bronchitis\rBrittle asthma^338238011^225057002^J45.901^^Brittle
+    asthma\rChemical-induced asthma^153428013^92807009^J45.998^^Chemical-induced asthma\rChildhood
+    asthma^350147016^233678006^J45.909^^Childhood asthma\rCough variant asthma^2471432015^409663006^J45.991^^Cough
+    variant asthma\rExacerbation of asthma^419210017^281239006^J45.901^^Exacerbation
+    of asthma\rExercise-induced asthma^52467014^31387002^J45.990^^Exercise-induced
+    asthma\rIntermittent asthma^2674136015^427603009^J45.20^^Intermittent asthma\rLate
+    onset asthma^350148014^233679003^J45.909^^Late onset asthma\rMild asthma^1208969012^370218001^J45.909^^Mild
+    asthma\rMixed asthma^301509017^195977004^J45.909^^Mixed asthma\rModerate asthma^1208970013^370219009^J45.40^^Moderate
+    asthma\rIntrinsic asthma^396114013^266361008^J45.909^^Intrinsic asthma\rOccasional
+    asthma^1208971012^370220003^J45.998^^Occasional asthma\rOccupational asthma^95786019^57607007^J45.909^^Occupational
+    asthma\rPersistent asthma^15631000124116^5281000124103^J45.909^^Persistent asthma\rSeasonal
+    asthma^2872543019^445427006^J45.909^^Seasonal asthma\rSevere asthma^1208972017^370221004^J45.50^^Severe
+    asthma\rSubstance induced asthma^2644288011^424199006^J45.998^^Substance induced
+    asthma\rAsthma causes daytime symptoms 1 to 2 times per month^1208954011^370202007^J45.909^^Asthma
+    causes daytime symptoms 1 to 2 times per month\rAsthma daytime symptoms^1212342016^373899003^J45.909^^Asthma
+    daytime symptoms\rAsthma causes daytime symptoms 1 to 2 times per week^1208955012^370203002^J45.909^^Asthma
+    causes daytime symptoms 1 to 2 times per week\rAsthma causes daytime symptoms
+    most days^1208956013^370204008^J45.909^^Asthma causes daytime symptoms most days\rAsthma
+    causes night symptoms 1 to 2 times per month^1208957016^370205009^J45.909^^Asthma
+    causes night symptoms 1 to 2 times per month\rAsthma night-time symptoms^1488722011^395022009^J45.909^^Asthma
+    night-time symptoms\rAsthma confirmed^1780388018^401193004^J45.909^^Asthma confirmed\rAsthma
+    disturbing sleep^264540018^170631002^G47.9^^Asthma disturbing sleep\rAsthma disturbs
+    sleep frequently^264543016^170634005^G47.9^^Asthma disturbs sleep frequently\rAsthma
+    disturbs sleep weekly^264542014^170633004^G47.9^^Asthma disturbs sleep weekly\rAsthma
+    never causes daytime symptoms^1208960011^370208006^J45.909^^Asthma never causes
+    daytime symptoms\rAsthma not disturbing sleep^264544010^170635006^J45.909^^Asthma
+    not disturbing sleep\rAsthma not limiting activities^264547015^170638008^J45.909^^Asthma
+    not limiting activities\rAsthma treatment compliance satisfactory^1208977011^370226009^J45.909^^Asthma
+    treatment compliance satisfactory\rAsthma treatment compliance unsatisfactory^1208976019^370225008^J45.909^^Asthma
+    treatment compliance unsatisfactory\rAsthma trigger finding^1777199017^397579009^ZZZ.999^^Asthma
+    trigger finding\rAsthma limits walking on the flat^1208958014^370206005^J45.909^^Asthma
+    limits walking on the flat\rAsthma limits walking up hills or stairs^1208959018^370207001^J45.909^^Asthma
+    limits walking up hills or stairs\rAsthma restricts exercise^264566015^170655007^J45.909^^Asthma
+    restricts exercise\rAsthma management^2157868010^406162001^ZZZ.999^^Asthma management\rAsthma
+    monitoring deleted^285737016^185737001^ZZZ.999^^Asthma monitoring deleted\rAsthma
+    monitoring status^451861015^308501009^J45.909^^Asthma monitoring status\rAsthma
+    monitoring due^1484970018^390940007^J45.909^^Asthma monitoring due\rAsthma never
+    causes night symptoms^2956621015^473391009^J45.909^^Asthma never causes night
+    symptoms\rAsthma never disturbs sleep^264545011^170636007^J45.909^^Asthma never
+    disturbs sleep\rAsthma never restricts exercise^264569010^170658009^J45.909^^Asthma
+    never restricts exercise\rAsthma prophylactic medication used^264556011^170647000^Z76.89^^Asthma
+    prophylactic medication used\rAsthma resolved^253533013^162660004^Z87.09^^Asthma
+    resolved\rAsthma severely restricts exercise^264568019^170657004^J45.909^^Asthma
+    severely restricts exercise\rAsthma sometimes restricts exercise^264567012^170656008^J45.909^^Asthma
+    sometimes restricts exercise\rExtrinsic asthma without status asthmaticus^104872017^63088003^J45.909^^Extrinsic
+    asthma without status asthmaticus\rIntrinsic asthma without status asthmaticus^21390015^12428000^J45.909^^Intrinsic
+    asthma without status asthmaticus\rAsthmatic pulmonary alveolitis^70099019^41997000^J67.9^^Asthmatic
+    pulmonary alveolitis\rBakers' asthma^56808014^34015007^J45.998^^Bakers' asthma\rCardiac
+    asthma^119456014^71892000^I50.1^^Cardiac asthma\rCheese-makers' asthma^2156689010^404806001^J67.8^^Cheese-makers'
+    asthma\rColophony asthma^350159017^233687002^J45.998^^Colophony asthma\rCorticosteroids
+    used in the treatment of asthma^472691012^353867005^ZZZ.999^^Corticosteroids used
+    in the treatment of asthma\rDetergent asthma^69311016^41553006^J69.8^^Detergent
+    asthma\rEmergency hospital admission for asthma^3082895019^183478001^ZZZ.999^^Emergency
+    hospital admission for asthma\rExacerbation of intermittent asthma^2674141011^425969006^J45.21^^Exacerbation
+    of intermittent asthma\rHay fever with asthma^350153016^233683003^J30.1^^Hay fever
+    with asthma\rWood asthma^94731013^56968009^J67.8^^Wood asthma\rMild intermittent
+    asthma^2674137012^427679007^J45.20^^Mild intermittent asthma\rIsocyanate induced
+    asthma^2156691019^404808000^J45.998^^Isocyanate induced asthma\rMeat-wrappers'
+    asthma^33418013^19849005^J45.998^^Meat-wrappers' asthma\rMild persistent asthma^2674138019^426979002^J45.30^^Mild
+    persistent asthma\rMillers' asthma^20108018^11641008^J45.998^^Millers' asthma\rModerate
+    persistent asthma^2674139010^427295004^J45.40^^Moderate persistent asthma\rPlatinum
+    asthma^2156687012^404804003^J45.998^^Platinum asthma\rPrinters' asthma^30476019^18041002^J45.998^^Printers'
+    asthma\rTea-makers' asthma^2577663013^418395004^J45.998^^Tea-makers' asthma\rPatient
+    in asthma study^285891014^185940009^Z76.89^^Patient in asthma study\rSevere persistent
+    asthma^2674140012^426656000^J45.50^^Severe persistent asthma\rSulfite-induced
+    asthma^350160010^233688007^J45.998^^Sulfite-induced asthma\rSuspected asthma^1488668018^394967008^Z13.83^^Suspected
+    asthma\rAcute exacerbation of intrinsic asthma^3032866010^708094006^J45.901^^Acute
+    exacerbation of intrinsic asthma\rAcute exacerbation of asthma^3032747019^708038006^J45.901^^Acute
+    exacerbation of asthma\rExacerbation of mild persistent asthma^3030146012^707445000^J45.31^^Exacerbation
+    of mild persistent asthma\rExacerbation of moderate persistent asthma^3030142014^707446004^J45.41^^Exacerbation
+    of moderate persistent asthma\rExacerbation of severe persistent asthma^3030154014^707447008^J45.51^^Exacerbation
+    of severe persistent asthma\rAcute exacerbation of allergic asthma^3083642013^708093000^J45.901^^Acute
+    exacerbation of allergic asthma\rAcute severe exacerbation of asthma^3033029011^708090002^J45.901^^Acute
+    severe exacerbation of asthma\rAcute severe exacerbation of allergic asthma^3083689010^708095007^J45.901^^Acute
+    severe exacerbation of allergic asthma\rAcute severe exacerbation of intrinsic
+    asthma^3032982012^708096008^J45.901^^Acute severe exacerbation of intrinsic asthma\r"
+  sha256: 5dd814544d96ba99065dddf4da8c41e3d9cb297fb6abd10af01f5f7daba2077c
+- name: subset_terms_none/1
+  rpc: BGOSNLK SUBSET
+  inputs:
+  - NO SUCH SUBSET
+  context: Problem.subset_terms("NO SUCH SUBSET")
+  raw_return: "5\0"
+  sha256: 166f829e016f2315a8099e3a8d2dbec6d91572379ff02c760ba4e0335789d47f
+- name: normal_abnormal/1
+  rpc: BGOVPOV1 QUALLK
+  inputs:
+  - '364617014'
+  - "N"
+  context: Pov.normal_abnormal_qualifier?("364617014")
+  raw_return: "5\01"
+  sha256: '08a34bb30955934006e0c0e057f90907e74b266b2577ee616291fc66ed0a10cc'
+- name: normal_abnormal_other/1
+  rpc: BGOVPOV1 QUALLK
+  inputs:
+  - '301485011'
+  - "N"
+  context: Pov.normal_abnormal_qualifier?("301485011")
+  raw_return: "5\00"
+  sha256: 13b612a1dfb586c63d2aed3cc890eaca196f58388b5558d976540b2722916415
+- name: fracture_healing/1
+  rpc: BGOVPOV1 FRAC
+  inputs:
+  - '71620000'
+  context: Pov.fracture_healing("71620000")
+  raw_return: "5\0RDNM^Delayed|28087009;Malunion|52090005;NL Union|717128007;Nonunion|33080003"
+  sha256: b4f9a542ebf380291da276862296380708f47e75979e692766b6cf1ec5fcb3a5
+- name: fracture_healing_none/1
+  rpc: BGOVPOV1 FRAC
+  inputs:
+  - '44054006'
+  context: Pov.fracture_healing("44054006")
+  raw_return: "5\0^"
+  sha256: ee7480691125598b7c06af9047cc4b3a2c0089b88f5d306bc59772f809b13f71
+- name: injury/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '7'
+  context: Pov.injury?(4, 7, "72627004")
+  raw_return: "5\010^3261016.1744^A^4^^0"
+  sha256: 5f545610a2763edaf12216ae7637916602e338dc4bb632563ebed968eba8d04b
+- name: injury/2
+  rpc: BGOVPOV2 INJURY
+  inputs:
+  - '72627004'
+  - '7'
+  context: Pov.injury?(4, 7, "72627004")
+  raw_return: "6\01"
+  sha256: 6eff1937e808320fe4b7c06e5d01df487ff1857993cce09081dd27095cfc672a
+- name: injury_other/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '7'
+  context: Pov.injury?(4, 7, "44054006")
+  raw_return: "5\010^3261016.1744^A^4^^0"
+  sha256: 5f545610a2763edaf12216ae7637916602e338dc4bb632563ebed968eba8d04b
+- name: injury_other/2
+  rpc: BGOVPOV2 INJURY
+  inputs:
+  - '44054006'
+  - '7'
+  context: Pov.injury?(4, 7, "44054006")
+  raw_return: "6\00"
+  sha256: 357d2d10c7c743bd0a87cd91e7007b7277f67f562cf7314042c70e75588f67c6
+- name: injury_another_patients_visit/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '1'
+  context: Pov.injury?(4, 1, "72627004"), visit 1 is DFN 99902's
+  raw_return: "5\010^3260825.09^A^99902^^0"
+  sha256: 7bd42fc4b1c26bac0f2cf565b4db395c60761af4260edc9a7860c64fc8a7c82e
+- name: clinic_stop/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '7'
+  context: Encounter.clinic_stop(4, 7)
+  raw_return: "5\010^3261016.1744^A^4^^0"
+  sha256: 5f545610a2763edaf12216ae7637916602e338dc4bb632563ebed968eba8d04b
+- name: clinic_stop/2
+  rpc: BGOUTL VCLN
+  inputs:
+  - '7'
+  context: Encounter.clinic_stop(4, 7)
+  raw_return: "6\013"
+  sha256: 32c2fb00fe300ef5d264a9cffbd2d7c25ab8eb302ed84e50fc508c990f4bf0c7
+- name: clinic_stop_other/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '13'
+  context: Encounter.clinic_stop(99902, 13)
+  raw_return: "5\03^3261203.0223^A^99902^^0"
+  sha256: aea8c1879592d8388a49f0b46d5c48970267a67d0a8502fc8b0be2388076dbf8
+- name: clinic_stop_other/2
+  rpc: BGOUTL VCLN
+  inputs:
+  - '13'
+  context: Encounter.clinic_stop(99902, 13)
+  raw_return: "6\028"
+  sha256: 7daf23009c33ee56c62ece996076cbeac1c00fbd606f7f8252e7ce0dce5cafeb
+- name: clinic_stop_no_clinic/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '4'
+  context: Encounter.clinic_stop(4, 4), a historical visit at no clinic
+  raw_return: "5\0^3260902.12^E^4^^1"
+  sha256: d6a06c66018690aa6f8ba94c4dfce2bfed18348a5c8d976964673c4be909434e
+- name: clinic_stop_no_clinic/2
+  rpc: BGOUTL VCLN
+  inputs:
+  - '4'
+  context: Encounter.clinic_stop(4, 4), a historical visit at no clinic
+  raw_return: "6\0"
+  sha256: aa4fb8a61cab7db73f42671f2bb987a7291a436929b3d5f17ffe05f96be13371
+- name: clinic_stop_another_patients_visit/1
+  rpc: BEHOENCX GETVISIT
+  inputs:
+  - '1'
+  context: Encounter.clinic_stop(4, 1), visit 1 is DFN 99902's
+  raw_return: "5\010^3260825.09^A^99902^^0"
+  sha256: 7bd42fc4b1c26bac0f2cf565b4db395c60761af4260edc9a7860c64fc8a7c82e
+- name: em_levels_outpatient/1
+  rpc: BGOVEM GETSL
+  inputs:
+  - '01'
+  - ''
+  context: 'Procedure.em_service_levels(clinic_stop: "01")'
+  raw_return: "5\06^OFFICE OR OTHER OUTPATIENT SERVICES^1;2^OFFICE VISIT^9\r6^OFFICE
+    OR OTHER OUTPATIENT SERVICES^3;4;5^PREVENTIVE MEDICINE SERVICES^28\r6^OFFICE OR
+    OTHER OUTPATIENT SERVICES^6^BEHAVIORAL HEALTH CARE MANAGEMENT^\r6^OFFICE OR OTHER
+    OUTPATIENT SERVICES^7^CARE MANAGEMENT E&M SERVICES^4\r6^OFFICE OR OTHER OUTPATIENT
+    SERVICES^8^CARE PLAN OVERSIGHT SERVICES^2\r6^OFFICE OR OTHER OUTPATIENT SERVICES^9^ADVANCE
+    CARE PLANNING EVALUATION AND MANAGEMENT SERVICES^2\r6^OFFICE OR OTHER OUTPATIENT
+    SERVICES^10^PSYCHIATRIC COLLABORATIVE CARE MANAGEMENT SERVICES^2\r6^OFFICE OR
+    OTHER OUTPATIENT SERVICES^11^TRANSITIONAL CARE EVALUATION AND MANAGEMENT SERVICES^2\r6^OFFICE
+    OR OTHER OUTPATIENT SERVICES^12^SPECIAL E&M SERVICES^3\r6^OFFICE OR OTHER OUTPATIENT
+    SERVICES^13^REMOTE PHYSIOLOGIC MONITORING SERVICES^8\r6^OFFICE OR OTHER OUTPATIENT
+    SERVICES^14^PROLONGED SERVICES^6\r6^OFFICE OR OTHER OUTPATIENT SERVICES^15^CASE
+    MANAGEMENT SERVICES^3\r6^OFFICE OR OTHER OUTPATIENT SERVICES^16;17;19^NON-FACE-TO-FACE
+    E&M SERVICES^22\r6^OFFICE OR OTHER OUTPATIENT SERVICES^18^OTHER EVALUATION AND
+    MANAGEMENT SERVICES^1\r6^OFFICE OR OTHER OUTPATIENT SERVICES^20^BEHAVIORAL HEALTH
+    \ CARE MANAGEMENT^3\r"
+  sha256: 0cb7f63b530392ae8187a52dfa72a48158b305c5259432484f1039d75a0cb7af
+- name: em_levels_inpatient/1
+  rpc: BGOVEM GETSL
+  inputs:
+  - ''
+  - ''
+  context: Procedure.em_service_levels, no clinic stop
+  raw_return: "5\04^HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES^1^HOSPITAL INPATIENT
+    SERVICES^5\r4^HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES^2^INITIAL HOSPITAL
+    INPATIENT SERVICES^3\r4^HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES^3^SUBSEQUENT
+    HOSPITAL INPATIENT SERVICES^3\r4^HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES^4^NEWBORN
+    CARE SERVICES^4\r4^HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES^5^PEDIATRIC
+    & NEONATAL CRITICAL CARE SVCS^16\r4^HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES^6^DELIVERY/BIRTHING
+    ROOM SERVICES^2\r4^HOSPITAL INPATIENT AND OBSERVATION CARE SERVICES^7^PROLONGED
+    SERVICES^4\r"
+  sha256: '08ed45b4b0140b4773978f0149537af6191aa34fa371cb99ff538469a6a091bc'
+- name: em_codes/1
+  rpc: BGOVEM GETDATA
+  inputs:
+  - 6;1;2
+  - ''
+  context: Procedure.em_codes(6, [1, 2])
+  raw_return: "5\08^CPT^DESCRIPTION^HISTORY AND EXAMINATION^MEDICAL DECISION MAKING^TIME^AGE^PAT
+    TYPE^APPT TIME\r^^MEDICALLY APPROPRIATE^STRAIGHTFORWARD^15 MINUTES^^NEW^^99202\r^^MEDICALLY
+    APPROPRIATE^LOW LEVEL^30 MINUTES^^NEW^^99203\r^^MEDICALLY APPROPRIATE^MODERATE
+    LEVEL^45 MINUTES^^NEW^^99204\r^^MEDICALLY APPROPRIATE^HIGH LEVEL^60 MINUTES^^NEW^^99205\r^^NOT
+    REQUIRED PHY/QHP^N/A^N/A^^ESTABLISHED^^99211\r^^MEDICALLY APPROPRIATE^STRAIGHTFORWARD^10
+    MINUTES^^ESTABLISHED^^99212\r^^MEDICALLY APPROPRIATE^LOW LEVEL^20 MINUTES^^ESTABLISHED^^99213\r^^MEDICALLY
+    APPROPRIATE^MODERATE LEVEL^30 MINUTES^^ESTABLISHED^^99214\r^^MEDICALLY APPROPRIATE^HIGH
+    LEVEL^40 MINUTES^^ESTABLISHED^^99215\r"
+  sha256: 783e4d1ce82b31403ca48638079d14db664921473e2a398795a24bc27347fc5d
+- name: em_codes_preventive/1
+  rpc: BGOVEM GETDATA
+  inputs:
+  - 6;3
+  - ''
+  context: Procedure.em_codes(6, [3])
+  raw_return: "5\08^CPT^DESCRIPTION^HISTORY AND EXAMINATION^MEDICAL DECISION MAKING^TIME^AGE^PAT
+    TYPE^APPT TIME\r^^COMPREHENSIVE^PREVENTATIVE^N/A^<1YR^NEW^^99381\r^^COMPREHENSIVE^PREVENTATIVE^N/A^>=1
+    and <5 yrs^NEW^^99382\r^^COMPREHENSIVE^PREVENTATIVE^N/A^>=5 and <12 yrs^NEW^^99383\r^^COMPREHENSIVE^PREVENTATIVE^N/A^>=12
+    and <18 yrs^NEW^^99384\r^^COMPREHENSIVE^PREVENTATIVE^N/A^>=18 and <40 yrs^NEW^^99385\r^^COMPREHENSIVE^PREVENTATIVE^N/A^>=40
+    and <65 yrs^NEW^^99386\r^^COMPREHENSIVE^PREVENTATIVE^N/A^>=65 yrs^NEW^^99387\r"
+  sha256: 518c37c400c8427b27c56457573570426dd77b21502127dc6e1b2c87d201ce49
+- name: em_codes_for_a_patient/1
+  rpc: BGOVEM GETDATA
+  inputs:
+  - 6;3
+  - '99902'
+  context: 'Procedure.em_codes(6, [3], dfn: 99902)'
+  raw_return: "5\08^CPT^DESCRIPTION^HISTORY AND EXAMINATION^MEDICAL DECISION MAKING^TIME^AGE^PAT
+    TYPE^APPT TIME\r^^COMPREHENSIVE^PREVENTATIVE^N/A^>=40 and <65 yrs^NEW^^99386\r"
+  sha256: d8e4e851e72debc4dbb0a2a51110496192642401ee028c9797dfb45602d1f6dd

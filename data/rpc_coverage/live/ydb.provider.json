@@ -124,10 +124,22 @@
     "BEHOXQ ALRMSG": {
       "outcome": "ok"
     },
+    "BGOASLK CHKASM": {
+      "outcome": "ok"
+    },
     "BGOCC GET": {
       "outcome": "ok"
     },
+    "BGOCC GETPL": {
+      "outcome": "ok"
+    },
     "BGOPROB GET": {
+      "outcome": "ok"
+    },
+    "BGOPROB GET CLASS": {
+      "outcome": "ok"
+    },
+    "BGOPROB NEXTID": {
       "outcome": "ok"
     },
     "BGOPROB1 EDPROB": {
@@ -139,13 +151,28 @@
     "BGOPROB2 DUPCHK": {
       "outcome": "ok"
     },
+    "BGOPROB2 MAP": {
+      "outcome": "ok"
+    },
     "BGOREF GETREA": {
+      "outcome": "ok"
+    },
+    "BGOSNLK SUBSET": {
       "outcome": "ok"
     },
     "BGOUTL CHKSEC": {
       "outcome": "ok"
     },
+    "BGOUTL VCLN": {
+      "outcome": "ok"
+    },
     "BGOVCPT GET": {
+      "outcome": "ok"
+    },
+    "BGOVEM GETDATA": {
+      "outcome": "ok"
+    },
+    "BGOVEM GETSL": {
       "outcome": "ok"
     },
     "BGOVEXAM GET": {
@@ -203,6 +230,15 @@
       "outcome": "ok"
     },
     "BGOVPOV RECENT": {
+      "outcome": "ok"
+    },
+    "BGOVPOV1 FRAC": {
+      "outcome": "ok"
+    },
+    "BGOVPOV1 QUALLK": {
+      "outcome": "ok"
+    },
+    "BGOVPOV2 INJURY": {
       "outcome": "ok"
     },
     "BGOVTM GET": {
@@ -793,14 +829,14 @@
   },
   "runs": [
     {
-      "at": "2026-12-03T07:40:29Z",
-      "cases": 285,
+      "at": "2026-12-03T08:23:24Z",
+      "cases": 297,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "provider",
-      "rpms_rpc": "0.5.0 @ ce9f1098",
+      "rpms_rpc": "0.5.0 @ c92e0f7d",
       "signons": 1,
       "tally": {
-        "ok": 285
+        "ok": 297
       }
     }
   ]

@@ -155,7 +155,90 @@ module RpmsRpc
     end
     shape :delete, resource: "purposes-of-visit", verb: "DELETE", path: "/patients/{dfn}/purposes-of-visit/povs/{pov_ien}"
 
+    # Whether a SNOMED CT description asks for a normal or abnormal
+    # qualifier, as VueCentric checks a new problem or purpose of visit:
+    # BGOVPOV1 QUALLK (QUALLK^BGOVPOV1, type N), in CIAV VUECENTRIC.
+    #
+    #   normal_abnormal_qualifier?("364617014") => true
+    #
+    # True when the description is in the EHR IPL PROMPT ABN FINDINGS
+    # subset ($$VSBTRMF^BSTSAPI; BGOVPOV1.m:196-204). The routine asks a
+    # subset for type N only and answers 0 for any other type, so this
+    # sends N. nil, with nothing sent, for an id that is not a positive
+    # integer. A reply that is not 1 or 0 raises Client::RpcError.
+    def normal_abnormal_qualifier?(description_id)
+      return nil unless positive_id?(description_id)
+
+      flag(DataMapper.pov_normal_abnormal_check, "BGOVPOV1 QUALLK", description_id.to_s, "N")
+    end
+    shape :normal_abnormal_qualifier?, resource: "purposes-of-visit", verb: "GET",
+                                       path: "/purposes-of-visit/normal-abnormal-qualifier"
+
+    # The healing qualifiers VueCentric asks for when a fracture is entered:
+    # BGOVPOV1 FRAC (FRAC^BGOVPOV1), in CIAV VUECENTRIC.
+    #
+    #   fracture_healing("71620000")
+    #   => { prompt: "RDNM", choices: [{ name: "Delayed", concept_id: "28087009" }, ...] }
+    #
+    # Pieces 10 and 11 of the concept's detail in the local BSTS cache
+    # ($$CONC^BSTSAPI; BGOVPOV1.m:205-212): the healing prompt (RDNM, RDN or
+    # RD, as BSTSAPI documents it) and the choices to display, NAME|CONCEPT
+    # each on this release (BSTSAPI.m:207-208 shows the pair the other way). nil
+    # for a concept that is not a fracture (the routine answers "^"), and,
+    # with nothing sent, for an id that is not a positive integer. A choice
+    # with no concept id raises Client::RpcError.
+    def fracture_healing(concept_id)
+      return nil unless positive_id?(concept_id)
+
+      prompt, list = DataMapper.pov_fracture_healing.lines!(concept_id.to_s).first.to_s.split("^", 2)
+      return nil if prompt.to_s.empty? && list.to_s.empty?
+
+      { prompt: prompt.to_s, choices: list.to_s.split(";").map { |choice| healing_choice(choice) } }
+    end
+    shape :fracture_healing, resource: "purposes-of-visit", verb: "GET", path: "/purposes-of-visit/fracture-healing"
+
+    # Whether a SNOMED CT concept is an injury on one of the patient's
+    # visits, as VueCentric asks before it offers the cause of injury:
+    # BGOVPOV2 INJURY (INJURY^BGOVPOV2), in CIAV VUECENTRIC.
+    #
+    #   injury?(4, 7, "72627004") => true
+    #
+    # True when the ICD code the concept maps to on the visit's date
+    # ($$CONC^BSTSAPI) is an injury code (BGOVPOV2.m:181-201): from the
+    # ICD-10 date an S code, or a T code below T89; before it, ICD-9 800 to
+    # 999. INJURY^BGOVPOV2 takes the visit alone, so injury? takes the
+    # patient too and reads only one of the patient's visits
+    # (PatientVisit.read, BEHOENCX GETVISIT; rpms-rpc#919): nil for a visit
+    # that is not the patient's, with only GETVISIT sent, and, with nothing
+    # sent, for an id that is not a positive integer. A reply that is not 1
+    # or 0 raises Client::RpcError.
+    def injury?(dfn, visit_ien, concept_id)
+      return nil unless [ dfn, visit_ien, concept_id ].all? { |id| positive_id?(id) }
+      return nil unless PatientVisit.read(dfn, visit_ien)
+
+      flag(DataMapper.pov_injury_check, "BGOVPOV2 INJURY", concept_id.to_s, visit_ien.to_s)
+    end
+    shape :injury?, resource: "purposes-of-visit", verb: "GET", path: "/patients/{dfn}/purposes-of-visit/visits/{visit_ien}/injury"
+
     private
+
+    def positive_id?(value) = value.to_s.match?(/\A[1-9]\d*\z/)
+
+    # A 1 or 0 reply as true or false; anything else raises.
+    def flag(mapping, rpc, *params)
+      raw = mapping.lines!(*params).first.to_s
+      raise Client::RpcError, "#{rpc} answered #{raw.inspect}, neither 1 nor 0" unless %w[0 1].include?(raw)
+
+      raw == "1"
+    end
+
+    # One NAME|CONCEPT healing choice.
+    def healing_choice(choice)
+      name, concept = choice.split("|", 2)
+      raise Client::RpcError, "BGOVPOV1 FRAC answered a choice with no concept id: #{choice.inspect}" unless concept.to_s.match?(/\A\d+\z/)
+
+      { name: name.to_s, concept_id: concept }
+    end
 
     # The V POV's .02 PATIENT, internal; :not_found when GETS^DIQ answers
     # an error or no field for the entry; :unreadable when the read cannot
