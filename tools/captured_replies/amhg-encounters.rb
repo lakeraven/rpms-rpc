@@ -43,7 +43,7 @@ CAPTURE = {
                         run: -> { E.demographics("990017", facility: "7819") } },
     "next_pcc_problem_number" => { about: "Encounters.next_pcc_problem_number(990017, facility: 7819)",
                                    run: -> { E.next_pcc_problem_number("990017", facility: "7819") } },
-    "tiu_field" => { about: "Encounters.tiu_field(3101): a new record", run: -> { E.tiu_field(3101) } },
+    "tiu_field" => { about: "Encounters.tiu_field(3101): a new record", run: -> { E.tiu_field("990017", 3101) } },
     "tiu_document" => { about: "Encounters.tiu_document(990017, 2, tiu_field: 1108)", run: -> { E.tiu_document("990017", "2", tiu_field: 1108) } },
     "health_summary_types" => { about: "Reference.health_summary_types", run: -> { R.health_summary_types } },
     "activity_code" => { about: "Reference.activity_code(12)", run: -> { R.activity_code("12") } },

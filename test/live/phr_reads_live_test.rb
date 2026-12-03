@@ -59,11 +59,12 @@ class PhrReadsLiveTest < LiveSpec::Test
     file!("a V REFERRAL", { ".01" => "3457005", ".02" => DFN.to_s, ".03" => VISIT.to_s, ".06" => referral }
                           .map { |f, v| { file: "9000010.59", field: f, iens: "+1,", value: v } })
 
-    rows = RpmsRpc::Phr.referrals_for_visits([ 1, VISIT ])
+    rows = RpmsRpc::Phr.referrals_for_visits(DFN, [ VISIT ])
 
     mine = rows.find { |r| r[:referral_ien] == referral.to_i }
     assert mine, "the V REFERRAL on visit #{VISIT} is listed: #{rows.inspect}"
     assert_equal [ VISIT, DFN, "ACTIVE", number ], mine.values_at(:visit_ien, :patient_ien, :status, :referral_number)
+    assert_nil RpmsRpc::Phr.referrals_for_visits(BOOKED, [ VISIT ]), "visit #{VISIT} is DFN #{DFN}'s, not DFN #{BOOKED}'s (rpms-rpc#919)"
   end
 
   def test_an_appointment_tomorrow_is_listed_with_its_time

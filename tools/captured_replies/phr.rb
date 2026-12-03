@@ -8,9 +8,11 @@ require "rpms_rpc/api/ddr_fileman"
 # Record), the immunization reconciliation count and the referrals on a visit
 # (BEHOCCD GETREF), recorded as flows as the provider test role, PROFILE,MD.
 # A fresh container has no PHR answer and no V REFERRAL, so setup files them
-# with DDR FILER: DFN 2 said YES ten days ago; DFN 4 said YES twenty days ago
+# with DDR FILER: DFN 99902 said YES ten days ago; DFN 4 said YES twenty days ago
 # and NO ten days ago; and an RCIS referral for DFN 4 recorded on its visit 2
-# as a V REFERRAL. rpms-rpc#620, #221.
+# as a V REFERRAL. referrals_for_visits reads each visit's patient first
+# (BEHOENCX GETVISIT), and a visit of another patient answers nil with only
+# that read sent. rpms-rpc#620, #221, #919.
 Phr = RpmsRpc::Phr
 PHR_ACCESS = "9000001.8801"
 REFERRAL_FILE = "90001"
@@ -36,11 +38,11 @@ CAPTURE = {
   rpc: "BEHOCCD PHR", entry_point: "PHR^BEHOCCD",
   signed_on_as: "PROFILE,MD (PMD123, the provider test role's published demo pair)",
   access: "PMD123", verify: "PMD123!!",
-  note: "Run on a fresh throwaway container. Setup files PHR answers for DFN 2 (YES) and DFN 4 (YES, then NO), " \
+  note: "Run on a fresh throwaway container. Setup files PHR answers for DFN 99902 (YES) and DFN 4 (YES, then NO), " \
         "and RCIS referral #{REFERRAL_NUMBER} for DFN 4 recorded on visit 2 as a V REFERRAL; every flow reads.",
   setup: lambda { |session|
     RpmsRpc.configure { |cfg| cfg.client = session }
-    phr_answer(2, 10, "1")
+    phr_answer(99_902, 10, "1")
     phr_answer(4, 20, "1")
     phr_answer(4, 10, "0")
     referral = file!("an RCIS referral", { ".01" => fileman(Date.today), ".02" => REFERRAL_NUMBER, ".03" => "4", ".04" => "N",
@@ -51,13 +53,16 @@ CAPTURE = {
     {}
   },
   flows: {
-    "enrollment_yes" => { about: "enrollment_status of DFN 2, who said YES", run: -> { Phr.enrollment_status(2) } },
+    "enrollment_yes" => { about: "enrollment_status of DFN 99902, who said YES", run: -> { Phr.enrollment_status(99_902) } },
     "enrollment_no" => { about: "enrollment_status of DFN 4, whose latest answer is NO", run: -> { Phr.enrollment_status(4) } },
     "enrollment_panel" => { about: "enrollment_status of DFN 990001, with no answer on file", run: -> { Phr.enrollment_status(990_001) } },
     "enrollment_unknown" => { about: "enrollment_status of DFN 999999999, not on file", run: -> { Phr.enrollment_status(999_999_999) } },
     "counts_unknown" => { about: "counts of DFN 999999999, not on file", run: -> { Phr.counts(999_999_999) } },
-    "counts" => { about: "counts of DFN 2", run: -> { Phr.counts(2) } },
-    "referrals" => { about: "referrals_for_visits of visits 1 and 2; visit 2 carries the V REFERRAL", run: -> { Phr.referrals_for_visits([ 1, 2 ]) } },
-    "referrals_none" => { about: "referrals_for_visits of visit 1, which has none", run: -> { Phr.referrals_for_visits([ 1 ]) } }
+    "counts" => { about: "counts of DFN 99902", run: -> { Phr.counts(99_902) } },
+    "referrals" => { about: "referrals_for_visits of DFN 4's visits 3 and 2; visit 2 carries the V REFERRAL",
+                     run: -> { Phr.referrals_for_visits(4, [ 3, 2 ]) } },
+    "referrals_none" => { about: "referrals_for_visits of DFN 4's visit 3, which has none", run: -> { Phr.referrals_for_visits(4, [ 3 ]) } },
+    "referrals_another_patients" => { about: "referrals_for_visits of DFN 4's visit 2, asked as DFN 99902",
+                                      run: -> { Phr.referrals_for_visits(99_902, [ 2 ]) } }
   }
 }.freeze

@@ -509,6 +509,7 @@
       "BEHOCCD PHR",
       "BEHOCIR GETNUM",
       "BEHOCIR1 GETCCDS",
+      "BEHOENCX GETVISIT",
       "ORWU DT"
     ],
     "RpmsRpc::Pov": [
@@ -1156,7 +1157,8 @@
         "RpmsRpc::BehavioralHealth::Encounters.tiu_field": "read"
       },
       "replies": [
-        "test/fixtures/captured_replies/amhg-encounters.yml"
+        "test/fixtures/captured_replies/amhg-encounters.yml",
+        "test/fixtures/captured_replies/amhg-patient-binding.yml"
       ]
     },
     "AMHBH TIU IEN": {
@@ -1987,6 +1989,7 @@
         "RpmsRpc::Measurement.latest": "read",
         "RpmsRpc::Measurement.newest_by_type": "read",
         "RpmsRpc::PatientEducation.problem_linked": "read",
+        "RpmsRpc::Phr.referrals_for_visits": "read",
         "RpmsRpc::Pov.for_visit": "read"
       },
       "replies": [
@@ -1995,7 +1998,8 @@
         "test/fixtures/captured_replies/clinical-review-for-visit.yml",
         "test/fixtures/captured_replies/encounter.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml",
-        "test/fixtures/captured_replies/pcc-vfile-reads.yml"
+        "test/fixtures/captured_replies/pcc-vfile-reads.yml",
+        "test/fixtures/captured_replies/phr.yml"
       ]
     },
     "BEHOENCX VISITLST": {

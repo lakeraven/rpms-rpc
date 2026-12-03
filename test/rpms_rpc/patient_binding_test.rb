@@ -7,11 +7,13 @@ Dir[File.expand_path("../../lib/rpms_rpc/api/**/*.rb", __dir__)].each { |file| r
 
 # docs/PATIENT_BINDING.md lists every finder that reads a patient's record by
 # its id, with the read it binds the id to the patient through (rpms-rpc#919).
-# A GET shape whose path names a patient record's id has a row, and every row
-# names a public method the gem has.
+# A GET shape that takes a patient record's id, in its path or as an argument
+# (a filter, a list of ids), has a row, and every row names a public method
+# the gem has.
 class PatientBindingTest < Minitest::Test
   DOC = File.expand_path("../../docs/PATIENT_BINDING.md", __dir__)
-  RECORD_IDS = %w[visit_ien note_ien consult_ien order_ien measurement_ien medication_id
+  # A plural argument (visit_iens, order_ids) names the same ids.
+  RECORD_IDS = %w[visit_ien note_ien consult_ien order_ien order_id measurement_ien medication_id
                   record_ien form_ien plan_ien case_ien group_ien intake_ien].freeze
   # Where a path says {ien}, these resources name a patient's record by it.
   RECORD_RESOURCES = %w[problems immunizations referrals].freeze
@@ -28,7 +30,8 @@ class PatientBindingTest < Minitest::Test
       next unless shape[:verb] == "GET"
 
       ids = shape[:path].scan(/\{(\w+)\}/).flatten
-      next unless ids.intersect?(RECORD_IDS) || (ids.include?("ien") && RECORD_RESOURCES.include?(shape[:resource]))
+      args = mod.method(method).parameters.map { |_, name| name.to_s.delete_suffix("s") }
+      next unless (ids + args).intersect?(RECORD_IDS) || (ids.include?("ien") && RECORD_RESOURCES.include?(shape[:resource]))
 
       "#{mod.name}.#{method}"
     end

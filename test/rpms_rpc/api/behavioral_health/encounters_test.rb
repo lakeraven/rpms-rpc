@@ -101,7 +101,7 @@ class BehavioralHealthEncountersTest < Minitest::Test
       "suicide_form_other_information" => [ -> { E.suicide_form_other_information(DFN, "1") },
                                             "Seen after the overdose; safety plan made with the client." ],
       "next_pcc_problem_number" => [ -> { E.next_pcc_problem_number("990017", facility: "7819") }, 3 ],
-      "tiu_field" => [ -> { E.tiu_field(3101) }, 1108 ],
+      "tiu_field" => [ -> { E.tiu_field(DFN, 3101) }, 1108 ],
       "tiu_document" => [ -> { E.tiu_document(DFN, "2", tiu_field: 1108) }, nil ],
       "activity_code" => [ -> { R.activity_code("12") }, { ien: "2", name: "ASSESSMENT/EVALUATION-PATIENT PRESENT", code: "12" } ],
       "activity_code_none" => [ -> { R.activity_code("ZZ9") }, nil ],

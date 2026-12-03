@@ -54,6 +54,7 @@ class BehavioralHealthPatientRecordsTest < Minitest::Test
     "signature_status" => ->(dfn) { BH::Encounters.signature_status(dfn, VISIT) },
     "suicide_form_other_information" => ->(dfn) { BH::Encounters.suicide_form_other_information(dfn, RECORD) },
     "tiu_document" => ->(dfn) { BH::Encounters.tiu_document(dfn, VISIT, tiu_field: 1108) },
+    "tiu_field" => ->(dfn) { BH::Encounters.tiu_field(dfn, 3101, record_ien: VISIT) },
     "group_information" => ->(dfn) { BH::Groups.group_information(dfn, RECORD) },
     "group_patients" => ->(dfn) { BH::Groups.group_patients(dfn, RECORD) },
     "group_pov" => ->(dfn) { BH::Groups.group_pov(dfn, RECORD) },
@@ -109,6 +110,8 @@ class BehavioralHealthPatientRecordsTest < Minitest::Test
     assert_nil BH::Encounters.pcc_visit_display(nil, PCC_VISIT)
     assert_equal false, BH::Encounters.pcc_visit?(OWN, "1.5")
     assert_nil BH::Encounters.tiu_document(OWN, VISIT, tiu_field: 1108, file: 200)
+    assert_nil BH::Encounters.tiu_field(OWN, 3101, record_ien: VISIT, file: 200)
+    assert_nil BH::Encounters.tiu_field("0", 3101)
     assert_empty RpmsRpc.client.calls
   end
 

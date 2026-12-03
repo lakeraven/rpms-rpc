@@ -54,8 +54,9 @@ class ChartTabReadsLiveTest < LiveSpec::Test
     assert_equal counts[:total], counts[:reconciled] + counts[:pending]
   end
 
-  def test_phr_referrals_for_a_visit_without_one_are_empty
-    assert_empty RpmsRpc::Phr.referrals_for_visits([ "999999999" ])
+  # A visit not on file is not the patient's (rpms-rpc#919).
+  def test_phr_referrals_for_a_visit_not_on_file_are_nil
+    assert_nil RpmsRpc::Phr.referrals_for_visits(DFN, [ "999999999" ])
   end
 
   def test_template_items_are_the_roots_children
