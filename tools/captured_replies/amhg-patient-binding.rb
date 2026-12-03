@@ -57,6 +57,7 @@ reads = {
   "signature_status" => [ :visit, ->(dfn, v) { BH::Encounters.signature_status(dfn, v) } ],
   "suicide_form_other_information" => [ :form, ->(dfn, f) { BH::Encounters.suicide_form_other_information(dfn, f) } ],
   "tiu_document" => [ :visit, ->(dfn, v) { BH::Encounters.tiu_document(dfn, v, tiu_field: 1108) } ],
+  "tiu_field" => [ :visit, ->(dfn, v) { BH::Encounters.tiu_field(dfn, 3101, record_ien: v) } ],
   "group_information" => [ :group, ->(dfn, g) { BH::Groups.group_information(dfn, g) } ],
   "group_patients" => [ :group, ->(dfn, g) { BH::Groups.group_patients(dfn, g) } ],
   "group_pov" => [ :group, ->(dfn, g) { BH::Groups.group_pov(dfn, g) } ],

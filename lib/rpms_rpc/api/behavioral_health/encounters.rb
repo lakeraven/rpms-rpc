@@ -250,12 +250,21 @@ module RpmsRpc
       # The TIU field a BH word-processing field is edited through
       # (TIUF^AMHBHAPI): the field number, 0 when the record already holds
       # word-processing text (edit that), or an error text from the package
-      # raised as RpcMError. `record_ien` nil asks for a new record.
-      def tiu_field(wp_field, record_ien: nil, file: MHSS_RECORD_FILE)
-        value = amhbh(TIU_FIELD_RPC) { |client| client.call_rpc(TIU_FIELD_RPC, file.to_s, record_ien.to_s, wp_field.to_s) }
-        integer_or_error(value)
+      # raised as RpcMError. `record_ien` nil asks for a new record of the
+      # patient's. A record on file is one of the patient's, by `file`
+      # (TIU_RECORD_BINDINGS), as tiu_document reads it: nil for another
+      # patient's record, with only the binding read sent, and for a record of
+      # any other file or a DFN that is not a positive integer, with nothing sent.
+      def tiu_field(dfn, wp_field, record_ien: nil, file: MHSS_RECORD_FILE)
+        ask = lambda do
+          integer_or_error(amhbh(TIU_FIELD_RPC) { |client| client.call_rpc(TIU_FIELD_RPC, file.to_s, record_ien.to_s, wp_field.to_s) })
+        end
+        return PatientRecords.ids?(dfn) ? ask.call : nil if record_ien.nil?
+
+        kind = TIU_RECORD_BINDINGS[file.to_s]
+        kind && PatientRecords.bound(kind, dfn, record_ien, &ask)
       end
-      shape :tiu_field, resource: "behavioral-health", verb: "GET", path: "/behavioral-health/tiu-field"
+      shape :tiu_field, resource: "behavioral-health", verb: "GET", path: "/patients/{dfn}/behavioral-health/tiu-field"
 
       # The TIU document a record's TIU field points at (TIUIEN^AMHBHAPI):
       # { ien:, title:, date: }, or nil when the field is blank. The record is

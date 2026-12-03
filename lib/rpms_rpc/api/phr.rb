@@ -3,6 +3,7 @@
 require_relative "../shape"
 require_relative "../fileman_date_parser"
 require_relative "../server_clock"
+require_relative "../patient_visit"
 require "date"
 
 module RpmsRpc
@@ -93,16 +94,23 @@ module RpmsRpc
     # parameter, VISITS(1), VISITS(2), ...; one "1^2" string, which this sent
     # before, is no list, so the build answered nothing for any visit (#221).
     #
-    #   referrals_for_visits([visit_ien, ...])
+    #   referrals_for_visits(dfn, [visit_ien, ...])
     #   => [{ visit_ien:, referral_ien:, patient_ien:, purpose:, status:, referral_number:,
     #         vendor_fax:, vendor_direct_participant:, vendor_direct_email:, vendor_name: }, ...]
-    def referrals_for_visits(visit_iens)
-      ids = Array(visit_iens).reject { |ien| invalid_id?(ien) }
-      return [] if ids.empty?
+    #
+    # GETREF^BEHOCCD takes the visits alone, so referrals_for_visits takes the
+    # patient too and reads only the patient's visits (PatientVisit.read,
+    # BEHOENCX GETVISIT; rpms-rpc#919): nil when a visit is not the patient's,
+    # with only GETVISIT sent; [], with nothing sent, for a DFN that is not a
+    # positive integer or no visit IEN that is one.
+    def referrals_for_visits(dfn, visit_iens)
+      ids = Array(visit_iens).map(&:to_s).select { |ien| positive_id?(ien) }
+      return [] if !positive_id?(dfn.to_s) || ids.empty?
+      return nil unless ids.all? { |ien| PatientVisit.read(dfn, ien) }
 
-      DataMapper.ccd_referral.fetch_many(ids.map(&:to_s))
+      DataMapper.ccd_referral.fetch_many(ids)
     end
-    shape :referrals_for_visits, resource: "phr", verb: "GET", path: "/phr/referrals"
+    shape :referrals_for_visits, resource: "phr", verb: "GET", path: "/patients/{dfn}/phr/referrals"
 
     private
 
@@ -128,6 +136,8 @@ module RpmsRpc
     def default_status_message(has_access)
       has_access ? "PHR access enabled" : "PHR not enrolled"
     end
+
+    def positive_id?(value) = value.match?(/\A[1-9]\d*\z/)
 
     def invalid_id?(value)
       blank?(value) || value.to_i <= 0

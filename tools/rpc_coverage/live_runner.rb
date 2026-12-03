@@ -660,7 +660,7 @@ if ROLE.holds?(RpmsRpc::BehavioralHealth::CONTEXT)
       end, :ien)
       cases["BehavioralHealth::Encounters.mhss_record_summary"] = -> { RpmsRpc::BehavioralHealth::Encounters.mhss_record_summary(bh_dfn, bh_visit) }
       cases["BehavioralHealth::Encounters.mhss_record_display"] = -> { RpmsRpc::BehavioralHealth::Encounters.mhss_record_display(bh_dfn, bh_visit) }
-      cases["BehavioralHealth::Encounters.tiu_field"] = -> { RpmsRpc::BehavioralHealth::Encounters.tiu_field(3101, record_ien: bh_visit) }
+      cases["BehavioralHealth::Encounters.tiu_field"] = -> { RpmsRpc::BehavioralHealth::Encounters.tiu_field(bh_dfn, 3101, record_ien: bh_visit) }
       cases["BehavioralHealth::Encounters.pcc_visit?"] = -> { RpmsRpc::BehavioralHealth::Encounters.pcc_visit?(bh_dfn, bh_visit) }
       cases["BehavioralHealth::Encounters.signature_status"] = -> { RpmsRpc::BehavioralHealth::Encounters.signature_status(bh_dfn, bh_visit) }
       cases["BehavioralHealth.visit_axis_ii"] = -> { RpmsRpc::BehavioralHealth.visit_axis_ii(bh_dfn, bh_visit) }

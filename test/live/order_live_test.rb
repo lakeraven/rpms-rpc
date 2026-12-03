@@ -159,7 +159,29 @@ class OrderLiveTest < LiveSpec::Test
     assert_nil RpmsRpc::Order.action_text(dfn, order_iens.max + 1)
   end
 
+  # action_text answers nil for the patient's own order too (above), so the
+  # call log shows its binding (rpms-rpc#919): asked for the patient's order,
+  # ORWOR ACTION TEXT is sent; asked for it under another patient, only that
+  # patient's order list is.
+  def test_action_text_reads_only_the_requested_patients_order
+    dfn, order_ien = first_order
+    flunk_if_order_file_empty!(dfn)
+    other = DEMO_DFNS.find { |d| d != dfn && !order_iens_for(d).include?(order_ien) }
+
+    assert_includes rpcs_sent { RpmsRpc::Order.action_text(dfn, order_ien) }, "ORWOR ACTION TEXT"
+    sent = rpcs_sent { assert_nil RpmsRpc::Order.action_text(other, order_ien) }
+    assert_includes sent, "ORWORR AGET"
+    refute_includes sent, "ORWOR ACTION TEXT", "action_text(#{other}, #{order_ien}) read DFN #{dfn}'s order"
+  end
+
   private
+
+  # The RPC names the block sent, from the spec's call log (call_log.rb).
+  def rpcs_sent
+    before = LiveSpec::CallLog.calls.size
+    yield
+    LiveSpec::CallLog.calls.drop(before).map { |call| call["rpc"] }
+  end
 
   def flunk_if_order_file_empty!(dfn)
     return unless dfn.nil?

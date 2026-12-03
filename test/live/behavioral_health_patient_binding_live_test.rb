@@ -48,7 +48,8 @@ class BehavioralHealthPatientBindingLiveTest < LiveSpec::Test
       mhss_record_summary: E.mhss_record_summary(PATIENT, visit),
       pcc_visit_choices: E.pcc_visit_choices(PATIENT, visit),
       pcc_visit_display: E.pcc_visit_display(PATIENT, pcc),
-      signature_status: E.signature_status(PATIENT, visit)
+      signature_status: E.signature_status(PATIENT, visit),
+      tiu_field: E.tiu_field(PATIENT, 3101, record_ien: visit)
     }
     own.each { |read, answer| refute_empty Array(answer), "#{read} of her own record #{visit} answered nothing" }
     assert_equal visit.to_s, own[:visit_information][:ien]
@@ -70,7 +71,8 @@ class BehavioralHealthPatientBindingLiveTest < LiveSpec::Test
       pcc_visit_choices: -> { E.pcc_visit_choices(OTHER, visit) },
       pcc_visit_display: -> { E.pcc_visit_display(OTHER, pcc) },
       signature_status: -> { E.signature_status(OTHER, visit) },
-      tiu_document: -> { E.tiu_document(OTHER, visit, tiu_field: 1108) }
+      tiu_document: -> { E.tiu_document(OTHER, visit, tiu_field: 1108) },
+      tiu_field: -> { E.tiu_field(OTHER, 3101, record_ien: visit) }
     }.each { |read, run| assert_nil run.call, "#{read}(#{OTHER}, ...) answered DFN #{PATIENT}'s record" }
     assert_equal false, E.pcc_visit?(OTHER, visit), "pcc_visit?(#{OTHER}, #{visit}) answered DFN #{PATIENT}'s record"
   end

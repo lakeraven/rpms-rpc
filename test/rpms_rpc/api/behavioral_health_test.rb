@@ -338,7 +338,7 @@ class BehavioralHealthTest < Minitest::Test
       pcc_problems: [ "990017" ],
       demographics: [ "990017", { facility: "7819" } ],
       next_pcc_problem_number: [ "990017", { facility: "7819" } ],
-      tiu_field: [ 3101 ],
+      tiu_field: [ "990017", 3101 ],
       tiu_document: [ "990017", "2", { tiu_field: 1108 } ],
       encounter_form: [ "990017", "1" ],
       suicide_form_display: [ "990017", "1" ],

@@ -7,7 +7,7 @@ An id that is not the patient's answers nil (the `ClinicalEvent` reads raise `No
 The shared reads are `PatientVisit.read` (BEHOENCX GETVISIT, the visit's patient), `PatientNote` (TIU GET ALERT INFO, the note's patient) and, for behavioral health records, `BehavioralHealth::PatientRecords` (the patient's own AMHG list, under AMHGRPC as the reads run).
 
 A new finder that takes a record id adds its row here, in the same PR, with the read it binds through.
-`test/rpms_rpc/patient_binding_test.rb` fails when a GET shape whose path names a patient record's id (a visit, note, consult, order, measurement, medication, problem, immunization, referral or behavioral health record) has no row, or a row names a method the gem does not have.
+`test/rpms_rpc/patient_binding_test.rb` fails when a GET shape that takes a patient record's id (a visit, note, consult, order, measurement, medication, problem, immunization, referral or behavioral health record), in its path or as an argument, has no row, or a row names a method the gem does not have.
 Ids that name a definition (a clinic, a title, a reminder, a drug, a template) or the signed-on user's own alerts are not patient records and are not listed.
 
 | Finder | Binds to its patient through |
@@ -17,6 +17,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Immunization.find` | the patient's immunization history: BGOVIMM GET |
 | `Measurement.find` | the patient's V MEASUREMENTs: DDR LISTER on the patient index (AC) |
 | `Measurement.for_visit` | the visit's patient: `PatientVisit.read` |
+| `Measurement.latest` | the server: BGOVMSR LAST takes the DFN and reads the patient's own index (AA); `visit_ien:` filters that list |
 | `Referral.find` | the patient's referrals: BMC SEARCH REFERRAL |
 | `Referral.follow_up_state` | the patient's referrals: BMC SEARCH REFERRAL |
 | `Referral.print` | the patient's referrals: BMC SEARCH REFERRAL |
@@ -26,8 +27,10 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `ChiefComplaint.for_visit` | the visit's patient: `PatientVisit.read` |
 | `Pov.for_visit` | the visit's patient: `PatientVisit.read` |
 | `PatientEducation.problem_linked` | the visit's patient: `PatientVisit.read` |
+| `PatientEducation.for_patient` | the server: BGOVPED GET takes the DFN and reads the patient's own index; `visit_ien:` filters that list |
 | `Encounter.activity_time` | the visit's patient: `PatientVisit.read` |
 | `ClinicalReview.for_visit` | the visit's patient: `PatientVisit.read` |
+| `Phr.referrals_for_visits` | each visit's patient: `PatientVisit.read`; nil unless every visit is the patient's |
 | `Encounter.providers` | the server: BEHOENCX GETPRV takes the DFN and resolves the visit for it (VIS2VSTR^BEHOENCX) |
 | `EmergencyRoom.visit` | the record's patient: ER VISIT (#9009080) .02, read with the record |
 | `ProgressNote.fetch_text` | the note's patient: `PatientNote` |
@@ -61,6 +64,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `Order.signature_required?` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.copies_to_print` | the patient's orders: ORWORR AGET, the :all filter |
 | `Order.session_checks` | the patient's orders: ORWORR AGET, the :all filter |
+| `Order.clinical_indications` | the server: ORWDXIHS CLININD takes the DFN and reads the patient's own problems; `visit_ien:` marks those the visit addresses |
 | `BehavioralHealth.visit_information` | the patient's BH visits: AMHG GET VISITS, every date |
 | `BehavioralHealth.visit_activity` | the patient's BH visits: AMHG GET VISITS, every date |
 | `BehavioralHealth.visit_chief_complaint` | the patient's BH visits: AMHG GET VISITS, every date |
@@ -92,6 +96,7 @@ Ids that name a definition (a clinic, a title, a reminder, a drug, a template) o
 | `BehavioralHealth::Encounters.encounter_form` | the patient's BH visits: AMHG GET VISITS, every date |
 | `BehavioralHealth::Encounters.pcc_problem_display` | the patient's PCC problems: AMHG GET PCC PROBLEM LIST, active and inactive |
 | `BehavioralHealth::Encounters.tiu_document` | by `file`: the patient's BH visits, intake documents, treatment plans, or the group's own patients |
+| `BehavioralHealth::Encounters.tiu_field` | a record on file, by `file`: the patient's BH visits, intake documents, treatment plans, or the group's own patients |
 | `BehavioralHealth::Groups.group_information` | the group's own patients: AMHG GET GROUP PATIENTS |
 | `BehavioralHealth::Groups.group_patients` | the group's own patients: AMHG GET GROUP PATIENTS |
 | `BehavioralHealth::Groups.group_pov` | the group's own patients: AMHG GET GROUP PATIENTS |

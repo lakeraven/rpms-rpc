@@ -175,6 +175,18 @@ class ProblemTest < Minitest::Test
     end
   end
 
+  # edit_load lists the patient's problems first too (ORQQPL LIST), the read
+  # the audit_history flow recorded for DFN 4: the problem that flow filed for
+  # another patient is not on DFN 4's list, so nothing more is sent.
+  def test_edit_load_answers_only_the_requested_patients_problem
+    flow = "audit_history_another_patients"
+    client = replay_orqqpl(flow)
+    _, ien = filed_problem("audit_history")
+
+    assert_nil RpmsRpc::Problem.edit_load(4, ien, provider_duz: 206, institution_ien: 7819)
+    assert_equal CapturedReplies.flow_calls(ORQQPL_SLUG, flow), detail_calls(client)
+  end
+
   # GETCOMM^ORQQPL2: one line per active note, the text alone.
   def test_comments_reads_each_note
     client = replay_orqqpl("comments")

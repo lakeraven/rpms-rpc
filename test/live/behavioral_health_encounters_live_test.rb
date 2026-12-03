@@ -138,8 +138,8 @@ class BehavioralHealthEncountersLiveTest < LiveSpec::Test
   end
 
   def test_the_note_field_goes_through_tiu_and_a_seeded_record_points_at_no_document
-    assert_equal 1108, E.tiu_field(3101), "a new record's SOAP note is edited through TIU field 1108"
-    assert_equal 1108, E.tiu_field(3101, record_ien: SIGNED_VISIT), "the seeded note is TIU-backed, not word processing"
+    assert_equal 1108, E.tiu_field(DFN, 3101), "a new record's SOAP note is edited through TIU field 1108"
+    assert_equal 1108, E.tiu_field(DFN, 3101, record_ien: SIGNED_VISIT), "the seeded note is TIU-backed, not word processing"
     assert_nil E.tiu_document(DFN, SIGNED_VISIT, tiu_field: 1108), "SEEDBH files the note in the record, not as a TIU document"
   end
 
