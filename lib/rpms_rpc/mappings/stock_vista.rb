@@ -178,12 +178,12 @@ module RpmsRpc
     # these mappings will get raw strings + simple keyed rows respectively.
 
     # Best-effort field positions pending broker trace capture for
-    # problem_clinic_search / problem_provider_list / problem_edit_load —
-    # wire formats below mirror the closest analogous ORQQPL RPC
-    # (problem_list) and the standard VistA "IEN^DESCRIPTION..." convention.
-    # Refine when trace capture lands. problem_audit_history,
-    # problem_comments, problem_detail and problem_lex_search are read from
-    # captured replies (#821, #872).
+    # problem_clinic_search / problem_provider_list — wire formats below
+    # mirror the closest analogous ORQQPL RPC (problem_list) and the standard
+    # VistA "IEN^DESCRIPTION..." convention. Refine when trace capture lands.
+    # problem_audit_history, problem_comments, problem_detail,
+    # problem_edit_load and problem_lex_search are read from captured replies
+    # (#821, #872, #957).
 
     # HIST^ORQQPL2: a count line, then "date^text" rows (Problem.audit_history).
     DataMapper.define(:problem_audit_history) do |m|
@@ -213,12 +213,74 @@ module RpmsRpc
       m.text_blob :detail_text
     end
 
+    # EDLOAD(RETURN,DA,GMPROV,GMPVAMC) (ORQQPL1.m:83-90): the problem's fields
+    # as GETFLDS^GMPLEDT3 reads them (GMPLEDT3.m:40-61), one line per field,
+    # TYPE $C(254) FIELD $C(254) VALUE (LOADFLDS, ORQQPL1.m:92-108). The lines
+    # come in two complete sets, NEW first: NEW is GMPFLD, the copy an edit
+    # changes, and ORG is GMPORIG, the values on file; GETFLDS copies one into
+    # the other, so at load they hold the same values. FIELD is a PROBLEM
+    # (#9000011) field number, below; VALUE is internal^external
+    # (GMPLEDT3.m:43-51), or empty for an empty field. Each set ends with the
+    # notes: FIELD "10,0" carries their count and "10,n" one note, below.
+    # Problem.edit_load reads the lines through these tables.
     DataMapper.define(:problem_edit_load) do |m|
       m.rpc "ORQQPL EDIT LOAD"
-      m.field 0, :ien
-      m.field 1, :status
-      m.field 2, :description
     end
+
+    # FIELD => [attribute, how VALUE reads], for every field GETFLDS sends
+    # (GMPLEDT3.m:43; LOADFLDS stops at 10, so 80001-80005 are never sent).
+    # Names are the PROBLEM file's; 1.17 and 1.18 are not in the IHS file, so
+    # they always arrive empty, and are named from GMPLEDT3's prompts (FLDS).
+    # :pointer is { ien:, name: }, the name being the external value, the
+    # pointed-to entry's .01 (an ICD DIAGNOSIS (#80) entry's is its code).
+    # :set is { code:, name: }. 1.02 is the code alone: GETFLDS sends no
+    # external for it (GMPLEDT3.m:49). The dates read their internal value,
+    # so an imprecise date (no day) is nil, as in problem_list. :boolean is
+    # a YES/NO field, 1 or 0 (the externals GETFLDS sends for 1.11-1.18 are
+    # labels of the field, not its value, GMPLEDT3.m:53-54).
+    PROBLEM_EDIT_LOAD_FIELDS = {
+      ".01" => [ :diagnosis, :pointer ],
+      ".03" => [ :date_last_modified, :fileman_datetime ],
+      ".05" => [ :provider_narrative, :pointer ],
+      ".08" => [ :date_entered, :fileman_date ],
+      ".12" => [ :status, :set ],
+      ".13" => [ :date_of_onset, :fileman_date ],
+      "1.01" => [ :problem, :pointer ],
+      "1.02" => [ :condition, :string ],
+      "1.05" => [ :responsible_provider, :pointer ],
+      "1.06" => [ :service, :pointer ],
+      "1.07" => [ :date_resolved, :fileman_date ],
+      "1.08" => [ :clinic, :pointer ],
+      "1.09" => [ :date_recorded, :fileman_date ],
+      "1.1" => [ :service_connected, :boolean ],
+      "1.11" => [ :agent_orange_exposure, :boolean ],
+      "1.12" => [ :ionizing_radiation_exposure, :boolean ],
+      "1.13" => [ :persian_gulf_exposure, :boolean ],
+      "1.14" => [ :priority, :set ],
+      "1.15" => [ :head_and_or_neck_cancer, :boolean ],
+      "1.16" => [ :military_sexual_trauma, :boolean ],
+      "1.17" => [ :combat_vet, :boolean ],
+      "1.18" => [ :shipboard_hazard_and_defense, :boolean ]
+    }.freeze
+
+    # A note line's VALUE, by piece: the note's 0 node in the NOTE multiple
+    # (#9000011.1111), with piece 2 set to the entry in the problem's NOTE
+    # FACILITY multiple that holds it (GMPLEDT3.m:58-60), and then the
+    # author's name, appended after one more caret (ORQQPL1.m:101-106), so it
+    # is always the last piece. Only the notes GMPROV wrote at GMPVAMC are
+    # sent (GMPLEDT3.m:55-57). Pieces 7-9 are set only on a note entered in
+    # error. :author is { ien:, name: }.
+    PROBLEM_EDIT_LOAD_NOTE_PIECES = [
+      [ :number, :integer ],
+      [ :facility_entry, :integer ],
+      [ :narrative, :string ],
+      [ :status, :string ],
+      [ :date_added, :fileman_date ],
+      [ :author, :pointer ],
+      [ :entered_in_error_by, :integer ],
+      [ :reason_entered_in_error, :string ],
+      [ :entered_by, :integer ]
+    ].freeze
 
     DataMapper.define(:problem_init_patient) do |m|
       m.rpc "ORQQPL INIT PT"

@@ -4,6 +4,7 @@ require "date"
 require_relative "../shape"
 require_relative "../mappings"
 require_relative "../context_scope"
+require_relative "../reply"
 require_relative "ddr_fileman"
 
 module RpmsRpc
@@ -426,12 +427,30 @@ module RpmsRpc
     # One of the patient's problems only (rpms-rpc#919): nil for an IEN the
     # patient's list does not give (patients_problem?), with only the list
     # sent.
+    #
+    # The reply is the problem's fields twice (the :problem_edit_load
+    # mapping): :new, the copy an edit changes, and :original, the values on
+    # file, the same at load. Each holds every field GETFLDS sends, by
+    # Mappings::PROBLEM_EDIT_LOAD_FIELDS, nil when empty, and :notes, the
+    # notes this provider wrote at this institution
+    # (PROBLEM_EDIT_LOAD_NOTE_PIECES):
+    #
+    #   edit_load(990055, 148, provider_duz: 206, institution_ien: 7819)
+    #   => { new: { diagnosis: { ien: 504091, name: "F32.9" },
+    #               status: { code: "A", name: "CHRONIC" }, date_of_onset: #<Date 2026-11-01>, ...,
+    #               notes: [ { number: 1, narrative: "Entered in error", status: "A",
+    #                          author: { ien: 206, name: "PROFILE,MD" }, ... } ] },
+    #        original: { ... } }
+    #
+    # $C(254), the byte that separates TYPE, FIELD and VALUE, is not UTF-8,
+    # so it arrives replaced (Reply). That alone is not an alteration: the
+    # result says altered: true only when a VALUE held a replaced byte.
     def edit_load(dfn, ien, provider_duz:, institution_ien:)
       raise ArgumentError, "provider_duz is required (got nil)" if provider_duz.nil?
       raise ArgumentError, "institution_ien is required (got nil)" if institution_ien.nil?
       return nil unless patients_problem?(dfn, ien)
 
-      DataMapper.problem_edit_load.fetch_one(ien.to_s, provider_duz.to_s, institution_ien.to_s)
+      edit_load_sets(DataMapper.problem_edit_load.lines!(ien.to_s, provider_duz.to_s, institution_ien.to_s))
     end
     shape :edit_load, resource: "problems", verb: "GET",
                       path: "/patients/{dfn}/problems/{ien}/institutions/{institution_ien}/edit-load"
@@ -554,6 +573,60 @@ module RpmsRpc
     end
 
     def in_context(&) = ContextScope.scoped(RpmsRpc.client, CONTEXT, &)
+
+    # EDLOAD's TYPE to the set it names (ORQQPL1.m:87-88).
+    EDIT_LOAD_SETS = { "NEW" => :new, "ORG" => :original }.freeze
+    # $C(254): U+00FE, or U+FFFD where it arrived as the lone byte 0xFE,
+    # which is not UTF-8 and so is replaced (Reply).
+    EDIT_LOAD_DELIMITER = Regexp.union(254.chr(Encoding::UTF_8), Reply::REPLACEMENT)
+
+    # { new:, original: } from EDLOAD's lines, plus altered: true when a
+    # VALUE held a replaced byte; nil when no line names a set. Each set has
+    # every field's key, in GETFLDS's order, then :notes.
+    def edit_load_sets(lines)
+      sets = {}
+      altered = false
+      lines.each do |line|
+        type, field, value = line.split(EDIT_LOAD_DELIMITER, 3)
+        set = EDIT_LOAD_SETS[type]
+        next if set.nil? || value.nil?
+
+        altered ||= value.include?(Reply::REPLACEMENT)
+        fields = (sets[set] ||= Mappings::PROBLEM_EDIT_LOAD_FIELDS.values.to_h { |name, _| [ name, nil ] }.merge(notes: []))
+        if field.start_with?("10,")
+          fields[:notes] << edit_load_note(value) unless field == "10,0"
+        elsif (name, kind = Mappings::PROBLEM_EDIT_LOAD_FIELDS[field])
+          fields[name] = edit_load_value(value.split("^", 2), kind)
+        end
+      end
+      return nil if sets.empty?
+
+      altered ? sets.merge(altered: true) : sets
+    end
+
+    # One note line's VALUE: the 0 node's pieces, then the author's name.
+    def edit_load_note(value)
+      *node, author_name = value.split("^", -1)
+      Mappings::PROBLEM_EDIT_LOAD_NOTE_PIECES.each_with_index.to_h do |(name, kind), i|
+        [ name, edit_load_value([ node[i], author_name ], kind) ]
+      end
+    end
+
+    # [internal, external] as KIND reads it (PROBLEM_EDIT_LOAD_FIELDS); nil
+    # for an empty internal value.
+    def edit_load_value((internal, external), kind)
+      return nil if internal.to_s.empty?
+
+      case kind
+      when :pointer then { ien: internal.to_i, name: external.to_s.empty? ? nil : external }
+      when :set then { code: internal, name: external.to_s.empty? ? nil : external }
+      when :integer then internal.to_i
+      when :fileman_date then FilemanDateParser.parse_date(internal)
+      when :fileman_datetime then FilemanDateParser.parse_datetime_or_date(internal)
+      when :boolean then internal == "1"
+      else internal
+      end
+    end
 
     # The status names PROB^BGOPROB3 files (BGOPROB3.m:115), keyed by the
     # lower-cased name and by the .12 internal letter each files as. Any other

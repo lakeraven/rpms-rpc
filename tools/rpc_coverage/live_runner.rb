@@ -507,6 +507,17 @@ cases["Problem.details"] = -> { RpmsRpc::Problem.details(d, ctx[:problem]) } if 
 cases["Problem.audit_history"] = -> { RpmsRpc::Problem.audit_history(d, ctx[:problem]) } if ctx[:problem]
 cases["Problem.integrated_entry"] = -> { RpmsRpc::Problem.integrated_entry(d, ctx[:problem]) } if ctx[:problem]
 cases["Problem.duplicate_check"] = -> { RpmsRpc::Problem.duplicate_check(d, ctx[:snomed]) } if ctx[:snomed]
+# The problem edit load (#957) takes the same problem, the signed-on provider, and the facility the problem is numbered
+# under (LOCATION .06, an INSTITUTION), where GETFLDS^GMPLEDT3 looks for the provider's notes.
+if ctx[:problem]
+  numbered_at = run.call("DdrFileman.gets_entry(PROBLEM, the discovered patient's first)") do
+    RpmsRpc::DdrFileman.gets_entry(file: "9000011", iens: "#{ctx[:problem]},", fields: ".06", flags: "I")
+  end
+  institution = numbered_at&.dig(:fields, ".06", :internal).to_s
+  if institution.match?(/\A[1-9]\d*\z/)
+    cases["Problem.edit_load"] = -> { RpmsRpc::Problem.edit_load(d, ctx[:problem], provider_duz: duz, institution_ien: institution) }
+  end
+end
 cases["Reminders.education_topics"] = -> { RpmsRpc::Reminders.education_topics(ctx[:reminder]) } if ctx[:reminder]
 cases["Reminders.web_references"] = -> { RpmsRpc::Reminders.web_references(ctx[:reminder]) } if ctx[:reminder]
 cases["NoteTemplate.items"] = -> { RpmsRpc::NoteTemplate.items(ctx[:template]) } if ctx[:template]
@@ -548,8 +559,7 @@ cases["ClinicalEvent.pce_for_note"] = -> { RpmsRpc::ClinicalEvent.pce_for_note(c
 # empty on the demo data: the problem comments (no problem note on file), the order action text (none for any demo
 # order), the date of death and primary care (no deceased patient, no team), the referrals on a visit (no V REFERRAL),
 # the clinical reviews on a visit (none filed), the immunization registry case and state forecast run, the saved
-# terminology preferences, and the refill request reads (no refill request on file). Also left out: the problem edit
-# load, which answers, but whose mapping still reads only the first line of its field list.
+# terminology preferences, and the refill request reads (no refill request on file).
 flag_on_file = run.call("DdrFileman.lister(PRF ASSIGNMENT, active)") do
   RpmsRpc::DdrFileman.lister(file: "26.13", fields: ".01", flags: "IP", max: "1", screen: "I $P($G(^DGPF(26.13,Y,0)),U,3)=1")
 end

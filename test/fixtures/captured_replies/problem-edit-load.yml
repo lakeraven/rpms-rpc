@@ -1,0 +1,84 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb problem-edit-load.rb.
+---
+rpc: ORQQPL EDIT LOAD
+entry_point: EDLOAD^ORQQPL1
+release_tag: bcer-9.0-20261203-78e84d9-ydb
+image: ghcr.io/lakeraven/openrpms@sha256:6a75cf839b72cc0c40db6965457416364a4441959b2e28b9da11386a220be716
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROFILE,MD (PMD123, a published demo pair; DUZ 206)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-12-03T06:57:17Z'
+note: 'Setup files one problem for synthetic DFN 990055 (Problem.add: ICD F32.9, location
+  7819, Chronic), removes it (ORQQPL DELETE, reason ''Entered in error'', filed as
+  PROFILE,MD''s note at 7819) and puts it back (ORQQPL REPLACE). Problem 1 is DEMO,PATIENT
+  TWO''s (DFN 99902), a seeded problem with no note.'
+captures:
+- name: edit_load_seed/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '99902'
+  - ''
+  context: edit_load of seeded problem 1 for its patient, DFN 99902, as provider 206
+    at 7819
+  raw_return: "5\01^*TYPE 2 DIABETES MELLITUS^A^Invalid Code (not found in the ICD-9-CM
+    system)^3230410^3261203.022237^^^#^^^ORQQPL DETAIL^#\r2^*ESSENTIAL HYPERTENSION^A^Invalid
+    Code (not found in the ICD-9-CM system)^3240905^3261203.022237^^^#^^^ORQQPL DETAIL^#\r"
+  sha256: 6b54bc5f6c20b05e1600d6387c3650f50d8590c459b716f6cd2148a6d08bf4a3
+- name: edit_load_seed/2
+  rpc: ORQQPL EDIT LOAD
+  inputs:
+  - '1'
+  - '206'
+  - '7819'
+  context: edit_load of seeded problem 1 for its patient, DFN 99902, as provider 206
+    at 7819
+  raw_return: !binary |-
+    NgBORVf+LjAx/jUwMzEyNl5FMTEuOQ1ORVf+LjAz/jMyNjEyMDMuMDIyMjM3XjEyLzMvMjYNTkVX/i4wNf4xXipUWVBFIDIgRElBQkVURVMgTUVMTElUVVMNTkVX/i4wOP4zMjYxMjAzXjEyLzMvMjYNTkVX/i4xMv5BXkNIUk9OSUMNTkVX/i4xM/4zMjMwNDEwXjQvMTAvMjMNTkVX/jEuMDH+DU5FV/4xLjAy/g1ORVf+MS4wNf4xMl5ERU1PLERPQ1RPUg1ORVf+MS4wNv4NTkVX/jEuMDf+DU5FV/4xLjA4/g1ORVf+MS4wOf4zMjYxMjAzXjEyLzMvMjYNTkVX/jEuMf4NTkVX/jEuMTH+DU5FV/4xLjEy/g1ORVf+MS4xM/4NTkVX/jEuMTT+DU5FV/4xLjE1/g1ORVf+MS4xNv4NTkVX/jEuMTf+DU5FV/4xLjE4/g1ORVf+MTAsMP4wXg1PUkf+LjAx/jUwMzEyNl5FMTEuOQ1PUkf+LjAz/jMyNjEyMDMuMDIyMjM3XjEyLzMvMjYNT1JH/i4wNf4xXipUWVBFIDIgRElBQkVURVMgTUVMTElUVVMNT1JH/i4wOP4zMjYxMjAzXjEyLzMvMjYNT1JH/i4xMv5BXkNIUk9OSUMNT1JH/i4xM/4zMjMwNDEwXjQvMTAvMjMNT1JH/jEuMDH+DU9SR/4xLjAy/g1PUkf+MS4wNf4xMl5ERU1PLERPQ1RPUg1PUkf+MS4wNv4NT1JH/jEuMDf+DU9SR/4xLjA4/g1PUkf+MS4wOf4zMjYxMjAzXjEyLzMvMjYNT1JH/jEuMf4NT1JH/jEuMTH+DU9SR/4xLjEy/g1PUkf+MS4xM/4NT1JH/jEuMTT+DU9SR/4xLjE1/g1PUkf+MS4xNv4NT1JH/jEuMTf+DU9SR/4xLjE4/g1PUkf+MTAsMP4wXg0=
+  sha256: 653c7b60a963ccaa6e074e072ab8e783cad6bb744e2ea626d3aa6829e6b90ed8
+- name: edit_load_filed/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '990055'
+  - ''
+  context: 'edit_load of the problem setup filed, as provider 206 at 7819: its fields
+    and 206''s note'
+  raw_return: "5\0145^*GENERAL ADULT MEDICAL EXAMINATION^A^Invalid Code (not found
+    in the ICD-9-CM system)^3260601^3261203.022309^^^#^^^ORQQPL DETAIL^#\r148^*SYNTH
+    CAPTURE EDIT LOAD^A^Invalid Code (not found in the ICD-9-CM system)^3261101^3261203^^^#^^^ORQQPL
+    DETAIL^#\r"
+  sha256: 96f0e0359917522293914b1bd991515f66447d9f1f86f3717db4e85f2933f274
+- name: edit_load_filed/2
+  rpc: ORQQPL EDIT LOAD
+  inputs:
+  - '148'
+  - '206'
+  - '7819'
+  context: 'edit_load of the problem setup filed, as provider 206 at 7819: its fields
+    and 206''s note'
+  raw_return: !binary |-
+    NgBORVf+LjAx/jUwNDA5MV5GMzIuOQ1ORVf+LjAz/jMyNjEyMDNeMTIvMy8yNg1ORVf+LjA1/jI1XipTWU5USCBDQVBUVVJFIEVESVQgTE9BRA1ORVf+LjA4/jMyNjEyMDNeMTIvMy8yNg1ORVf+LjEy/kFeQ0hST05JQw1ORVf+LjEz/jMyNjExMDFeMTEvMS8yNg1ORVf+MS4wMf4NTkVX/jEuMDL+UA1ORVf+MS4wNf4NTkVX/jEuMDb+DU5FV/4xLjA3/g1ORVf+MS4wOP4NTkVX/jEuMDn+DU5FV/4xLjH+DU5FV/4xLjEx/g1ORVf+MS4xMv4NTkVX/jEuMTP+DU5FV/4xLjE0/kNeQ0hST05JQw1ORVf+MS4xNf4NTkVX/jEuMTb+DU5FV/4xLjE3/g1ORVf+MS4xOP4NTkVX/jEwLDD+MV4NTkVX/jEwLDH+MV4xXkVudGVyZWQgaW4gZXJyb3JeQV4zMjYxMjAzXjIwNl5QUk9GSUxFLE1EDU9SR/4uMDH+NTA0MDkxXkYzMi45DU9SR/4uMDP+MzI2MTIwM14xMi8zLzI2DU9SR/4uMDX+MjVeKlNZTlRIIENBUFRVUkUgRURJVCBMT0FEDU9SR/4uMDj+MzI2MTIwM14xMi8zLzI2DU9SR/4uMTL+QV5DSFJPTklDDU9SR/4uMTP+MzI2MTEwMV4xMS8xLzI2DU9SR/4xLjAx/g1PUkf+MS4wMv5QDU9SR/4xLjA1/g1PUkf+MS4wNv4NT1JH/jEuMDf+DU9SR/4xLjA4/g1PUkf+MS4wOf4NT1JH/jEuMf4NT1JH/jEuMTH+DU9SR/4xLjEy/g1PUkf+MS4xM/4NT1JH/jEuMTT+Q15DSFJPTklDDU9SR/4xLjE1/g1PUkf+MS4xNv4NT1JH/jEuMTf+DU9SR/4xLjE4/g1PUkf+MTAsMP4xXg1PUkf+MTAsMf4xXjFeRW50ZXJlZCBpbiBlcnJvcl5BXjMyNjEyMDNeMjA2XlBST0ZJTEUsTUQN
+  sha256: accd9466a9f687ee62a8b08d7fbf228eb59b20d3c1e476d1e2e2f7ed6c9d7411
+- name: edit_load_filed_another_provider/1
+  rpc: ORQQPL LIST
+  inputs:
+  - '990055'
+  - ''
+  context: 'edit_load of the problem setup filed, as provider 12 at 7819: 206''s note
+    is not 12''s'
+  raw_return: "5\0145^*GENERAL ADULT MEDICAL EXAMINATION^A^Invalid Code (not found
+    in the ICD-9-CM system)^3260601^3261203.022309^^^#^^^ORQQPL DETAIL^#\r148^*SYNTH
+    CAPTURE EDIT LOAD^A^Invalid Code (not found in the ICD-9-CM system)^3261101^3261203^^^#^^^ORQQPL
+    DETAIL^#\r"
+  sha256: 96f0e0359917522293914b1bd991515f66447d9f1f86f3717db4e85f2933f274
+- name: edit_load_filed_another_provider/2
+  rpc: ORQQPL EDIT LOAD
+  inputs:
+  - '148'
+  - '12'
+  - '7819'
+  context: 'edit_load of the problem setup filed, as provider 12 at 7819: 206''s note
+    is not 12''s'
+  raw_return: !binary |-
+    NgBORVf+LjAx/jUwNDA5MV5GMzIuOQ1ORVf+LjAz/jMyNjEyMDNeMTIvMy8yNg1ORVf+LjA1/jI1XipTWU5USCBDQVBUVVJFIEVESVQgTE9BRA1ORVf+LjA4/jMyNjEyMDNeMTIvMy8yNg1ORVf+LjEy/kFeQ0hST05JQw1ORVf+LjEz/jMyNjExMDFeMTEvMS8yNg1ORVf+MS4wMf4NTkVX/jEuMDL+UA1ORVf+MS4wNf4NTkVX/jEuMDb+DU5FV/4xLjA3/g1ORVf+MS4wOP4NTkVX/jEuMDn+DU5FV/4xLjH+DU5FV/4xLjEx/g1ORVf+MS4xMv4NTkVX/jEuMTP+DU5FV/4xLjE0/kNeQ0hST05JQw1ORVf+MS4xNf4NTkVX/jEuMTb+DU5FV/4xLjE3/g1ORVf+MS4xOP4NTkVX/jEwLDD+MF4NT1JH/i4wMf41MDQwOTFeRjMyLjkNT1JH/i4wM/4zMjYxMjAzXjEyLzMvMjYNT1JH/i4wNf4yNV4qU1lOVEggQ0FQVFVSRSBFRElUIExPQUQNT1JH/i4wOP4zMjYxMjAzXjEyLzMvMjYNT1JH/i4xMv5BXkNIUk9OSUMNT1JH/i4xM/4zMjYxMTAxXjExLzEvMjYNT1JH/jEuMDH+DU9SR/4xLjAy/lANT1JH/jEuMDX+DU9SR/4xLjA2/g1PUkf+MS4wN/4NT1JH/jEuMDj+DU9SR/4xLjA5/g1PUkf+MS4x/g1PUkf+MS4xMf4NT1JH/jEuMTL+DU9SR/4xLjEz/g1PUkf+MS4xNP5DXkNIUk9OSUMNT1JH/jEuMTX+DU9SR/4xLjE2/g1PUkf+MS4xN/4NT1JH/jEuMTj+DU9SR/4xMCww/jBeDQ==
+  sha256: dff568d595341a0851a12643b4403350d799e12333be01191b1e38c99ed21675
