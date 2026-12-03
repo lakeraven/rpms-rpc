@@ -88,6 +88,48 @@ module RpmsRpc
     end
     shape :profile, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/profile"
 
+    # The kind of a BEHORXCV LIST row, by the end of its id: R;O a
+    # prescription (#52), P;O a pending outpatient order (#52.41), N;O a
+    # non-VA medication (OCL^PSOORRL, PSOORRL.m:21, :42, :122), ;I an
+    # inpatient order (OCL^PSJORRE), ;E an outside medication on a
+    # historical visit (V MEDICATION, BEHORXCV.m:15-20).
+    COVER_SHEET_KINDS = { "R;O" => :prescription, "P;O" => :pending, "N;O" => :non_va, ";I" => :inpatient, ";E" => :outside }.freeze
+
+    # The patient's medications as VueCentric's Cover Sheet lists them:
+    # BEHORXCV LIST (LIST^BEHORXCV), in CIAV VUECENTRIC.
+    #
+    #   cover_sheet(dfn)
+    #     => [{ order_id:, kind:, name:, status:, stop_date:, refills_remaining:,
+    #           order_ien:, last_filled:, days_supply:, quantity:, start_date:,
+    #           renewal: }, ...]
+    #
+    # OCL^PSOORRL's rows over its default range (the last 120 days), as
+    # ORWPS ACTIVE reads them, then each V MEDICATION of the patient on a
+    # historical visit with no prescription of its own (BEHORXCV.m:6-20). A
+    # row (PSOORRL.m:21-25) is the id, the drug, the stop date (4), refills
+    # remaining (5), the ORDER (#100) IEN (8), the status (9; a held one
+    # reads "ACTIVE/SEE DETAILS", patch 033006), last filled (10), days
+    # supply (11), quantity (12), and the issue date (15): an inpatient
+    # order's START DATE (#100, piece 7), an outside medication's visit
+    # date. renewal is a pending order's renewal flag (14). kind is
+    # COVER_SHEET_KINDS', nil for an id of another shape. A blank piece is
+    # nil. [] for none, and for an id that is not a positive integer, with
+    # nothing sent.
+    def cover_sheet(dfn)
+      return [] unless dfn.to_s.match?(/\A[1-9]\d*\z/)
+
+      DataMapper.medication_cover_sheet.lines!(dfn.to_s).map do |line|
+        pieces = line.split("^", -1)
+        value = ->(i) { pieces[i].to_s.strip.empty? ? nil : pieces[i].strip }
+        id = pieces[0].to_s
+        { order_id: id, kind: COVER_SHEET_KINDS.find { |suffix, _| id.end_with?(suffix) }&.last, name: value[1],
+          status: value[8], stop_date: FilemanDateParser.parse_date(pieces[3].to_s), refills_remaining: value[4],
+          order_ien: value[7]&.to_i, last_filled: FilemanDateParser.parse_date(pieces[9].to_s), days_supply: value[10],
+          quantity: value[11], start_date: FilemanDateParser.parse_date(pieces[14].to_s), renewal: pieces[13] == "1" }
+      end
+    end
+    shape :cover_sheet, resource: "medications", verb: "GET", path: "/patients/{dfn}/medications/cover-sheet"
+
     # A medication's id as ORQQPS LIST gives it, piece 1 of a row: the
     # order or prescription number, a kind letter, ";", and O (outpatient)
     # or I (inpatient). PSOORRL writes "<IFN>R;O", "<IFN>P;O" and

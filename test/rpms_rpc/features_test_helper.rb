@@ -118,6 +118,8 @@ module FeaturesTestHelper
       "IHS coded active problems read by Problem.coded_active; outside the stock-VistA ORQQPL workflow",
     "BGOPROB2 DUPCHK" =>
       "IHS duplicate check read by Problem.duplicate_check before an add; outside the stock-VistA ORQQPL workflow",
+    "BEHOPLCV LIST" =>
+      "IHS Cover Sheet problem list read by Problem.cover_sheet (LIST^GMPLUTL3 with SNOMED CT); outside the stock-VistA ORQQPL workflow",
     "DDR GETS ENTRY DATA" =>
       "Problem.update/delete read the PROBLEM entry before writing and every write reads it back (#527)"
   }.freeze

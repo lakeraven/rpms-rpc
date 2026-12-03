@@ -14,11 +14,11 @@ A web client that keeps them stays tied to VueCentric's option, so each one shou
 This ADR is the short list that analysis feeds: which VueCentric-only RPCs the gem keeps today, and why.
 
 The list is computed, not kept by hand: an RPC is on it when `lib/rpms_rpc/required_rpcs.json` names it and the broker-option inventory of the openrpms release under test (`<tag>-contexts_19_05.txt`, fetched by `rake openrpms:fetch`, rpms-rpc#724) lists it in `CIAV VUECENTRIC` only.
-On `bcer-9.0-20261203-78e84d9-ydb` that is 89 RPCs.
+On `bcer-9.0-20261203-78e84d9-ydb` that is 102 RPCs.
 
 ## Decision
 
-1. The gem keeps the 89 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
+1. The gem keeps the 102 RPCs below. Each row names the module that sends it, why no stock route is used yet, and the route that would replace it.
 2. A VueCentric-only RPC is added to the gem only with a row here, in the same change. `test/rpms_rpc/vuecentric_only_rpcs_test.rb` fails when `required_rpcs.json` gains one this table does not list, and when the table lists one that is no longer VueCentric-only or no longer sent.
 3. The problem-list writes and the psych CPT are decided, not pending: problem writes stay on `BGOPROB SET` / `BGOPROB DEL` (#527), and the CPT is filed through `BEHOENPC SAVE` (#524). Both are live-proven.
 4. Leaving one of these for a stock route takes its own change: the stock route proven live, the RPC gone from `required_rpcs.json`, and its row deleted.
@@ -31,27 +31,40 @@ On `bcer-9.0-20261203-78e84d9-ydb` that is 89 RPCs.
 | `APSPESG GETREC` | `RpmsRpc::RefillRequest` | As above. | DDR GETS ENTRY DATA on #9009033.91 1.1, 1.4, 1.5 and its subfiles 2 and 3, unverified. |
 | `APSPESG QUEVWCNT` | `RpmsRpc::RefillRequest` | As above; the count VueCentric's refill request event reads. | DDR LISTER on #9009033.91 by the F index, statuses 4 and 5, unverified. |
 | `APSPESG1 DETAIL` | `RpmsRpc::RefillRequest` | As above; the detail pane text `DISPHL7^APSPESG1` writes from the request and its HL7 message. | The web tier composes it from the entry and its HL7 MESSAGE (5), unverified. |
+| `BEHOARCV LIST` | `RpmsRpc::Allergy` | The patient's allergies as the Cover Sheet lists them (`LIST^BEHOARCV`), with whether the user may sign each, its sign-off or verified status, its inactivation date and the Unassessable reason. `ORQQAL LIST` (`Allergy.for_patient`) lists the entries without those. | `ORQQAL LIST` plus DDR reads of #120.8 and #120.86, unverified. |
 | `BEHOART SIGNLIST` | `RpmsRpc::Allergy` | The allergy entries the signed-on user must sign or may verify (`$$CANSIGN` / `$$CANVERIF^BEHOART`); no stock sign-list RPC checked. | DDR LISTER on #120.8 plus the GMRA verify rules, unverified. |
 | `BEHOCACV LIST` | `RpmsRpc::Patient` | The patient's postings behind the CWAD letters: TIU postings (`ENCOVER^TIUPP3`) and active record flags in one list. Not compared with `ORQQPP LIST`. | `ORQQPP LIST` for the TIU postings plus `ORPRF HASFLG` for the flags, unverified. |
 | `BEHOCCD GETREF` | `RpmsRpc::Phr` | PHR and C-CDA reads; no stock RPC outside `CIAV VUECENTRIC` serves them. | None planned for December; the C-CDA is built in Rails. |
 | `BEHOCCD PHR` | `RpmsRpc::Phr` | As above. | As above. |
 | `BEHOCIR GETNUM` | `RpmsRpc::Phr` | As above. | As above. |
 | `BEHOCIR1 GETCCDS` | `RpmsRpc::Phr` | As above. | As above. |
+| `BEHOENCV LIST` | `RpmsRpc::Encounter` | `VISITLST^BEHOENCX` over the site's search range with every appointment not checked in, as the Cover Sheet lists them; as for `BEHOENCX VISITLST`. | As for `BEHOENCX VISITLST`. |
 | `BEHOENCX CHKVISIT` | `RpmsRpc::Encounter` | The visit-context calls VueCentric makes; the stock routes that create a visit are package writes, not yet verified on a running image. | `BSDX CHECKIN APPOINTMENT` (creates the visit when the clinic's flag is set) or `AMHG SAVE VISIT` for BH. |
+| `BEHOENCX CLINLOC` | `RpmsRpc::Location` | Active clinics after a name, with the IHS clinic service category (`HOSPLOC^BEHOENCX`). `ORWU CLINLOC` (`OR CPRS GUI CHART`) lists clinics without it. | `ORWU CLINLOC` plus a read of the clinic service category, unverified. |
 | `BEHOENCX FETCH` | `RpmsRpc::Encounter`, `RpmsRpc::Scheduling` | As above. | As above. |
 | `BEHOENCX GETPRV` | `RpmsRpc::Encounter` | A visit's providers by visit string; the visit-context calls above. | DDR LISTER on V PROVIDER (#9000010.06), unverified. |
 | `BEHOENCX GETVISIT` | `RpmsRpc::BehavioralHealth::Encounters`, `RpmsRpc::ChiefComplaint`, `RpmsRpc::ClinicalReview`, `RpmsRpc::Encounter`, `RpmsRpc::Measurement`, `RpmsRpc::PatientEducation`, `RpmsRpc::Phr`, `RpmsRpc::Pov` | As above. | As above. |
+| `BEHOENCX ISSTOPCD` | `RpmsRpc::Location` | Whether a location's AMIS stop code is a given one (`ISSTOPCD^BEHOENCX`); no stock RPC checked. | DDR GETS ENTRY DATA on #44 field 8 and #40.7 field 1, unverified. |
 | `BEHOENCX VISITLST` | `RpmsRpc::Encounter` | `VISITLST^BEHOENCX` lists the patient's visits with the IHS lock flag (`ISLOCKED^BEHOENCX`), the primary provider and a standalone flag, then appointments pending check-in (`SDA^VADPT`). `ORWCV VST` and `ORQQVS VISITS/APPTS` (`OR CPRS GUI CHART`) list visits and appointments without those fields. Not compared live. | `ORWCV VST` plus a DDR read of VISIT for the lock and provider, unverified. |
+| `BEHOENP1 EXAMCODE` | `RpmsRpc::ExamComponent` | An exam's allowed results with their codes (`VXAMR^AUPNCIX`); `BGOVEXAM GETRSLTS` answers the names alone. | As for `BGOVEXAM GETRSLTS`. |
+| `BEHOENP1 LOAD` | `RpmsRpc::Encounter` | A visit's V file entries in one read, as the encounter components load them (`LOAD^BEHOENP1`); the server binds the visit to the patient. `ORWPCE PCE4NOTE` reads a note's visit, not a visit by id. | DDR LISTER on each V file by visit, unverified. |
 | `BEHOENPC SAVE` | `RpmsRpc::Encounter`, `RpmsRpc::Procedure` | Files the visit and its V files in one call. `ORWPCE SAVE` is registered to `SAVE^CIAVCXPC`, which the build does not carry (openrpms#1042). Decided for the psych CPT (#524). `Encounter.save` files a whole encounter through it (#921); each V POV is linked to the problem list by `PROBLST^BEHOENP2`. | None outside `CIAV VUECENTRIC`. |
 | `BEHOLRCV LIST` | `RpmsRpc::Lab` | The patient's lab orders over the site's cover-sheet range (`BEHOLRCV DATE RANGE`), as VueCentric's lab cover sheet lists them; it calls stock `LIST^ORQOR1`. | `ORQOR LIST` (`LIST^ORQOR1`, `OR CPRS GUI CHART`) with the range passed by the caller, unverified. |
 | `BEHOPGAP GETGOAL` | `RpmsRpc::PatientGoal` | A patient's goals (PATIENT GOALS, #9000093) with types and reviews, as VueCentric's Patient Goals component lists them; no stock route checked. | DDR LISTER on #9000093, unverified. |
+| `BEHOPLCV LIST` | `RpmsRpc::Problem` | `LIST^GMPLUTL3`'s rows with the SNOMED CT concept and designation, as the Cover Sheet lists them. `ORQQPL LIST` (`Problem.for_patient`) lists the problems without those. | `ORQQPL LIST` plus a DDR read of PROBLEM (#9000011) 800, unverified. |
+| `BEHOPTCX PTINFO1` | `RpmsRpc::Patient` | The address (`ADD^VADPT`) and phones in one read. A stock route exists: `Patient.address` and `Patient.contact` read the same fields with DDR. | `DDR GETS ENTRY DATA` on PATIENT (#2), as `Patient.address` and `Patient.contact` read it. |
 | `BEHOPTPC GETBDP` | `RpmsRpc::Patient` | Designated provider. `ORWPT1 PRCARE` reads PCMM, which IHS sites do not fill. | DDR read of IHS PATIENT (#9000001) .14. |
 | `BEHOPTPL DOBLKP` | `RpmsRpc::PatientSelection` | VueCentric's patient lookups; behaviour not compared with a stock lookup. | `AGG LOOKUP PATIENTS` (`AGGRPC`), a candidate. |
 | `BEHOPTPL HRNLKP` | `RpmsRpc::PatientSelection` | As above. | As above. |
 | `BEHOPTPL LISTALL` | `RpmsRpc::PatientSelection` | As above. | As above. |
 | `BEHOPTPL LOOKUP` | `RpmsRpc::PatientSelection` | As above. | As above. |
+| `BEHORMCV LIST` | `RpmsRpc::Reminders` | The cover-sheet reminders evaluated (`MAIN^PXRM`), by print name, due date and last done. `ORQQPXRM REMINDERS APPLICABLE` (`Reminders.applicable`) evaluates the same list; not compared live. | `ORQQPXRM REMINDERS APPLICABLE`, unverified as a drop-in. |
+| `BEHORXCV LIST` | `RpmsRpc::Medication` | `OCL^PSOORRL`'s rows plus the outside medications on historical visits (V MEDICATION), as the Cover Sheet lists them. `ORWPS ACTIVE` reads `OCL^PSOORRL` without the outside medications. | `ORWPS ACTIVE` plus DDR LISTER on V MEDICATION (#9000010.14), unverified. |
 | `BEHORXFN GETRXS` | `RpmsRpc::Medication` | The medication profile with the IHS fields (NDC, RxNorm, indication, prescription number, chronic flag) that `ORWPS ACTIVE` does not carry. | `ORWPS ACTIVE` plus DDR reads of PRESCRIPTION (#52) for the IHS fields, unverified. |
 | `BEHOSICX SITEINFO` | `RpmsRpc::Site` | A stock route exists and is not switched to yet. | `XUS GET USER INFO` line 3 and `XUS DIVISION GET`. |
+| `BEHOUSCX HASKEYS` | `RpmsRpc::Authentication` | Key flags for a list of keys and parameters ("@NAME"), for any user, as VueCentric asks before it enables a feature. `ORWU NPHASKEY` (`held_keys`) answers keys for the signed-on user. | `ORWU NPHASKEY` for keys; XPAR reads for the parameters, unverified. |
+| `BEHOUSCX NEWPERS` | `RpmsRpc::Practitioner` | A page of NEW PERSON names with a key, date and division screen and a count. `ORWU NEWPERS` (`Practitioner.search`) has no division screen or count. | `ORWU NEWPERS`, if the division screen and count can be dropped. |
+| `BEHOUSCX USERINFO` | `RpmsRpc::Authentication` | The user's ordering class and role, signing flags and VueCentric timeouts in one read (`USERINFO^BEHOUSCX`). `ORWU USERINFO` (`OR CPRS GUI CHART`) answers the CPRS ones; not compared live. | `ORWU USERINFO` plus XPAR reads of the CIAVM timeout parameters, unverified. |
 | `BEHOVM GRID` | `RpmsRpc::Vital` | Vitals; the GMV vitals RPCs are not checked. | `AMHG SAVE MEASUREMENTS` for BH; GMV for the rest, unverified. |
 | `BEHOVM LIST` | `RpmsRpc::Vital` | As above. | As above. |
 | `BEHOVM SAVE` | `RpmsRpc::Vital` | As above. | As above. |

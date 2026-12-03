@@ -60,6 +60,35 @@ module RpmsRpc
     end
     shape :search, resource: "practitioners", verb: "GET", path: "/practitioners"
 
+    # A page of NEW PERSON (#200) names, as VueCentric's person pickers page
+    # through them: BEHOUSCX NEWPERS (NEWPERS^BEHOUSCX), in CIAV VUECENTRIC.
+    #
+    #   names_from("PROF", key: "PROVIDER", max: 10) => [{ ien:, name: }, ...]
+    #
+    # The names after +from+ on the B index, ascending (descending: true
+    # walks back), at most +max+ of them, each with its entry's IEN, as
+    # NEWPERS^BEHOUSCX lists them (BEHOUSCX.m:52-71): only holders of +key+
+    # when one is given; only users active on +active_on+ (a Date, today
+    # when nil) unless active_only: false; only users of the signed-on
+    # division, or of none, unless division_only: false. #search reads
+    # ORWU NEWPERS, which has no division, date or count. +max+ that is not
+    # a positive integer, or a key that carries "^", raises ArgumentError
+    # before anything is sent.
+    def names_from(from = "", key: nil, active_on: nil, active_only: true, division_only: true, descending: false, max: 44)
+      raise ArgumentError, "max must be a positive integer" unless max.to_s.match?(/\A[1-9]\d*\z/)
+      raise ArgumentError, "key must not carry ^" if key.to_s.include?("^")
+
+      filter = "#{'A' if active_only}#{'D' if division_only}"
+      date = active_on ? FilemanDateParser.format_date(active_on) : ""
+      DataMapper.person_names.lines!(from.to_s, descending ? "-1" : "1", key.to_s, date, filter, max.to_s).map do |line|
+        ien, name = line.split("^", 2)
+        raise Client::RpcError, "BEHOUSCX NEWPERS answered a row without a NEW PERSON IEN" unless ien.to_s.match?(/\A[1-9]\d*\z/)
+
+        { ien: ien.to_i, name: name.to_s }
+      end
+    end
+    shape :names_from, resource: "practitioners", verb: "GET", path: "/practitioners/names-from"
+
     # The roles RPMS records for one user, by NEW PERSON IEN (#167):
     #
     #   { duz:, name:, provider_class:, service_section:,

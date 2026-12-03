@@ -7,6 +7,9 @@
     "APSPESG QUEVWCNT": {
       "outcome": "ok"
     },
+    "BEHOARCV LIST": {
+      "outcome": "ok"
+    },
     "BEHOART SIGNLIST": {
       "outcome": "ok"
     },
@@ -19,7 +22,13 @@
     "BEHOCIR GETNUM": {
       "outcome": "ok"
     },
+    "BEHOENCV LIST": {
+      "outcome": "ok"
+    },
     "BEHOENCX CHKVISIT": {
+      "outcome": "ok"
+    },
+    "BEHOENCX CLINLOC": {
       "outcome": "ok"
     },
     "BEHOENCX FETCH": {
@@ -31,7 +40,16 @@
     "BEHOENCX GETVISIT": {
       "outcome": "ok"
     },
+    "BEHOENCX ISSTOPCD": {
+      "outcome": "ok"
+    },
     "BEHOENCX VISITLST": {
+      "outcome": "ok"
+    },
+    "BEHOENP1 EXAMCODE": {
+      "outcome": "ok"
+    },
+    "BEHOENP1 LOAD": {
       "outcome": "ok"
     },
     "BEHOLRCV LIST": {
@@ -40,7 +58,13 @@
     "BEHOPGAP GETGOAL": {
       "outcome": "ok"
     },
+    "BEHOPLCV LIST": {
+      "outcome": "ok"
+    },
     "BEHOPTCX PTINFO": {
+      "outcome": "ok"
+    },
+    "BEHOPTCX PTINFO1": {
       "outcome": "ok"
     },
     "BEHOPTPC GETBDP": {
@@ -58,10 +82,25 @@
     "BEHOPTPL LOOKUP": {
       "outcome": "ok"
     },
+    "BEHORMCV LIST": {
+      "outcome": "ok"
+    },
+    "BEHORXCV LIST": {
+      "outcome": "ok"
+    },
     "BEHORXFN GETRXS": {
       "outcome": "ok"
     },
     "BEHOSICX SITEINFO": {
+      "outcome": "ok"
+    },
+    "BEHOUSCX HASKEYS": {
+      "outcome": "ok"
+    },
+    "BEHOUSCX NEWPERS": {
+      "outcome": "ok"
+    },
+    "BEHOUSCX USERINFO": {
       "outcome": "ok"
     },
     "BEHOVM GRID": {
@@ -754,14 +793,14 @@
   },
   "runs": [
     {
-      "at": "2026-12-03T06:56:35Z",
-      "cases": 267,
+      "at": "2026-12-03T07:40:29Z",
+      "cases": 285,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "provider",
-      "rpms_rpc": "0.5.0 @ e29ec0ec",
+      "rpms_rpc": "0.5.0 @ ce9f1098",
       "signons": 1,
       "tally": {
-        "ok": 267
+        "ok": 285
       }
     }
   ]

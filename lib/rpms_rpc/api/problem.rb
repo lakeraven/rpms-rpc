@@ -416,6 +416,43 @@ module RpmsRpc
     end
     shape :provider_list, resource: "problems", verb: "GET", path: "/patients/{dfn}/problems/provider-list"
 
+    # STATUS BEHOPLCV LIST sends to LIST^GMPLUTL3 (GMPLVIEW("ACT"), GMPLUTL3.m:103).
+    COVER_SHEET_STATUSES = { active: "A", inactive: "I", all: "" }.freeze
+
+    # The patient's problems as VueCentric's Cover Sheet lists them: BEHOPLCV
+    # LIST (LIST^BEHOPLCV -> LIST^GMPLUTL2 -> LIST^GMPLUTL3), in CIAV
+    # VUECENTRIC.
+    #
+    #   cover_sheet(dfn, status: :active)
+    #     => [{ ien:, status:, narrative:, icd_code:, onset:, last_modified:,
+    #           service_connected:, exposures:, acute:, transcribed:,
+    #           snomed_concept:, snomed_designation: }, ...]
+    #
+    # In the problem list's order (GETPLIST^GMPLMGR1). status: :active lists
+    # every problem not INACTIVE, :inactive the inactive ones, :all both. A
+    # row (GMPLUTL3.m:84-95, :119) is the PROBLEM (#9000011) IEN, STATUS
+    # (.12, internal: A, I, or the IHS E, P, S, O), the PROVIDER NARRATIVE
+    # (.05) stripped, the ICD code when it is code-shaped
+    # (Mappings::PROBLEM_LIST_ICD_CODE_SHAPE, else nil: on an ICD-10 build
+    # the routine's ICD-9 lookup answers "Invalid Code"), DATE OF ONSET
+    # (.13) and DATE LAST MODIFIED (.03), "SC" or "NSC" or nil, the special
+    # exposures text, acute (PRIORITY 1.14 A, written "*"), transcribed
+    # (CONDITION 1.02 T, written "$" when the site shows it), and the SNOMED
+    # CT concept and designation ids (800). [] for none ("^No problems
+    # found."). Another row without an IEN raises Client::RpcError. nil, with
+    # nothing sent, for an id that is not a positive integer.
+    def cover_sheet(dfn, status: :active)
+      return nil unless ids?(dfn)
+
+      code = COVER_SHEET_STATUSES.fetch(status) { raise ArgumentError, "status must be one of #{COVER_SHEET_STATUSES.keys.join(', ')}" }
+      DataMapper.problem_cover_sheet.lines!(dfn.to_s, code).filter_map do |line|
+        next if line == "^No problems found."
+
+        cover_sheet_problem(line)
+      end
+    end
+    shape :cover_sheet, resource: "problems", verb: "GET", path: "/patients/{dfn}/problems/cover-sheet"
+
     # Formals: EDLOAD(RETURN,DA,GMPROV,GMPVAMC) (ORQQPL1.m:83) — the problem
     # IEN, then the provider DUZ, then the facility: an INSTITUTION (#4) IEN,
     # DUZ(2) in the roll-and-scroll Problem List (GMPLUTL.m:89). The pinned
@@ -709,6 +746,20 @@ module RpmsRpc
 
     def invalid_id?(value)
       value.nil? || value.to_s.strip.empty? || value.to_i <= 0
+    end
+
+    # One BEHOPLCV LIST row (see cover_sheet).
+    def cover_sheet_problem(line)
+      ien, status, narrative, icd, onset, modified, sc, exposures, acute, transcribed, concept, designation = line.split("^", -1)
+      raise Client::RpcError, "BEHOPLCV LIST answered a row without a problem IEN" unless ids?(ien)
+
+      blank = ->(piece) { piece.to_s.strip.empty? ? nil : piece.strip }
+      icd = icd.to_s.strip
+      { ien: ien.to_i, status: blank.(status), narrative: narrative.to_s.strip,
+        icd_code: icd.match?(Mappings::PROBLEM_LIST_ICD_CODE_SHAPE) ? icd : nil,
+        onset: FilemanDateParser.parse_date(onset.to_s), last_modified: FilemanDateParser.parse_datetime_or_date(modified.to_s),
+        service_connected: blank.(sc), exposures: blank.(exposures), acute: acute == "*", transcribed: transcribed == "$",
+        snomed_concept: blank.(concept), snomed_designation: blank.(designation) }
     end
 
     def ids?(*values) = values.all? { |value| value.to_s.match?(/\A[1-9]\d*\z/) }
