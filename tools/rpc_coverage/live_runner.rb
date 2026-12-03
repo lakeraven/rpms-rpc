@@ -671,6 +671,75 @@ if sched_resource
   }
   cases["Scheduling.availability"] = -> { RpmsRpc::Scheduling.availability(resources: sched_resource[:name], start_date: sched_day, end_date: sched_day + 6) }
 end
+# The discovered patient's name (LAST,FIRST), for the AGG and BMX reads that look a patient up by name.
+pt_name = Array(pts).find { |p| p[:dfn].to_s == d.to_s }&.dig(:name).to_s
+pt_last, pt_first = pt_name.split(",", 2)
+# Wrapped AGG reads with a live spec and no catalogue case before (#957), the front desk's work under AGGRPC: the
+# package's version, the division's registration parameters, the reports menu, the Mini Registration window's values for
+# the discovered patient and the file its table field picks from (read from the window's definition), a look-up in the
+# language file, the duplicate check on the discovered patient's name, AGZMENU (AG's menu key) and the insurers AG
+# lists. The discovered demo patient has no coverage, so the coverage read takes the first MEDICAID ELIGIBLE (#9000004)
+# entry's patient (.01), whose coverage AG builds from its three window reads. Left out, each answering empty on the
+# demo data: the patient's other languages (no LANGUAGES ENTRY DATE on file) and the error screen (the stock FND^AGGEDCHK
+# writes no data row, so it answers its header only). AGGRPC is the registration staff's, so a role without it (the
+# provider) is not asked.
+if ROLE.holds?(RpmsRpc::Agg::CONTEXT)
+  agg_window = Array(run.call("Agg.window_definition(Mini Registration)") { RpmsRpc::Agg.window_definition(RpmsRpc::Agg::DEFAULT_WINDOW) })
+  agg_table = agg_window.find { |f| f[:table] }&.dig(:table)
+  agg_medicaid = run.call("DdrFileman.lister(MEDICAID ELIGIBLE)") do
+    RpmsRpc::DdrFileman.lister(file: "9000004", fields: ".01", flags: "IP", max: "1")
+  end
+  agg_covered = Array(agg_medicaid && agg_medicaid[:entries]).map { |e| e[:pieces].first.to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+  cases["Agg.version_info(\"AG\")"] = -> { RpmsRpc::Agg.version_info("AG") }
+  cases["Agg.division_parameters"] = -> { RpmsRpc::Agg.division_parameters }
+  cases["Agg.reports"] = -> { RpmsRpc::Agg.reports }
+  cases["Agg.key_held(\"AGZMENU\")"] = -> { RpmsRpc::Agg.key_held("AGZMENU") }
+  cases["Agg.window_values(Mini Registration)"] = -> { RpmsRpc::Agg.window_values(window: RpmsRpc::Agg::DEFAULT_WINDOW, dfn: d) }
+  cases["Agg.table_entries(Mini Registration's table field)"] = -> { RpmsRpc::Agg.table_entries(agg_table) } if agg_table
+  cases["Agg.table_lookup(LANGUAGE, \"ENGL\")"] = -> { RpmsRpc::Agg.table_lookup(file: RpmsRpc::PatientProfile::LANGUAGE_FILE, text: "ENGL") }
+  if pt_first
+    cases["Agg.registration_candidates"] = -> { RpmsRpc::Agg.registration_candidates({ "AGGPTLNM" => pt_last, "AGGPTFNM" => pt_first }) }
+  end
+  cases["Coverage.insurers"] = -> { RpmsRpc::Coverage.insurers }
+  cases["Coverage.on_file(MEDICAID ELIGIBLE's patient)"] = -> { RpmsRpc::Coverage.on_file(agg_covered) } if agg_covered
+else
+  puts "not run: the AGG reads (#{ROLE.name} does not hold #{RpmsRpc::Agg::CONTEXT})"
+end
+# Wrapped BMX reads with a live spec and no catalogue case before (#957): the BMXNet library's own RPCs under BMXRPC,
+# which IHS's .NET clients (registration, scheduling, behavioral health, iCare) call around their own. Every broker
+# role's row holds BMXRPC, so they need no role gate. Who the user is (their name, facilities and keys, and whether
+# they hold AGZMENU), the library's version and its keep-alive; the patient reads take the discovered patient by DFN,
+# by name, and by the chart number the info read gives; the recent visits take the first VISIT on file's patient; the
+# schema reads take PATIENT (#2) for its multiples, TRIBE (#9999999.03) for its fields and the files named PATIENT to
+# PATIENTZ; the SQL reads a SELECT on the discovered patient's last name; the find, the signed-on user's own NEW PERSON
+# (#200) entry.
+bmx_user = client.signon_user.to_s
+bmx_info = run.call("Bmx.patient_info") { RpmsRpc::Bmx.patient_info(d) }
+bmx_chart = bmx_info&.dig(:hrn)
+cases["Bmx.user_name"] = -> { RpmsRpc::Bmx.user_name(duz) }
+cases["Bmx.facilities"] = -> { RpmsRpc::Bmx.facilities(duz) }
+cases["Bmx.user_keys"] = -> { RpmsRpc::Bmx.user_keys(duz) }
+cases["Bmx.holds_key?(\"AGZMENU\")"] = -> { RpmsRpc::Bmx.holds_key?("AGZMENU") }
+cases["Bmx.version(\"BMX\")"] = -> { RpmsRpc::Bmx.version("BMX") }
+cases["Bmx.alive?"] = -> { RpmsRpc::Bmx.alive? }
+cases["Bmx.banner"] = -> { RpmsRpc::Bmx.banner(d) }
+cases["Bmx.chart"] = -> { RpmsRpc::Bmx.chart(bmx_chart) } if bmx_chart
+cases["Bmx.recent_visits"] = -> { RpmsRpc::Bmx.recent_visits(ctx[:visit_dfn] || d, max: 2) }
+unless pt_name.empty?
+  cases["Bmx.find_patients"] = -> { RpmsRpc::Bmx.find_patients(pt_name) }
+  cases["Bmx.patients_from"] = -> { RpmsRpc::Bmx.patients_from(pt_name, count: 1) }
+  cases["Bmx.patient_lookup"] = -> { RpmsRpc::Bmx.patient_lookup(pt_name) }
+end
+cases["Bmx.fields(TRIBE)"] = -> { RpmsRpc::Bmx.fields(9_999_999.03) }
+cases["Bmx.multiples(PATIENT)"] = -> { RpmsRpc::Bmx.multiples(2) }
+cases["Bmx.files(PATIENT to PATIENTZ)"] = -> { RpmsRpc::Bmx.files(from: "PATIENT", to: "PATIENTZ") }
+# The last name goes into the SELECT as a literal, so only one of letters, spaces and hyphens does.
+if pt_last.to_s.match?(/\A[A-Z][A-Z -]*\z/)
+  bmx_sql = "SELECT NAME, SEX FROM PATIENT WHERE NAME LIKE '#{pt_last}%'"
+  cases["Bmx.sql(the discovered patient's last name)"] = -> { RpmsRpc::Bmx.sql(bmx_sql) }
+  cases["Bmx.sql_columns"] = -> { RpmsRpc::Bmx.sql_columns(bmx_sql) }
+end
+cases["Bmx.find(NEW PERSON, the signed-on user)"] = -> { RpmsRpc::Bmx.find(200, bmx_user, max: 1) } unless bmx_user.empty?
 
 cases.each { |name, fn| run.call(name) { fn.call } }
 

@@ -523,7 +523,7 @@ rake rpc:coverage
   excluded RPC that answered live), a malformed registry, or a sign-on code in the live evidence.
 
 The live evidence is committed in `data/rpc_coverage/live/`, one file per engine and test role:
-`iris.provider.json`, `iris.operator.json`, `ydb.provider.json`, `ydb.operator.json`.
+`iris.provider.json`, `iris.operator.json`, `ydb.provider.json`, `ydb.operator.json`, `ydb.bh_provider.json`, `ydb.scheduler.json`, `ydb.front_desk_clerk.json`.
 A file's name never carries a build, a date or a commit, so it keeps its name from one build to the next and GitHub diffs it as one file.
 Inside, `backend` is the release tag of the build the run was against, and `runs` holds the latest run's header: when it ran (`at`), the rpms-rpc version and commit (`rpms_rpc`), the role, the context, the case count and the tally of verdicts.
 `rpcs` gives each RPC the run sent its outcome, `ok` or `error` with the error text.
