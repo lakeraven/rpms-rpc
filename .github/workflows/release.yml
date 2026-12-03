@@ -1,0 +1,99 @@
+name: Release
+# A version of the gem (rpms-rpc#724). Pushing a tag vX.Y.Z creates the GitHub release vX.Y.Z, whose notes list the
+# pull requests merged since the previous version, with the two OpenAPI documents attached. A host depends on the
+# version by that tag (README, "Versions and releases").
+#
+#   release   refuses, naming why, unless the tag is v + RpmsRpc::VERSION at its commit, that commit is on main, and
+#             CI's Test and Lint passed on it; then writes the notes from git (tools/release_notes.rb), creates the
+#             release and reads it back
+#   openapi   openapi-release.yml, called: builds rpc-surface.openapi.json and client-api.openapi.json at the tag and
+#             attaches them. A release made with GITHUB_TOKEN starts no other workflow, so it is called here
+#
+# workflow_dispatch runs it again for a tag already pushed, for example after a refusal because CI had not finished.
+# A release that already exists is never replaced.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The version tag to release, already pushed (e.g. v0.5.0)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      checks: read
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          # The notes read main's history back to the previous version tag; the main check needs origin/main.
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: "4.0"
+      - name: The tag is this commit's version, on main, with CI green
+        id: check
+        run: |
+          set -euo pipefail
+          ruby tools/release_notes.rb check "$TAG"
+          sha="$(git rev-parse "$TAG^{commit}")"
+          git merge-base --is-ancestor "$sha" origin/main \
+            || { echo "::error title=Not on main::$TAG names $sha, which is not on main. Tag a commit on main."; exit 1; }
+          for name in Test Lint; do
+            got="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=$name" \
+              --jq '[.check_runs[] | "\(.status)/\(.conclusion)"] | first // "none"')"
+            if [ "$got" != "completed/success" ]; then
+              echo "::error title=CI has not passed on $sha::CI's $name is $got on $sha. Once it passes: gh workflow run release.yml -R $GITHUB_REPOSITORY -f tag=$TAG"
+              exit 1
+            fi
+            echo "CI's $name passed on $sha"
+          done
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error title=Already released::The release $TAG exists, and a release is never replaced. Bump the version for a new one."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Write the notes
+        run: |
+          set -euo pipefail
+          ruby tools/release_notes.rb notes "$TAG" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Create the release
+        run: gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --latest --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Read the release back
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json tagName,isDraft,body > "$RUNNER_TEMP/released.json"
+          [ "$(jq -r .tagName "$RUNNER_TEMP/released.json")" = "$TAG" ] || { echo "::error::the release is not named $TAG"; exit 1; }
+          [ "$(jq -r .isDraft "$RUNNER_TEMP/released.json")" = false ] || { echo "::error::$TAG is a draft"; exit 1; }
+          for line in "tag: \"$TAG\"" "compare/" "## Pull requests merged since"; do
+            jq -r .body "$RUNNER_TEMP/released.json" | grep -qF "$line" || { echo "::error::$TAG's notes lack: $line"; exit 1; }
+          done
+          echo "EXPLICIT SUCCESS: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG, $(grep -c '^- ' "$RUNNER_TEMP/notes.md") entries in its notes"
+
+  openapi:
+    name: OpenAPI documents
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/openapi-release.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets: inherit

@@ -175,7 +175,7 @@ jobs:
               echo "- \`rpc-inventory.csv\`, \`rpc-inventory.md\`: every RPC on an IRIS and a YottaDB openrpms release, with what this commit covers (the RPC inventory section below)"
             fi
             echo
-            echo "A host pins this tag: \`gem \"rpms-rpc\", github: \"lakeraven/rpms-rpc\", tag: \"$TAG\"\`."
+            echo "A host depends on a gem version, a \`vX.Y.Z\` release, not on this tag (README, Versions and releases)."
             if [ "$OPENAPI" != true ] || [ "$INVENTORY" != true ]; then
               echo
               echo "Not attached: this commit predates the task that builds each of these for a release, and a later commit's build would describe that commit's code, not this tag's."
@@ -184,7 +184,8 @@ jobs:
             fi
           } > pkg/release/notes.md
           mapfile -t assets < pkg/release/assets.txt
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file pkg/release/notes.md "${assets[@]}"
+          # Latest stays the newest gem version (release.yml), the release a host depends on; a release tag is a record.
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false --title "$TAG" --notes-file pkg/release/notes.md "${assets[@]}"
       - name: Add the RPC inventory section to the notes
         if: steps.can.outputs.inventory == 'true'
         env:
