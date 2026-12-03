@@ -1,5 +1,5 @@
 {
-  "backend": "bcer-9.0-20261202-a95ad8c-ydb",
+  "backend": "bcer-9.0-20261203-78e84d9-ydb",
   "rpcs": {
     "APSPESG GETLIST": {
       "outcome": "ok"
@@ -46,10 +46,16 @@
     "BEHOPTPC GETBDP": {
       "outcome": "ok"
     },
+    "BEHOPTPL DOBLKP": {
+      "outcome": "ok"
+    },
     "BEHOPTPL HRNLKP": {
       "outcome": "ok"
     },
     "BEHOPTPL LISTALL": {
+      "outcome": "ok"
+    },
+    "BEHOPTPL LOOKUP": {
       "outcome": "ok"
     },
     "BEHORXFN GETRXS": {
@@ -118,6 +124,9 @@
     "BGOVHF GETTYPES": {
       "outcome": "ok"
     },
+    "BGOVIMM GET": {
+      "outcome": "ok"
+    },
     "BGOVIMM GETCONT": {
       "outcome": "ok"
     },
@@ -160,16 +169,31 @@
     "BGOVTM GET": {
       "outcome": "ok"
     },
+    "BMC CHK YEAR SITE PARAM": {
+      "outcome": "ok"
+    },
     "BMC GET PURPOSE OF REF API": {
       "outcome": "ok"
     },
+    "BMC GET RCIS TEMPLATE DETAIL": {
+      "outcome": "ok"
+    },
+    "BMC GET RCIS TEMPLATE LIST": {
+      "outcome": "ok"
+    },
     "BMC HEALTH SUMMARY TYPE": {
+      "outcome": "ok"
+    },
+    "BMC PATIENT ELIGIBILITY STATUS": {
       "outcome": "ok"
     },
     "BMC PROVIDERS": {
       "outcome": "ok"
     },
     "BMC SEARCH REFERRAL": {
+      "outcome": "ok"
+    },
+    "BMC SEARCH REFERRED TO": {
       "outcome": "ok"
     },
     "BMX DEMO": {
@@ -280,6 +304,21 @@
     "BSDXPatientLookupRS": {
       "outcome": "ok"
     },
+    "BSTS GET CODESETS": {
+      "outcome": "ok"
+    },
+    "BSTS GET CONCEPT DETAIL": {
+      "outcome": "ok"
+    },
+    "BSTS GET SUBSET LIST": {
+      "outcome": "ok"
+    },
+    "BSTS ICD9 TO SNOMED": {
+      "outcome": "ok"
+    },
+    "BSTS SNOMED SEARCH": {
+      "outcome": "ok"
+    },
     "CIANBRPC CANRUN": {
       "outcome": "ok"
     },
@@ -289,10 +328,28 @@
     "DDR GETS ENTRY DATA": {
       "outcome": "ok"
     },
+    "DDR KEY VALIDATOR": {
+      "outcome": "ok"
+    },
     "DDR LISTER": {
       "outcome": "ok"
     },
+    "DDR VALIDATOR": {
+      "outcome": "ok"
+    },
+    "DG CHK PAT MEANS TEST REQUIRED": {
+      "outcome": "ok"
+    },
     "DG CHK PAT/DIV MEANS TEST": {
+      "outcome": "ok"
+    },
+    "DGWPT CLINRNG": {
+      "outcome": "ok"
+    },
+    "DGWPT SELCHK": {
+      "outcome": "ok"
+    },
+    "DGWPT TOP": {
       "outcome": "ok"
     },
     "ORDEA CSVALUE": {
@@ -320,6 +377,9 @@
       "outcome": "ok"
     },
     "ORIMO ISIVQO": {
+      "outcome": "ok"
+    },
+    "ORPRF HASFLG": {
       "outcome": "ok"
     },
     "ORQQAL LIST": {
@@ -368,6 +428,9 @@
       "outcome": "ok"
     },
     "ORQQPL PROVIDER LIST": {
+      "outcome": "ok"
+    },
+    "ORQQPS DETAIL": {
       "outcome": "ok"
     },
     "ORQQPS LIST": {
@@ -481,6 +544,12 @@
     "ORWOR PKIUSE": {
       "outcome": "ok"
     },
+    "ORWOR RESULT": {
+      "outcome": "ok"
+    },
+    "ORWOR RESULT HISTORY": {
+      "outcome": "ok"
+    },
     "ORWOR SHEETS": {
       "outcome": "ok"
     },
@@ -544,6 +613,9 @@
     "ORWPFSS IS PFSS ACTIVE?": {
       "outcome": "ok"
     },
+    "ORWPS ACTIVE": {
+      "outcome": "ok"
+    },
     "ORWPT ADMITLST": {
       "outcome": "ok"
     },
@@ -551,6 +623,12 @@
       "outcome": "ok"
     },
     "ORWPT CWAD": {
+      "outcome": "ok"
+    },
+    "ORWPT DISCHARGE": {
+      "outcome": "ok"
+    },
+    "ORWPT FULLSSN": {
       "outcome": "ok"
     },
     "ORWPT ID INFO": {
@@ -673,14 +751,14 @@
   },
   "runs": [
     {
-      "at": "2026-12-02T23:52:58Z",
-      "cases": 231,
+      "at": "2026-12-03T06:11:48Z",
+      "cases": 265,
       "context": "CIAV VUECENTRIC (sign-on)",
       "role": "provider",
-      "rpms_rpc": "0.4.0 @ 5d1417df",
+      "rpms_rpc": "0.4.0 @ f28a7d02",
       "signons": 1,
       "tally": {
-        "ok": 231
+        "ok": 265
       }
     }
   ]

@@ -489,8 +489,10 @@ if ctx[:orderable] && ctx[:drug]
     RpmsRpc::Medication.max_refills(d, drug_ien: ctx[:drug], days_supply: 90, orderable_ien: ctx[:orderable])
   }
 end
-cases["Order.result"] = -> { RpmsRpc::Order.result(d, ctx[:order]) } if ctx[:order]
-cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(d, ctx[:order]) } if ctx[:order]
+# The result reads answer only for an order on its patient's list, so they take the first order on file and its patient
+# when the discovered patient has none.
+cases["Order.result"] = -> { RpmsRpc::Order.result(ctx[:any_order_dfn], ctx[:any_order]) } if ctx[:any_order]
+cases["Order.result_history"] = -> { RpmsRpc::Order.result_history(ctx[:any_order_dfn], ctx[:any_order]) } if ctx[:any_order]
 cases["Order.summaries"] = -> { RpmsRpc::Order.summaries(ctx[:any_order_dfn], [ ctx[:any_order] ]) } if ctx[:any_order]
 cases["Consult.find"] = -> { RpmsRpc::Consult.find(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
 cases["Consult.resubmittable"] = -> { RpmsRpc::Consult.resubmittable(ctx[:consult_dfn], ctx[:consult]) } if ctx[:consult]
@@ -537,6 +539,84 @@ cases["ClinicalEvent.health_factor_types"] = -> { RpmsRpc::ClinicalEvent.health_
 cases["ClinicalEvent.immunization_types"] = -> { RpmsRpc::ClinicalEvent.immunization_types }
 cases["ClinicalEvent.skin_test_types"] = -> { RpmsRpc::ClinicalEvent.skin_test_types }
 cases["ClinicalEvent.pce_for_note"] = -> { RpmsRpc::ClinicalEvent.pce_for_note(ctx[:note], ctx[:note_dfn]) } if ctx[:note]
+# The provider's last wrapped reads with a live spec and no catalogue case (#957): the chart's orders, medications and
+# flags, patient selection, terminology and referred care. Each patient-keyed read takes a patient the demo data gives it:
+# the first ACTIVE PRF ASSIGNMENT's (#26.13 .01, STATUS .03) for the record flags, the first V IMMUNIZATION's (.02) for the
+# immunizations, the first PRESCRIPTION's (#52, PATIENT 2) for the active medications and one prescription's detail, and
+# the patient of the first discharge movement (#405, TRANSACTION .02 = 3) for the discharge of the admission it closes
+# (.14). The discovered patient's date of birth (.03) and SSN (.09) drive the identifier look-ups. Left out, each answering
+# empty on the demo data: the problem comments (no problem note on file), the order action text (none for any demo
+# order), the date of death and primary care (no deceased patient, no team), the referrals on a visit (no V REFERRAL),
+# the clinical reviews on a visit (none filed), the immunization registry case and state forecast run, the saved
+# terminology preferences, and the refill request reads (no refill request on file). Also left out: the problem edit
+# load, which answers, but whose mapping still reads only the first line of its field list.
+flag_on_file = run.call("DdrFileman.lister(PRF ASSIGNMENT, active)") do
+  RpmsRpc::DdrFileman.lister(file: "26.13", fields: ".01", flags: "IP", max: "1", screen: "I $P($G(^DGPF(26.13,Y,0)),U,3)=1")
+end
+flag_dfn = Array(flag_on_file && flag_on_file[:entries]).map { |e| e[:pieces].first.to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+cases["Patient.flags(an active flag's patient)"] = -> { RpmsRpc::Patient.flags(flag_dfn) } if flag_dfn
+imm_on_file = run.call("DdrFileman.lister(V IMMUNIZATION)") { RpmsRpc::DdrFileman.lister(file: "9000010.11", fields: ".02", flags: "IP", max: "1") }
+imm_dfn = Array(imm_on_file && imm_on_file[:entries]).map { |e| e[:pieces].first.to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+cases["Immunization.for_patient(V IMMUNIZATION's patient)"] = -> { RpmsRpc::Immunization.for_patient(imm_dfn) } if imm_dfn
+rx_on_file = run.call("DdrFileman.lister(PRESCRIPTION)") { RpmsRpc::DdrFileman.lister(file: "52", fields: "2", flags: "IP", max: "1") }
+rx_dfn = Array(rx_on_file && rx_on_file[:entries]).map { |e| e[:pieces].first.to_s }.find { |dfn| dfn.match?(/\A[1-9]\d*\z/) }
+if rx_dfn
+  rx_id = Array(run.call("Medication.for_patient(PRESCRIPTION's patient)") { RpmsRpc::Medication.for_patient(rx_dfn) }).first&.dig(:id)
+  cases["Medication.active_for_patient(PRESCRIPTION's patient)"] = -> { RpmsRpc::Medication.active_for_patient(rx_dfn) }
+  cases["Medication.find(PRESCRIPTION's patient)"] = -> { RpmsRpc::Medication.find(rx_dfn, rx_id) } if rx_id
+end
+discharge_on_file = run.call("DdrFileman.lister(PATIENT MOVEMENT, discharge)") do
+  RpmsRpc::DdrFileman.lister(file: "405", fields: ".03;.14", flags: "IP", max: "1", screen: "I $P($G(^DGPM(Y,0)),U,2)=3")
+end
+discharge = Array(discharge_on_file && discharge_on_file[:entries]).first
+if discharge && discharge[:pieces].all? { |p| p.to_s.match?(/\A[1-9]\d*\z/) }
+  adt_dfn, admission_ien = discharge[:pieces]
+  admission = Array(run.call("Adt.admissions(discharged patient)") { RpmsRpc::Adt.admissions(adt_dfn) }).find { |a| a[:movement_ien].to_s == admission_ien }
+  cases["Adt.discharge_datetime(a discharged admission)"] = -> { RpmsRpc::Adt.discharge_datetime(adt_dfn, admission[:movement_datetime]) } if admission
+end
+ids_on_file = run.call("DdrFileman.gets_entry(PATIENT, the discovered patient)") do
+  RpmsRpc::DdrFileman.gets_entry(file: "2", iens: "#{d},", fields: ".03;.09", flags: "I")
+end
+dob, ssn = %w[.03 .09].map { |f| ids_on_file&.dig(:fields, f, :internal).to_s }
+if dob.match?(/\A\d{7}\z/)
+  typed_dob = "#{dob[3, 2].to_i}/#{dob[5, 2].to_i}/#{dob[0, 3].to_i + 1700}"
+  cases["PatientSelection.find(date of birth)"] = -> { RpmsRpc::PatientSelection.find(typed_dob) }
+end
+if ssn.match?(/\A\d{9}\z/)
+  cases["PatientSelection.find(SSN)"] = -> { RpmsRpc::PatientSelection.find("#{ssn[0, 3]}-#{ssn[3, 2]}-#{ssn[5, 4]}") }
+  cases["Patient.find_by_ssn"] = -> { RpmsRpc::Patient.find_by_ssn(ssn) }
+end
+# ADT's patient-selection reads (DGWPT), which every role's CIAV VUECENTRIC allows.
+cases["DgPatientSelect.clinic_date_ranges"] = -> { RpmsRpc::DgPatientSelect.clinic_date_ranges }
+cases["DgPatientSelect.last_selected"] = -> { RpmsRpc::DgPatientSelect.last_selected }
+cases["DgPatientSelect.sensitivity"] = -> { RpmsRpc::DgPatientSelect.sensitivity(d) }
+cases["DgPatientSelect.means_test_required?"] = -> { RpmsRpc::DgPatientSelect.means_test_required?(d) }
+# FileMan's validators, which file nothing: a second entry named like the first TIU TEMPLATE FIELD (#8927.1, a keyed file)
+# breaks its key, and an enrollment number is checked against PATIENT's (#9000001) input transform.
+key_on_file = run.call("DdrFileman.lister(TIU TEMPLATE FIELD)") { RpmsRpc::DdrFileman.lister(file: "8927.1", fields: "@;.01", flags: "IP", max: "1") }
+key_name = Array(key_on_file && key_on_file[:entries]).first&.dig(:pieces)&.first
+if key_name
+  cases["DdrFileman.validate_key(a duplicate TIU TEMPLATE FIELD)"] = lambda {
+    RpmsRpc::DdrFileman.validate_key(values: [ { file: "8927.1", iens: "+1,", field: ".01", value: key_name } ])
+  }
+end
+cases["Tribal.validate(\"SYN12345\")"] = -> { RpmsRpc::Tribal.validate("SYN12345") }
+# The terminology reads run under BSTSRPC and the referred care reads under BMCRPC, which the provider holds and the
+# registration roles do not, so they run only as a role that holds the option.
+if ROLE.holds?(RpmsRpc::Terminology::CONTEXT)
+  concept = Array(run.call("Terminology.search(\"diabetes\")") { RpmsRpc::Terminology.search("diabetes", max: 5) }).first
+  cases["Terminology.concept"] = -> { RpmsRpc::Terminology.concept(concept[:dts_id]) } if concept
+  cases["Terminology.code_sets"] = -> { RpmsRpc::Terminology.code_sets }
+  cases["Terminology.subsets"] = -> { RpmsRpc::Terminology.subsets }
+  cases["Terminology.from_icd9(\"250.00\")"] = -> { RpmsRpc::Terminology.from_icd9("250.00") }
+end
+if ROLE.holds?(RpmsRpc::Referral::CONTEXT)
+  rcis_template = Array(run.call("Referral.rcis_templates") { RpmsRpc::Referral.rcis_templates }).first
+  cases["Referral.rcis_template_detail"] = -> { RpmsRpc::Referral.rcis_template_detail(rcis_template[:ien]) } if rcis_template
+  cases["Referral.search_referred_to(\"A\", \"N\")"] = -> { RpmsRpc::Referral.search_referred_to("A", "N") }
+  cases["Referral.patient_eligibility_status"] = -> { RpmsRpc::Referral.patient_eligibility_status(d) }
+  cases["Referral.check_year_site_param"] = -> { RpmsRpc::Referral.check_year_site_param }
+end
 # The Behavioral Health print displays take a patient with BH records: the first MHSS RECORD (#9002011) on file and its
 # patient (.08), that record's patient's first suicide form and PCC problem. The PCC problem display is queued first of
 # these (see the maintainer's note).
