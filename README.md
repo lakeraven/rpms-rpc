@@ -843,7 +843,8 @@ It is the first published YottaDB release that registers `LKR FIELD AUDIT`, whic
 This line is the one place that names it: `bundle exec rake openrpms:oldest` reads it from here, and a change that needs something this release lacks moves it in the same pull request.
 
 CI runs all of it: the hermetic `Test` job on every pull request and push, and `.github/workflows/openrpms-release.yml`, which runs the gates and the live specs (once per test role, through `bin/live_engine`, as `rake live:ydb` does) against the latest release and uploads `tested-against.json`, and runs the gates against the oldest supported release.
-That workflow runs on pushes to main and by hand, and the latest-release jobs daily as well, never on a pull request: it holds a token that reads the private openrpms repository, and only code already on main gets it.
+That workflow runs nightly and by hand, never on a pull request: it holds a token that reads the private openrpms repository, and only code already on main gets it.
+It does not run on each push to main, since the live specs take about 22 minutes; the night after a push checks it.
 So before pushing a branch, run the gates yourself, against the latest release and then the oldest, which reads each release with your own `gh` login:
 
 ```sh

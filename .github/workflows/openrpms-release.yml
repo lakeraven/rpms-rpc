@@ -20,16 +20,15 @@ name: openrpms release
 #                              read access ("Manage Actions access" in the package settings)
 # A missing one fails its job with an error naming it; nothing is skipped quietly.
 #
-# The Release gate and Live run on every push to main, daily (a new release moves "latest" with no commit here), and
-# by hand with a release tag to test a specific one; the Oldest gate runs on pushes and by hand. None runs on a pull
+# All three run nightly (a new release moves "latest" with no commit here, and the night after a push to main checks
+# it) and by hand, with a release tag to test a specific one. Not on every push: Live takes about 22 minutes, and a
+# push is proven locally first (below). None runs on a pull
 # request: each holds OPENRPMS_READ_TOKEN, which reads the private openrpms repository, and a pull request run
 # executes the branch's own code (rake openrpms:fetch, rake test) in a public repository with public logs. Only code
 # already on main gets the token. Before pushing a branch, its author runs both gates locally with their own gh login:
 # `bundle exec rake openrpms:fetch test`, then the same with OPENRPMS_RELEASE="$(bundle exec rake openrpms:oldest)"
 # (README, Testing); the hermetic Test job in ci.yml still runs on every pull request.
 on:
-  push:
-    branches: [main]
   schedule:
     - cron: "17 14 * * *"
   workflow_dispatch:
@@ -98,8 +97,7 @@ jobs:
 
   oldest:
     name: Release gate (oldest supported openrpms)
-    # The oldest release does not move on its own, so only a change here can change this result: not on the schedule.
-    if: github.event_name != 'schedule'
+    # The oldest release does not move on its own, but main does: the nightly run checks the day's pushes against it.
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ secrets.OPENRPMS_READ_TOKEN }}
