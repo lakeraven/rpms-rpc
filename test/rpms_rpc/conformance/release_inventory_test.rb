@@ -253,7 +253,7 @@ class RpmsRpc::Conformance::ReleaseInventoryTest < Minitest::Test
 
   def test_pick_latest_refuses_when_no_release_carries_the_inventory
     err = assert_raises(Lock::Error) { Lock.pick_latest([ release("bcer-9.0-20261116-2a9b3fe-iris", "2026-11-16T05:57:15Z") ]) }
-    assert_match(/no published bcer-\*-ydb release on lakeraven\/openrpms carries the inventory/, err.message)
+    assert_match(/no published bcer-\*-ydb release on lakeraven\/rpms-ops carries the inventory/, err.message)
   end
 
   def test_the_cache_root_is_tmp_openrpms_unless_named

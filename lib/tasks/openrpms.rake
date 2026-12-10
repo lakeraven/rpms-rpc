@@ -12,7 +12,7 @@
 #                            CI runs the gates against it too (OPENRPMS_RELEASE="$(rake openrpms:oldest)")
 #
 # The name gate, the callable gate and Features read that recorded release. Reading
-# lakeraven/openrpms needs a token that can (gh auth, or GH_TOKEN in CI).
+# lakeraven/rpms-ops needs a token that can (gh auth, or GH_TOKEN in CI).
 namespace :openrpms do
   desc "Fetch and verify the openrpms release to test against (OPENRPMS_RELEASE=<tag>, default the latest -ydb)"
   task :fetch do

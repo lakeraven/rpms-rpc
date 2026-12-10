@@ -12,7 +12,7 @@ name: Tag openrpms releases
 #           too old to build an asset for this release goes without it, loudly (the step that says so explains why)
 #
 # Credentials. GITHUB_TOKEN writes this repository only, so no openrpms secret can write rpms-rpc. Reading
-# lakeraven/openrpms needs OPENRPMS_READ_TOKEN (Contents: read) while it is private. A release this job creates
+# lakeraven/rpms-ops needs OPENRPMS_READ_TOKEN (Contents: read) while it is private. A release this job creates
 # with GITHUB_TOKEN triggers no release workflow, so everything it carries is attached here; this is the one
 # path that attaches the inventory.
 # Which pin lives where: openrpms docs/PINS.md.
@@ -113,7 +113,7 @@ jobs:
             bundle exec rake openrpms:fetch
           fi
           mkdir -p pkg/release
-          gh release download "$TAG" --repo lakeraven/openrpms --dir pkg/release \
+          gh release download "$TAG" --repo lakeraven/rpms-ops --dir pkg/release \
             --pattern "$TAG-harness.json" --pattern "$TAG-rpms-rpc-live.json"
           [ "$(jq -r .harness.rpms_rpc_commit "pkg/release/$TAG-harness.json")" = "$COMMIT" ] \
             || { echo "::error::$TAG-harness.json no longer names $COMMIT"; exit 1; }
