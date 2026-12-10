@@ -55,7 +55,7 @@ wanted_image() {
   # On failure gh still prints the error body to stdout, so take the tag only on success and only
   # when it is a well-formed Docker tag.
   local tag
-  if tag=$(gh api --paginate --slurp repos/lakeraven/openrpms/releases 2>/dev/null |
+  if tag=$(gh api --paginate --slurp repos/lakeraven/rpms-ops/releases 2>/dev/null |
              jq -r 'add | [.[] | select(.draft == false and .prerelease == false and (.tag_name | test("^bcer-.*-ydb$")))] | sort_by(.published_at) | last | .tag_name // empty') &&
      [[ "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
     echo "$REPO_IMAGE:$tag"; return

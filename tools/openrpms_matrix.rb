@@ -15,7 +15,7 @@ require "open3"
 # read as pass or fail). A row is an RPC some release exercised; a cell is its verdict there, blank where that
 # release's record does not cover it. Which pin lives where: openrpms docs/PINS.md.
 module OpenrpmsMatrix
-  OPENRPMS = "lakeraven/openrpms"
+  OPENRPMS = "lakeraven/rpms-ops"
   TAG = /\Abcer-\d+\.\d+-(?<date>\d{8})-[0-9a-f]{7,40}-(?<engine>ydb|iris)\z/
   EXERCISED = %w[pass fail known-failure].freeze
 

@@ -14,8 +14,8 @@ name: openrpms release
 #                 published pair (lib/rpms_rpc/test_roles.rb), the -demo image's. The operator's pair is that
 #                 image's development credential, so its run refuses any image that is not the demo profile.
 #
-# Access. lakeraven/openrpms and its image are private, and GITHUB_TOKEN reaches only this repository:
-#   OPENRPMS_READ_TOKEN        a token that can read lakeraven/openrpms releases (Contents: read)
+# Access. lakeraven/rpms-ops (which publishes the openrpms releases) and the image are private, and GITHUB_TOKEN reaches only this repository:
+#   OPENRPMS_READ_TOKEN        a token that can read lakeraven/rpms-ops releases (Contents: read)
 #   GITHUB_TOKEN packages:read pulls the image once the openrpms package grants this repository
 #                              read access ("Manage Actions access" in the package settings)
 # A missing one fails its job with an error naming it; nothing is skipped quietly.
@@ -64,7 +64,7 @@ jobs:
         id: fetch
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error title=No access to openrpms releases::OPENRPMS_READ_TOKEN is not set. lakeraven/openrpms is private and GITHUB_TOKEN reaches only this repository, so this job cannot read the release to test against. An organization admin adds a token with Contents: read on lakeraven/openrpms as the OPENRPMS_READ_TOKEN secret."
+            echo "::error title=No access to openrpms releases::OPENRPMS_READ_TOKEN is not set. lakeraven/rpms-ops is private and GITHUB_TOKEN reaches only this repository, so this job cannot read the release to test against. An organization admin adds a token with Contents: read on lakeraven/rpms-ops as the OPENRPMS_READ_TOKEN secret."
             exit 1
           fi
           bundle exec rake openrpms:fetch

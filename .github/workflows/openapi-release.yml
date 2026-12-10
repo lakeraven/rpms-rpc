@@ -7,7 +7,7 @@ name: OpenAPI release assets
 # Runs when a release is published, and from release.yml, which calls it for each version it releases (a release
 # made with GITHUB_TOKEN starts no workflow of its own); workflow_dispatch re-attaches them to an existing release.
 # The documents describe the latest published openrpms -ydb release (rake openrpms:fetch); reading it needs
-# OPENRPMS_READ_TOKEN while lakeraven/openrpms is private, as in openrpms-release.yml.
+# OPENRPMS_READ_TOKEN while lakeraven/rpms-ops is private, as in openrpms-release.yml.
 on:
   release:
     types: [published]

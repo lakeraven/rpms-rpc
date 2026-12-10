@@ -55,10 +55,10 @@ class RpcInventoryClientsTest < Minitest::Test
   def test_the_observed_snapshot_names_its_sources_and_gives_the_same_bytes
     Dir.mktmpdir do |tmp|
       cloud = repo(tmp, "cloud-rpms", "lakeraven/cloud-rpms", { "evidence/retained/README.md" => File.join(ROOT, "README.md") })
-      openrpms = repo(tmp, "openrpms", "lakeraven/openrpms", trace_files("test/fixtures/client-trace/#{File.basename(TRACE)}"))
+      openrpms = repo(tmp, "openrpms", "lakeraven/rpms-ops", trace_files("test/fixtures/client-trace/#{File.basename(TRACE)}"))
       body = C.observed(cloud, openrpms)
       commit = sh(openrpms, "git", "rev-parse", "HEAD")[0, 12]
-      assert_includes body, "lakeraven/openrpms #{commit}"
+      assert_includes body, "lakeraven/rpms-ops #{commit}"
       assert_includes body, "#   #{LABEL}: openrpms test/fixtures/client-trace/, sha256 #{Digest::SHA256.file(File.join(TRACE, 'calls.jsonl')).hexdigest}"
       refute_match(/openrpms-ux/, body)
       assert_includes body, "rpc\trecording\tcalls\nBMC GET REFERENCE DATA\t#{LABEL}\t1\n"
@@ -74,7 +74,7 @@ class RpcInventoryClientsTest < Minitest::Test
       FileUtils.mkdir_p(full)
       FileUtils.cp(File.join(TRACE, "MANIFEST.json"), full)
       File.write(File.join(full, "calls.jsonl"), File.read(File.join(TRACE, "calls.jsonl")) * 2)
-      openrpms = repo(tmp, "openrpms", "lakeraven/openrpms", trace_files("test/fixtures/client-trace/#{File.basename(TRACE)}"))
+      openrpms = repo(tmp, "openrpms", "lakeraven/rpms-ops", trace_files("test/fixtures/client-trace/#{File.basename(TRACE)}"))
       body = C.observed(cloud, openrpms)
       assert_includes body, "CIAVMRPC GETPAR\t#{LABEL}\t6\n"
       assert_includes body, "#{LABEL}: cloud-rpms docs/analyst/rpc-trace/ (not in git), sha256"
@@ -84,7 +84,7 @@ class RpcInventoryClientsTest < Minitest::Test
   def test_a_source_that_is_not_the_named_repository_or_is_dirty_fails
     Dir.mktmpdir do |tmp|
       cloud = repo(tmp, "cloud-rpms", "lakeraven/cloud-rpms", { "evidence/retained/README.md" => File.join(ROOT, "README.md") })
-      openrpms = repo(tmp, "openrpms", "lakeraven/openrpms", trace_files("test/fixtures/client-trace/#{File.basename(TRACE)}"))
+      openrpms = repo(tmp, "openrpms", "lakeraven/rpms-ops", trace_files("test/fixtures/client-trace/#{File.basename(TRACE)}"))
       assert_raises(C::Error) { C.observed(openrpms, openrpms) }
       File.write(File.join(openrpms, "test/fixtures/client-trace/#{File.basename(TRACE)}/calls.jsonl"), "")
       e = assert_raises(C::Error) { C.observed(cloud, openrpms) }

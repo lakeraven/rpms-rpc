@@ -42,7 +42,7 @@ module RpmsRpc
     UNIT_SUITE_ID = "rake-test"
     LIVE_SUITE_IDS = LIVE_ROLES.to_h { |role| [ role, "rake-test-live-#{role.tr('_', '-')}" ] }.freeze
     IMAGE_REPOSITORY = "ghcr.io/lakeraven/openrpms"
-    OPS_RELEASES = "repos/lakeraven/openrpms/releases"
+    OPS_RELEASES = "repos/lakeraven/rpms-ops/releases"
     CONTAINER_PORT = 9100
     # The image's BMX broker: a CIA spec that registers a patient runs its duplicate lookup over BMX (#609).
     BMX_CONTAINER_PORT = 9101
@@ -770,7 +770,7 @@ module RpmsRpc
       end
     end
 
-    # `gh api repos/lakeraven/openrpms/releases`, then ReleaseChoice. When
+    # `gh api repos/lakeraven/rpms-ops/releases`, then ReleaseChoice. When
     # that list cannot be read, NoRelease is raised with the gh error and a
     # dry run fails closed. The image ref is IMAGE_REPOSITORY tagged with the
     # release.

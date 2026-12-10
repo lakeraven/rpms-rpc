@@ -38,7 +38,7 @@ module RpmsRpc
     # <cache>/current.json: the release this checkout tests against, which `current` reads back offline
     # and CI publishes as its "tested against" record. Nothing here is committed.
     class ReleaseInventory
-      REPO = "lakeraven/openrpms"
+      REPO = "lakeraven/rpms-ops"
       # Names the release to test against instead of the latest.
       TAG_ENV = "OPENRPMS_RELEASE"
       # The cache root (default: tmp/openrpms/ in the checkout).

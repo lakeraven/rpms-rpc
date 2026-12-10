@@ -26,7 +26,7 @@ require "open3"
 #   - its per-RPC record is rpms-rpc-live.v2, names this release and the same rpms-rpc commit, and its contract passed;
 #   - no rpms-rpc tag of that name names another commit (a tag is never moved).
 module OpenrpmsTags
-  OPENRPMS = "lakeraven/openrpms"
+  OPENRPMS = "lakeraven/rpms-ops"
   # A build tag: bcer-<RPMS version>-<yyyymmdd>-<openrpms short commit>-<engine>.
   TAG = /\Abcer-\d+\.\d+-\d{8}-[0-9a-f]{7,40}-(ydb|iris)\z/
   COMMIT = /\A[0-9a-f]{40}\z/

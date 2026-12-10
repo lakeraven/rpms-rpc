@@ -112,7 +112,7 @@ module RpcInventory
     # a trimmed openrpms fixture: per label, the copy with more calls is kept.
     def observed(cloud_rpms, openrpms)
       sources = [ checkout(cloud_rpms, "lakeraven/cloud-rpms", [ "evidence/retained" ]),
-                  checkout(openrpms, "lakeraven/openrpms", [ "test/fixtures/client-trace" ]) ]
+                  checkout(openrpms, "lakeraven/rpms-ops", [ "test/fixtures/client-trace" ]) ]
       found = [] # [ label, rpcs, origin ]
       Dir[File.join(cloud_rpms, "evidence/retained/*/*.txt")].sort.each do |f|
         rec = activity_log(f) or next
