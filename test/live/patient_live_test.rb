@@ -128,14 +128,25 @@ class PatientLiveTest < LiveSpec::Test
     refute found.key?(:site_ien), "ORWPT ID INFO carries no site IEN"
   end
 
-  # No seed patient is admitted, so every one reads with no ward or room-bed,
-  # and the veteran flag, when the build has one, is Y or N.
+  # One seed patient is admitted: since openrpms#1596 the demo build admits
+  # PAPA,BLAIR to DEMO WARD 102-A so the nurse has a unit-dose order to give
+  # through BCMA (an older release leaves her an outpatient). Every other seed
+  # patient reads with no ward or room-bed, and the veteran flag, when the
+  # build has one, is Y or N.
+  ADMITTED_SEED = { 990_016 => "DEMO WARD" }.freeze
+
   def test_id_info_reads_every_seed_patient_as_an_outpatient
     demo_patients.each do |row|
-      id_info = RpmsRpc::DataMapper.patient_id_info.fetch_one(row[:dfn].to_s)
-      assert_includes [ nil, "Y", "N" ], id_info[:veteran], "veteran for #{row[:dfn]}"
-      assert_nil id_info[:ward_location], "a seed patient is admitted now (#{row[:dfn]}): assert its ward"
-      assert_nil id_info[:room_bed], "room-bed for #{row[:dfn]}"
+      dfn = Integer(row[:dfn])
+      id_info = RpmsRpc::DataMapper.patient_id_info.fetch_one(dfn.to_s)
+      assert_includes [ nil, "Y", "N" ], id_info[:veteran], "veteran for #{dfn}"
+      if ADMITTED_SEED.key?(dfn) && id_info[:ward_location]
+        assert_equal ADMITTED_SEED[dfn], id_info[:ward_location], "the admitted seed patient's ward (#{dfn})"
+        refute_nil id_info[:room_bed], "the admitted seed patient's room-bed (#{dfn})"
+      else
+        assert_nil id_info[:ward_location], "a seed patient is admitted now (#{dfn}): assert its ward"
+        assert_nil id_info[:room_bed], "room-bed for #{dfn}"
+      end
     end
   end
 

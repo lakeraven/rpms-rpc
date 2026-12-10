@@ -22,7 +22,11 @@ class ConnectionFailureLiveTest < LiveSpec::Test
   SHORT_TIMEOUT = 1
 
   def test_a_reply_slower_than_the_client_timeout_raises_rpc_timeout
-    c = signed_on_client(ENV.fetch("BROKER_HOST"), Integer(ENV.fetch("BROKER_PORT")), timeout: SHORT_TIMEOUT)
+    # Sign on under the ordinary timeout: since the demo images of December 2026 the
+    # CIA sign-on itself can take more than a second, and it is the search, not the
+    # sign-on, this proves. Then shorten the client's timeout for the one call.
+    c = signed_on_client(ENV.fetch("BROKER_HOST"), Integer(ENV.fetch("BROKER_PORT")), timeout: 30)
+    c.instance_variable_set(:@timeout, SHORT_TIMEOUT)
     RpmsRpc.configure { |cfg| cfg.client = c }
 
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
