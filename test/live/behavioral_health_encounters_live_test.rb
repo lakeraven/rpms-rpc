@@ -222,7 +222,7 @@ class BehavioralHealthEncountersRefusedLiveTest < LiveSpec::Test
     pcc_problems: -> { E.pcc_problems(DFN) },
     demographics: -> { E.demographics(DFN, facility: "7819") },
     next_pcc_problem_number: -> { E.next_pcc_problem_number(DFN, facility: "7819") },
-    tiu_field: -> { E.tiu_field(3101) },
+    tiu_field: -> { E.tiu_field(DFN, 3101) },
     tiu_document: -> { E.tiu_document(DFN, "2", tiu_field: 1108) },
     activity_code: -> { R.activity_code("12") },
     activity_passes_to_pcc?: -> { R.activity_passes_to_pcc?("2") },
