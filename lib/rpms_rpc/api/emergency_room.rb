@@ -78,11 +78,12 @@ module RpmsRpc
     # in admission order. One DDR LISTER over the B index (admission time)
     # lists the day, then one read per visit.
     #
-    # LIST^DIC starts after FROM, so FROM is the date itself: a visit filed at
-    # exactly midnight (no fraction) sorts at FROM and is not listed. The walk
-    # stops at the first row past the date. A .01 filed with trailing zeros,
-    # bypassing %DT, is a string subscript after every number in the B index,
-    # so it is not listed either (AMER's own date walks miss it too).
+    # FileMan stores midnight as D.24, the end of day D, so a midnight
+    # admission is listed under D (and read back by visit as 00:00 of D+1).
+    # The walk stops at the first row past the date. A .01 filed with trailing
+    # zeros in its fraction (non-canonical, e.g. 3261220.1410) is a string
+    # subscript after every number in the B index: it ends the walk and is
+    # never listed.
     #
     # Raises ArgumentError unless date is a Date (a DateTime counts as its
     # date), before any call. Raises Client::RpcError when the lister gives no
@@ -95,6 +96,8 @@ module RpmsRpc
       raise ArgumentError, "date must be a Date" unless date.is_a?(Date)
 
       day = FilemanDateParser.format_date(date.to_date)
+      raise ArgumentError, "date has no 7-digit FileMan form" unless day.match?(/\A\d{7}\z/)
+
       listed = ContextScope.scoped(RpmsRpc.client, CONTEXT) do
         DdrFileman.lister(file: VISIT_FILE, fields: ".01;.02", flags: "IP", max: 500, from: day, xref: "B")
       end
@@ -105,11 +108,14 @@ module RpmsRpc
       kept = []
       listed[:entries].each do |row|
         admitted = row[:pieces][0].to_s
-        unless admitted.match?(/\A\d{7}(\.\d+)?\z/) && FilemanDateParser.parse_datetime(admitted.include?(".") ? admitted : "#{admitted}.0")
+        unless admission_time?(admitted)
           raise Client::RpcError, "DDR LISTER gave an admission time that is not a FileMan date: #{admitted.inspect}"
         end
 
-        (past = true) && break if admitted[0, 7] > day
+        if admitted[0, 7] > day || admitted.match?(/\.\d*0\z/)
+          past = true
+          break
+        end
         next if admitted[0, 7] < day
 
         unless row[:pieces][1].to_s.match?(POSITIVE_IEN) && row[:ien].to_s.match?(POSITIVE_IEN)
@@ -152,7 +158,21 @@ module RpmsRpc
 
     def time(fields, field)
       value = text(fields, field)
-      value && FilemanDateParser.parse_datetime(value)
+      return nil unless value
+      return FilemanDateParser.parse_datetime(value) unless value.end_with?(".24")
+
+      # D.24 is midnight, the end of day D: 00:00:00 of the next day.
+      date = FilemanDateParser.parse_date(value)
+      date && Time.new(date.next_day.year, date.next_day.month, date.next_day.day)
+    end
+
+    # A 7-digit FileMan date with an optional fraction that is a valid time or
+    # exactly .24 (midnight).
+    def admission_time?(value)
+      return false unless value.match?(/\A\d{7}(\.\d+)?\z/)
+      return !FilemanDateParser.parse_date(value).nil? if !value.include?(".") || value.end_with?(".24")
+
+      !FilemanDateParser.parse_datetime(value).nil?
     end
   end
 end
