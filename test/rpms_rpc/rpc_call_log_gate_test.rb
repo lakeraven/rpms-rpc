@@ -190,3 +190,135 @@ class RpcCallLogGateTest < Minitest::Test
     assert_equal %w[INNER\ RPC OUTER\ RPC], log_entries.map { |e| parse(e)[:rpc] }
   end
 end
+
+# rpms-rpc#1061, gate round 2.
+class RpcCallLogGate2Test < Minitest::Test
+  include RpcCallLogHelpers
+
+  def setup = RpmsRpc.reset!
+  def teardown = RpmsRpc.reset!
+
+  # Records an entry only once its (slow) write has finished.
+  class SlowLogger
+    attr_reader :entries
+
+    def initialize = @entries = []
+    def info(m) = (sleep 0.5; @entries << [ :info, m ])
+    def warn(m) = (sleep 0.5; @entries << [ :warn, m ])
+  end
+
+  class BareExceptionLogger
+    def info(_m) = raise(Exception, "boom") # rubocop:disable Lint/RaiseException
+    def warn(_m) = raise(Exception, "boom") # rubocop:disable Lint/RaiseException
+  end
+
+  # -- 1. asynchronous exceptions during the logger write are not swallowed ----
+
+  def test_a_timeout_arriving_during_the_logger_write_is_still_raised_after_the_write
+    logger = SlowLogger.new
+    RpmsRpc.logger = logger
+    c = build(:xwb, reply: ok_reply(:xwb))
+    assert_raises(Timeout::Error) do
+      Timeout.timeout(0.1, Timeout::Error) { c.call_rpc("ORWPT ID INFO", "1"); sleep 1; :ran }
+    end
+    assert_equal 1, logger.entries.size, "the write completes; the exception is delivered after it"
+    assert_equal :info, logger.entries.first.first
+    assert_entry logger.entries.first.last, rpc: "ORWPT ID INFO"
+  end
+
+  def test_an_async_raise_during_the_logger_write_ends_the_thread_with_that_exception
+    logger = SlowLogger.new
+    RpmsRpc.logger = logger
+    c = build(:xwb, reply: ok_reply(:xwb))
+    t = Thread.new do
+      Thread.current.report_on_exception = false
+      c.call_rpc("ORWPT ID INFO", "1")
+      :finished
+    end
+    sleep 0.2 # inside the logger's 0.5 s write
+    t.raise(RuntimeError, "async")
+    error = assert_raises(RuntimeError) { t.value }
+    assert_equal "async", error.message
+    assert_equal 1, logger.entries.size
+    assert_entry logger.entries.first.last, rpc: "ORWPT ID INFO"
+  end
+
+  # -- 2. a reply the client itself rejects is not logged ok -------------------
+
+  def signon_socket(av_reply)
+    Socket.new do |w|
+      if w.include?("XUS AV CODE") then av_reply
+      elsif w.include?("XUS SIGNON SETUP") then "\x00\x00OK\x04"
+      else "\x00\x000\x04"
+      end
+    end
+  end
+
+  def assert_one_rejected_av_code(kind)
+    install_logger
+    c = build(kind, reply: "")
+    c.instance_variable_set(:@socket, signon_socket("\x00\x000\r\n0\r\n0\r\nWRONGREPLYSECRET\x04"))
+    assert_raises(RpmsRpc::Client::AuthenticationError) { c.authenticate(ACCESS, VERIFY) }
+    av = @log.entries.select { |_, m| m.include?('rpc="XUS AV CODE"') }
+    assert_equal 1, av.size, log_entries.inspect
+    assert_equal :warn, av.first.first
+    assert_entry av.first.last, rpc: "XUS AV CODE", context: :any, outcome: "error", error: "RpmsRpc::Client::AuthenticationError"
+    refute_leaks log_entries, [ ACCESS, VERIFY, "WRONGREPLYSECRET", "Authentication failed" ]
+  end
+
+  def test_an_xwb_signon_rejected_by_the_client_logs_xus_av_code_as_an_error
+    assert_one_rejected_av_code(:xwb)
+  end
+
+  def test_a_bmx_signon_rejected_by_the_client_logs_xus_av_code_as_an_error
+    assert_one_rejected_av_code(:bmx)
+  end
+
+  def test_a_cia_signon_whose_identity_read_errors_logs_viminfo_as_an_error
+    install_logger
+    c = RpmsRpc::CiaClient.new
+    sock = Socket.new do |w|
+      seq = w.byteslice(6, 1)
+      if w.include?("CIANBRPC AUTH")
+        "#{seq}\x000\r\n7^DEMO.EXAMPLE.ORG^DEMO CLINIC\r\n\r\nGood evening USER,DEMO\r\n#{EOD}"
+      else
+        "#{seq}\x01VIMINFOERRSECRET#{EOD}"
+      end
+    end
+    c.instance_variable_set(:@socket, sock)
+    c.instance_variable_set(:@connected, true)
+    c.instance_variable_set(:@timeout, 1)
+    c.instance_variable_set(:@seq, 0)
+    assert_raises(RpmsRpc::Client::AuthenticationError) { c.authenticate(ACCESS, VERIFY) }
+    vim = @log.entries.select { |_, m| m.include?('rpc="CIAVCXUS VIMINFO"') }
+    assert_equal 1, vim.size, log_entries.inspect
+    assert_equal :warn, vim.first.first
+    assert_entry vim.first.last, rpc: "CIAVCXUS VIMINFO", context: :any, outcome: "error", error: parse(vim.first.last)[:error]
+    assert_match(/\ARpmsRpc::Client::\w+\z/, parse(vim.first.last)[:error])
+    refute_leaks log_entries, [ ACCESS, VERIFY, "VIMINFOERRSECRET" ]
+  end
+
+  def test_an_xwb_context_bind_the_broker_refuses_logs_create_context_as_an_error
+    install_logger
+    c = build(:xwb, reply: "\x00\x000\x04", context: "OR CPRS GUI CHART")
+    c.instance_variable_set(:@authenticated, true)
+    error = assert_raises(RpmsRpc::Client::ContextBindRefusedError) { c.create_context("OTHER OPTION") }
+    ctx = @log.entries.select { |_, m| m.include?('rpc="XWB CREATE CONTEXT"') }
+    assert_equal 1, ctx.size, log_entries.inspect
+    assert_equal :warn, ctx.first.first
+    assert_entry ctx.first.last, rpc: "XWB CREATE CONTEXT", context: :any, outcome: "error", error: error.class.name
+    refute_includes ctx.first.last, "OTHER OPTION"
+  end
+
+  # -- 3. a logger raising a bare Exception ------------------------------------
+
+  def test_a_logger_raising_a_bare_exception_does_not_change_the_call
+    %i[cia xwb bmx].each do |kind|
+      RpmsRpc.reset!
+      expected = build(kind, reply: ok_reply(kind)).call_rpc("ORWPT ID INFO", DFN).to_a
+      RpmsRpc.logger = BareExceptionLogger.new
+      assert_equal expected, build(kind, reply: ok_reply(kind)).call_rpc("ORWPT ID INFO", DFN).to_a, kind.to_s
+      assert_raises(RpmsRpc::Client::RpcError) { build(kind, reply: error_reply(kind)).call_rpc("ORWPT ID INFO", DFN) }
+    end
+  end
+end
