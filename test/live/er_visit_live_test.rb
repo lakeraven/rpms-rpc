@@ -56,7 +56,47 @@ class ErVisitLiveTest < LiveSpec::Test
     assert_nil RpmsRpc::EmergencyRoom.visit(dfn: DFN, visit_ien: 999_999_999), "an IEN the build does not have reads as nil"
   end
 
+  # rpms-rpc#1059: the visits admitted today are listed through the B index of
+  # .01, in order, each read back as EmergencyRoom.visit reads it.
+  def test_visits_on_lists_the_visits_admitted_on_a_date
+    today = RpmsRpc::ServerClock.today
+    now = RpmsRpc::ServerClock.now
+    start_of_day = Time.new(today.year, today.month, today.day, 0, 1, 0)
+    arrived = [ minute(now - 7200), start_of_day ].max # an hour or two ago, but still today
+    departed = arrived + [ 60, ((minute(now) - arrived) / 2).to_i ].max
+    departed = minute(now) if departed > now
+    yesterday = today - 1
+    yesterday_arrival = Time.new(yesterday.year, yesterday.month, yesterday.day, 14, 10, 0)
+
+    todays = file_visit(".01" => canonical_fm(arrived), ".02" => DFN, ".05" => VISIT_TYPE,
+                        "1" => "CHEST PAIN", "6.1" => HOME, "6.2" => canonical_fm(departed))
+    yesterdays = file_visit(".01" => canonical_fm(yesterday_arrival), ".02" => OTHER_DFN, ".05" => VISIT_TYPE,
+                            "1" => "ANKLE PAIN")
+
+    visits = RpmsRpc::EmergencyRoom.visits_on(date: today)
+
+    listed = visits.find { |v| v[:ien] == todays }
+    refute_nil listed, "visits_on(#{today}) did not list ER VISIT #{todays}"
+    assert_equal DFN, listed[:dfn]
+    assert_equal departed, listed[:departed_at]
+    refute(visits.any? { |v| v[:ien] == yesterdays }, "yesterday's ER VISIT #{yesterdays} must not be listed")
+    visits.each do |row|
+      assert_equal RpmsRpc::EmergencyRoom.visit(dfn: row[:dfn], visit_ien: row[:ien]), row
+    end
+
+    # The build ships no ER visit and no other spec files one in 1990.
+    assert_equal [], RpmsRpc::EmergencyRoom.visits_on(date: Date.new(1990, 1, 1))
+  end
+
   private
+
+  # A FileMan date/time with no trailing zeros in the fraction (3261220.141,
+  # not 3261220.1410): a .01 filed with trailing zeros is a string subscript
+  # that sorts after every number in the B index.
+  def canonical_fm(time)
+    value = fm(time)
+    value.include?(".") ? value.sub(/0+\z/, "").sub(/\.\z/, "") : value
+  end
 
   def minute(time) = Time.new(time.year, time.month, time.day, time.hour, time.min, 0)
 
