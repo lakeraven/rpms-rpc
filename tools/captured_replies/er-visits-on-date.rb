@@ -8,7 +8,7 @@ require "rpms_rpc/fileman_date_parser"
 require "rpms_rpc/server_clock"
 
 # RpmsRpc::EmergencyRoom.visits_on(date:) read on the build as PROVIDER,TEST
-# (rpms-rpc#1059). The build ships no ER visit, so setup files three through DDR
+# (rpms-rpc#1059). The build ships no ER visit, so setup files five through DDR
 # FILER, the path openrpms#1255 proves stores an ER VISIT (#9009080):
 # DEMO,PATIENT ONE (DFN 4) admitted today (the server's date) three hours ago,
 # CHEST PAIN, departed HOME an hour ago; and DEMO,PATIENT TWO (DFN 99902) admitted
@@ -17,10 +17,16 @@ require "rpms_rpc/server_clock"
 # way FilemanDateParser.format_datetime writes it: DDR FILER stores it as given,
 # so its B index entry is a string subscript, after every number.
 #
-# The list reads the B index of .01 ADMISSION TIMESTAMP with PART set to the
-# date: LIST^DIC lists every index value that starts with it, the numbers and
-# then the string subscripts; each listed row is read back with
-# EmergencyRoom.visit.
+# Also filed, so the day is not the only one with strings or the last with
+# numbers: QUEBEC,SAGE (DFN 990017) admitted yesterday with .01 "<yesterday>.1410"
+# (a string subscript) and ROMEO,FINLEY (DFN 990018) admitted tomorrow at 09:15.
+#
+# The list reads the B index of .01 ADMISSION TIMESTAMP twice. PART=<date> lists
+# the day's numbers: on a date index LIST^DIC stops at the first value that does
+# not start with PART, so it does not reach the strings past later days' numbers.
+# FROM="<date>." with PART="<date>." starts in the string region (a non-canonical
+# FROM is a string) and lists the day's string subscripts. Each row is read back
+# with EmergencyRoom.visit in admission order.
 ER_DFN = 4
 YESTERDAY_DFN = 99_902 # DEMO,PATIENT TWO
 STRING_DFN = 990_015 # OSCAR,EMERSON
@@ -50,6 +56,10 @@ def setup_visits(session)
                   ".02" => YESTERDAY_DFN, ".05" => 3, ".25" => 176, "1" => "ANKLE INJURY")
     file_er_visit(".01" => "#{RpmsRpc::FilemanDateParser.format_date(today)}.0110", ".02" => STRING_DFN, ".05" => 3,
                   "1" => "FEVER")
+    file_er_visit(".01" => "#{RpmsRpc::FilemanDateParser.format_date(yesterday)}.1410", ".02" => 990_017, ".05" => 3,
+                  "1" => "COUGH")
+    file_er_visit(".01" => "#{RpmsRpc::FilemanDateParser.format_date(today + 1)}.0915", ".02" => 990_018, ".05" => 3,
+                  "1" => "RASH")
   end
   STATE[:today] = today
   {}
@@ -57,18 +67,21 @@ ensure
   RpmsRpc.reset!
 end
 
-# The lister call visits_on makes: the B index of .01, internal .01 and .02.
-def list_part(date, max: 500, fields: ".01;.02")
+# The lister calls visits_on makes: the B index of .01, internal .01 and .02;
+# strings: true starts in the string region.
+def list_part(date, max: 500, fields: ".01;.02", strings: false, part: nil)
+  day = part || RpmsRpc::FilemanDateParser.format_date(date)
   RpmsRpc::ContextScope.scoped(RpmsRpc.client, RpmsRpc::EmergencyRoom::CONTEXT) do
-    RpmsRpc::DdrFileman.lister(file: "9009080", fields: fields, flags: "IP", max: max,
-                               part: RpmsRpc::FilemanDateParser.format_date(date), xref: "B")
+    RpmsRpc::DdrFileman.lister(file: "9009080", fields: fields, flags: "IP", max: max, from: (strings ? "#{day}." : nil),
+                               part: (strings ? "#{day}." : day), xref: "B")
   end
 end
 
-# What visits_on(date:) does, before it exists: list the day, read each row back
-# in admission order.
+# What visits_on(date:) does: list the day's numbers, then its strings, read each
+# row back in admission order.
 def visits_on(date)
-  list_part(date)[:entries].sort_by { |e| [ BigDecimal(e[:pieces][0]), e[:ien].to_i ] }.map do |e|
+  rows = (list_part(date)[:entries] + list_part(date, strings: true)[:entries]).uniq { |e| e[:ien] }
+  rows.sort_by { |e| [ BigDecimal(e[:pieces][0]), e[:ien].to_i ] }.map do |e|
     RpmsRpc::EmergencyRoom.visit(dfn: e[:pieces][1], visit_ien: e[:ien])
   end
 end
@@ -78,22 +91,26 @@ CAPTURE = {
   signed_on_as: "PROVIDER,TEST (PROV123, a published demo pair)",
   access: "PROV123", verify: "PROV123!!",
   context: "CIAV VUECENTRIC",
-  note: "Run on a throwaway container. Setup files three ER VISITs (#9009080) through DDR FILER before " \
-        "the flows run: DFN 4 admitted today and departed, DFN 990015 admitted today with a non-canonical .01, " \
-        "DFN 99902 admitted yesterday; the build ships none.",
+  note: "Run on a throwaway container. Setup files five ER VISITs (#9009080) through DDR FILER before " \
+        "the flows run: DFN 4 admitted today and departed, DFN 990015 today with a non-canonical .01, " \
+        "DFN 99902 yesterday, DFN 990017 yesterday with a non-canonical .01, DFN 990018 tomorrow; " \
+        "the build ships none.",
   setup: ->(session) { setup_visits(session) },
   calls: [],
   flows: {
     "today" => { about: "visits_on(date: today): DFN 990015's visit (a string subscript) and DFN 4's, " \
                         "admitted and departed, both today; DFN 99902's, admitted yesterday, is not listed",
                  run: -> { visits_on(STATE.fetch(:today)) } },
+    "yesterday" => { about: "visits_on(date: yesterday): DFN 99902's visit (a number) and DFN 990017's " \
+                            "(a string subscript, reached past today's and tomorrow's numbers)",
+                     run: -> { visits_on(STATE.fetch(:today) - 1) } },
     "empty_day" => { about: "visits_on(date: three days ago): no index value starts with that date",
                      run: -> { visits_on(STATE.fetch(:today) - 3) } },
     "lister_error" => { about: "DDR LISTER on #9009080 asking for a field the file does not have (99): " \
                                 "the broker's [Errors] reply",
                         run: -> { list_part(STATE.fetch(:today), fields: ".01;99") } },
-    "page_ends_on_the_date" => { about: "DDR LISTER on #9009080, PART today, max 1: one of today's rows " \
+    "page_ends_on_the_date" => { about: "DDR LISTER on #9009080, PART 326122 (today and tomorrow), max 1: one row " \
                                         "and a MORE marker",
-                                 run: -> { list_part(STATE.fetch(:today), max: 1) } }
+                                 run: -> { list_part(STATE.fetch(:today), max: 1, part: RpmsRpc::FilemanDateParser.format_date(STATE.fetch(:today))[0, 6]) } }
   }
 }.freeze
