@@ -1,0 +1,80 @@
+# Captured broker replies, verbatim from a throwaway container of the release below; synthetic
+# demo data only. Do not edit raw_return: re-run tools/capture_replies.rb er-visits-on-date.rb.
+---
+rpc: DDR LISTER
+entry_point: LISTC^DDR
+release_tag: bcer-9.0-20261203-78e84d9-ydb
+image: ghcr.io/lakeraven/openrpms@sha256:6a75cf839b72cc0c40db6965457416364a4441959b2e28b9da11386a220be716
+client: RpmsRpc::CiaClient#call_rpc_raw
+signed_on_as: PROVIDER,TEST (PROV123, a published demo pair)
+bound_context: CIAV VUECENTRIC
+captured_at: '2026-12-20T16:39:10Z'
+note: 'Run on a throwaway container. Setup files two ER VISITs (#9009080) through
+  DDR FILER before the flows run: DFN 4 admitted today and departed, DFN 99902 admitted
+  yesterday; the build ships none.'
+captures:
+- name: today/1
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9009080'
+    FIELDS: ".01;.02"
+    FLAGS: IP
+    MAX: '500'
+    FROM: '3261220'
+    XREF: B
+  context: 'visits_on(date: today): DFN 4''s visit, admitted and departed today; DFN
+    99902''s, admitted yesterday, is not listed'
+  raw_return: "5\0[Data]\r1^3261220.1338^4\r"
+  sha256: b95b02021e84a24e16e25240c163bdd6e4d2338cac2c1fcb5238a07131c2b2e0
+- name: today/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9009080'
+    IENS: 1,
+    FIELDS: ".01;.02;.03;.05;.06;.07;.24;.25;1;6.1;6.2;6.6;12.2"
+    FLAGS: IE
+  context: 'visits_on(date: today): DFN 4''s visit, admitted and departed today; DFN
+    99902''s, admitted yesterday, is not listed'
+  raw_return: "6\0[Data]\r9009080^1^.01^3261220.1338^DEC 20, 2026@13:38\r9009080^1^.02^4^DEMO,PATIENT
+    ONE\r9009080^1^.03^^\r9009080^1^.05^3^UNSCHEDULED\r9009080^1^.06^^\r9009080^1^.07^^\r9009080^1^.24^^\r9009080^1^.25^176^PRIVATE
+    VEHICLE/WALK IN\r9009080^1^1^CHEST PAIN^CHEST PAIN\r9009080^1^6.1^164^HOME\r9009080^1^6.2^3261220.1538^DEC
+    20, 2026@15:38\r9009080^1^6.6^^\r9009080^1^12.2^^\r"
+  sha256: abb522c3daad67bd9505c0f2b14a3d9a5ee79ddd79253de71dfa57b6cadf72ea
+- name: empty_day/1
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9009080'
+    FIELDS: ".01;.02"
+    FLAGS: IP
+    MAX: '500'
+    FROM: '3261217'
+    XREF: B
+  context: 'visits_on(date: three days ago): the B walk reaches only later visits'
+  raw_return: "5\0[Data]\r2^3261219.141^99902\r1^3261220.1338^4\r"
+  sha256: b66e6aea1034ef70ed43f20d62c5658014f00b697d28eebf373566821fd89a1e
+- name: lister_error/1
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9009080'
+    FIELDS: ".01;99"
+    FLAGS: IP
+    MAX: '500'
+    FROM: '3261220'
+    XREF: B
+  context: 'DDR LISTER on #9009080 asking for a field the file does not have (99):
+    the broker''s [Errors] reply'
+  raw_return: "5\0[Misc]\rMORE^3261220^0\r[Errors]\r"
+  sha256: d32abcd1efefe04b11c251b576fe96cfe44f5dc8910efeae6fbeac15e702c57d
+- name: page_ends_on_the_date/1
+  rpc: DDR LISTER
+  inputs:
+  - FILE: '9009080'
+    FIELDS: ".01;.02"
+    FLAGS: IP
+    MAX: '1'
+    FROM: '3261218'
+    XREF: B
+  context: 'DDR LISTER on #9009080 from the day before yesterday, max 1: one row admitted
+    yesterday and a MORE marker'
+  raw_return: "5\0[Misc]\rMORE^3261219.141^\r[Data]\r2^3261219.141^99902\r"
+  sha256: 45798efb649fe09349136a40017d89ed2e6c1e34eeb6919021c18a2367088eb2
