@@ -373,7 +373,10 @@ instrumented; a host's own `RpmsRpc::Client` subclass is not. A call is logged a
 sign-on included (`CIANBRPC AUTH` on CIA, `XUS AV CODE` on XWB/BMX). Sign-on and context-bind steps
 are logged with the client's verdict, so an RPC the broker answered but the client rejected is
 `outcome=error`. The line may be written while a caller's own wire lock is held (sign-on,
-`with_context`), so a host logger should not block.
+`with_context`), so a host logger should not block. The entry is written with asynchronous interrupts deferred, so a
+caller's timeout is never swallowed; a logger must not use Timeout (or anything else that raises into the
+calling thread), because its interrupt is deferred past the logger's own frame and escapes from the RPC
+call as `Timeout::ExitException`.
 
 ### Exception-message sanitization
 
