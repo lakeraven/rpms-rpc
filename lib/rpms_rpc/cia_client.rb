@@ -270,7 +270,7 @@ module RpmsRpc
     end
 
     def signon_identity
-      body = parse_cia_reply(call_rpc_raw("CIAVCXUS VIMINFO"))
+      body = CallLog.around(self, "CIAVCXUS VIMINFO") { parse_cia_reply(call_rpc_raw("CIAVCXUS VIMINFO")) }
       duz, name = body.split(/\r\n|\r|\n/).first.to_s.split("^")
       name = name.to_s.strip
       [ duz.to_s[/\A\s*(\d+)\s*\z/, 1], (name unless name.empty?) ]

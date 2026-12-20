@@ -406,17 +406,21 @@ module RpmsRpc
         # Step 2: XUS AV CODE with encrypted credentials.
         # Never "BGU AVLOGON" (openrpms#655). Enforced by
         # test/rpms_rpc/forbidden_auth_rpcs_test.rb.
-        reply = call_rpc_raw("XUS AV CODE", xwb_encrypt("#{ac};#{vc}"))
+        # Logged with the client's verdict on the reply (#1061).
+        duz_str = CallLog.around(self, "XUS AV CODE") do
+          reply = call_rpc_raw("XUS AV CODE", xwb_encrypt("#{ac};#{vc}"))
 
-        lines = reply.split("\r\n")
-        lines = reply.split("\n") if lines.length <= 1
-        duz_str = lines[0]&.strip || "0"
+          lines = reply.split("\r\n")
+          lines = reply.split("\n") if lines.length <= 1
+          duz = lines[0]&.strip || "0"
 
-        if duz_str == "0" || duz_str.empty?
-          err_msg = lines[3]&.strip if lines.length > 3
-          raise AuthenticationError, RpmsRpc.sanitize_error(
-            err_msg.nil? || err_msg.empty? ? "Authentication failed" : err_msg
-          )
+          if duz == "0" || duz.empty?
+            err_msg = lines[3]&.strip if lines.length > 3
+            raise AuthenticationError, RpmsRpc.sanitize_error(
+              err_msg.nil? || err_msg.empty? ? "Authentication failed" : err_msg
+            )
+          end
+          duz
         end
 
         @authenticated = true
@@ -589,14 +593,16 @@ module RpmsRpc
         # Unknown until the reply is "1". The frame is about to be sent, so
         # any exception from here on must not leave the previous name.
         @current_context = nil
-        begin
-          reply = call_rpc_raw("XWB CREATE CONTEXT", encrypted)
-        rescue RpcMError, RpcNotAvailableError
-          raise
-        rescue RpcError => e
-          context_bind_refused(option_name, e.message)
+        CallLog.around(self, "XWB CREATE CONTEXT") do # logged with the client's verdict (#1061)
+          begin
+            reply = call_rpc_raw("XWB CREATE CONTEXT", encrypted)
+          rescue RpcMError, RpcNotAvailableError
+            raise
+          rescue RpcError => e
+            context_bind_refused(option_name, e.message)
+          end
+          context_bind_refused(option_name, reply) unless reply&.strip == "1"
         end
-        context_bind_refused(option_name, reply) unless reply&.strip == "1"
 
         @current_context = option_name # ContextScope — lets APIs scope + restore
         true
@@ -951,24 +957,30 @@ module RpmsRpc
       active = (Thread.current[ACTIVE_KEY] ||= {}.compare_by_identity)
       return yield if active.key?(client)
 
-      active[client] = true
+      # Async exceptions (Timeout, Thread#raise) reach only the call itself;
+      # one arriving during the bookkeeping or the write is delivered after it.
       outcome = nil
-      begin
-        locked(client) do
-          context = client.respond_to?(:current_context) ? client.current_context : nil
-          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          begin
-            result = yield
-            outcome = [ :info, context, elapsed(started), nil ]
-            result
-          rescue Exception => e # rubocop:disable Lint/RescueException -- logged, then re-raised unchanged
-            outcome = [ :warn, context, elapsed(started), e.class ]
-            raise
+      Thread.handle_interrupt(Object => :never) do
+        active[client] = true
+        begin
+          Thread.handle_interrupt(Object => :immediate) do
+            locked(client) do
+              context = client.respond_to?(:current_context) ? client.current_context : nil
+              started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+              begin
+                result = yield
+                outcome = [ :info, context, elapsed(started), nil ]
+                result
+              rescue Exception => e # rubocop:disable Lint/RescueException -- logged, then re-raised unchanged
+                outcome = [ :warn, context, elapsed(started), e.class ]
+                raise
+              end
+            end
           end
+        ensure
+          active.delete(client)
+          write(logger, rpc_name, *outcome) if outcome
         end
-      ensure
-        active.delete(client)
-        write(logger, rpc_name, *outcome) if outcome
       end
     end
 
@@ -988,7 +1000,7 @@ module RpmsRpc
       end
       logger.public_send(level, %(rpms_rpc.call rpc="#{clean(rpc_name)}" context="#{context.nil? ? 'none' : clean(context)}" ) +
         %(duration_ms=#{format('%.1f', ms)} outcome=#{outcome}))
-    rescue StandardError, ScriptError
+    rescue Exception # rubocop:disable Lint/RescueException -- only the logger's own raises reach here
       nil
     end
 

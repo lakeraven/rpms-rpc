@@ -370,7 +370,10 @@ exception class only) at `warn`, after which the exception is re-raised unchange
 and error messages are never logged: they can carry access/verify codes, signature codes and DFNs. A
 logger that raises never changes the call (#1061). The shipped CIA, XWB and BMX clients are
 instrumented; a host's own `RpmsRpc::Client` subclass is not. A call is logged after it finishes,
-sign-on included (`CIANBRPC AUTH` on CIA, `XUS AV CODE` on XWB/BMX).
+sign-on included (`CIANBRPC AUTH` on CIA, `XUS AV CODE` on XWB/BMX). Sign-on and context-bind steps
+are logged with the client's verdict, so an RPC the broker answered but the client rejected is
+`outcome=error`. The line may be written while a caller's own wire lock is held (sign-on,
+`with_context`), so a host logger should not block.
 
 ### Exception-message sanitization
 
