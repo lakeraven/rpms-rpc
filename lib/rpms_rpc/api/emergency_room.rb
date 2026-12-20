@@ -77,42 +77,44 @@ module RpmsRpc
     shape :visit, resource: "emergency-rooms", verb: "GET", path: "/patients/{dfn}/emergency-rooms/visits/{visit_ien}"
 
     # The ER visits admitted on a date, each as EmergencyRoom.visit reads it,
-    # in admission order. One DDR LISTER over the B index (admission time)
-    # with PART set to the 7-digit date lists every B value that starts with
-    # it: the numeric subscripts (a date-only D, the times of D, and D.24) and
-    # then the string subscripts (a .01 filed with trailing zeros in its
-    # fraction, e.g. 3261220.1410, which FileMan holds as a string). Each
-    # listed row is then read with visit, one read per visit.
+    # in admission order. On a date-type index LIST^DIC's PART walk stops at the
+    # first value that does not start with PART, so one walk cannot reach both
+    # kinds of B subscript. visits_on sends two DDR LISTER calls over the B
+    # index (admission time), in this order:
     #
-    # FileMan stores midnight as D.24, the end of day D, so a midnight
-    # admission is listed under D (and read back by visit as 00:00 of D+1).
-    # Rows are sorted by the numeric value of .01 (a date-only D first), then
-    # by ien, so string subscripts fall into admission order with the rest.
+    #   1. the numbers, PART = the 7-digit FileMan date: a date-only D, the
+    #      times of D and D.24;
+    #   2. the strings, FROM and PART = "D.": a .01 filed with trailing zeros
+    #      in its fraction (e.g. 3261220.0110) is held by FileMan as a string
+    #      subscript, which sorts after every number, so a non-canonical FROM
+    #      starts the walk in the string region.
     #
-    # The lister is asked for 500 rows and never paged: a MORE marker means
-    # the day holds more than 500 visits, the list is not known whole, and the
-    # read fails closed.
+    # The rows of both walks are merged, deduplicated by ien and sorted by the
+    # numeric value of .01 (a date-only D first), then by ien, so string
+    # subscripts fall into admission order with the rest. Each row is then read
+    # with visit, one read per visit. FileMan stores midnight as D.24, the end
+    # of day D, so a midnight admission is listed under D (and read back by
+    # visit as 00:00 of D+1).
+    #
+    # Each walk is asked for 500 rows and never paged: a MORE marker means the
+    # list is not known whole, and the read fails closed.
     #
     # Raises ArgumentError unless date is a Date (a DateTime counts as its
-    # date), before any call. Raises Client::RpcError when the lister gives no
-    # reply, an error, or no data section; when the day has more than 500
-    # rows; when a listed admission time is not a FileMan date/time on the
-    # date, or a row's patient or ien is not a positive integer; and when a
-    # listed visit does not read back.
+    # date), before any call. Raises Client::RpcError when either lister gives
+    # no reply, an error, no data section or a MORE marker (the second call is
+    # not sent if the first fails); when a listed admission time is not a
+    # FileMan date/time on the date, or a row's patient or ien is not a
+    # positive integer; and when a listed visit does not read back.
     def visits_on(date:)
       raise ArgumentError, "date must be a Date" unless date.is_a?(Date)
 
       day = FilemanDateParser.format_date(date.to_date)
       raise ArgumentError, "date has no 7-digit FileMan form" unless day.match?(/\A\d{7}\z/)
 
-      listed = ContextScope.scoped(RpmsRpc.client, CONTEXT) do
-        DdrFileman.lister(file: VISIT_FILE, fields: ".01;.02", flags: "IP", max: 500, part: day, xref: "B")
-      end
-      raise Client::RpcError, "DDR LISTER gave no reply for ##{VISIT_FILE}" if listed.nil?
-      raise Client::RpcError, "DDR LISTER could not list ##{VISIT_FILE}" if listed[:error] || !listed[:data]
-      raise Client::RpcError, "DDR LISTER found more than 500 visits on #{date}" if listed[:more]
+      numbers = list_admissions(day, date)
+      strings = list_admissions(day, date, from: "#{day}.")
 
-      kept = listed[:entries].map do |row|
+      kept = (numbers + strings).uniq { |row| row[:ien].to_i }.map do |row|
         admitted = row[:pieces][0].to_s
         unless admission_time?(admitted) && admitted[0, 7] == day
           raise Client::RpcError, "DDR LISTER gave an admission time that is not a FileMan date on #{date}: #{admitted.inspect}"
@@ -133,6 +135,21 @@ module RpmsRpc
     shape :visits_on, resource: "emergency-rooms", verb: "GET", path: "/emergency-rooms/visits"
 
     private
+
+    # One DDR LISTER walk of the B index for a day (part: day, or from: and
+    # part: "D." for the string region); its rows, or RpcError for no reply, an
+    # error, no data section or a MORE marker.
+    def list_admissions(day, date, from: nil)
+      part = from || day
+      listed = ContextScope.scoped(RpmsRpc.client, CONTEXT) do
+        DdrFileman.lister(file: VISIT_FILE, fields: ".01;.02", flags: "IP", max: 500, from: from, part: part, xref: "B")
+      end
+      raise Client::RpcError, "DDR LISTER gave no reply for ##{VISIT_FILE}" if listed.nil?
+      raise Client::RpcError, "DDR LISTER could not list ##{VISIT_FILE}" if listed[:error] || !listed[:data]
+      raise Client::RpcError, "DDR LISTER found more than 500 visits on #{date}" if listed[:more]
+
+      listed[:entries]
+    end
 
     def positive_id(value, name)
       id = value.to_s
