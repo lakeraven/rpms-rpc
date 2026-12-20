@@ -8,10 +8,10 @@ image: ghcr.io/lakeraven/openrpms@sha256:6a75cf839b72cc0c40db6965457416364a44419
 client: RpmsRpc::CiaClient#call_rpc_raw
 signed_on_as: PROVIDER,TEST (PROV123, a published demo pair)
 bound_context: CIAV VUECENTRIC
-captured_at: '2026-12-20T16:39:10Z'
-note: 'Run on a throwaway container. Setup files two ER VISITs (#9009080) through
-  DDR FILER before the flows run: DFN 4 admitted today and departed, DFN 99902 admitted
-  yesterday; the build ships none.'
+captured_at: '2026-12-20T17:16:35Z'
+note: 'Run on a throwaway container. Setup files three ER VISITs (#9009080) through
+  DDR FILER before the flows run: DFN 4 admitted today and departed, DFN 990015 admitted
+  today with a non-canonical .01, DFN 99902 admitted yesterday; the build ships none.'
 captures:
 - name: today/1
   rpc: DDR LISTER
@@ -20,26 +20,40 @@ captures:
     FIELDS: ".01;.02"
     FLAGS: IP
     MAX: '500'
-    FROM: '3261220'
+    PART: '3261220'
     XREF: B
-  context: 'visits_on(date: today): DFN 4''s visit, admitted and departed today; DFN
-    99902''s, admitted yesterday, is not listed'
-  raw_return: "5\0[Data]\r1^3261220.1338^4\r"
-  sha256: b95b02021e84a24e16e25240c163bdd6e4d2338cac2c1fcb5238a07131c2b2e0
+  context: 'visits_on(date: today): DFN 990015''s visit (a string subscript) and DFN
+    4''s, admitted and departed, both today; DFN 99902''s, admitted yesterday, is
+    not listed'
+  raw_return: "5\0[Data]\r1^3261220.1416^4\r3^3261220.0110^990015\r"
+  sha256: 9ebf01503040c97b8fc5f9aadc09de196be4958c4cc09b311492b237062aeaf2
 - name: today/2
+  rpc: DDR GETS ENTRY DATA
+  inputs:
+  - FILE: '9009080'
+    IENS: 3,
+    FIELDS: ".01;.02;.03;.05;.06;.07;.24;.25;1;6.1;6.2;6.6;12.2"
+    FLAGS: IE
+  context: 'visits_on(date: today): DFN 990015''s visit (a string subscript) and DFN
+    4''s, admitted and departed, both today; DFN 99902''s, admitted yesterday, is
+    not listed'
+  raw_return: "6\0[Data]\r9009080^3^.01^3261220.0110^DEC 20, 2026@01:10\r9009080^3^.02^990015^OSCAR,EMERSON\r9009080^3^.03^^\r9009080^3^.05^3^UNSCHEDULED\r9009080^3^.06^^\r9009080^3^.07^^\r9009080^3^.24^^\r9009080^3^.25^^\r9009080^3^1^FEVER^FEVER\r9009080^3^6.1^^\r9009080^3^6.2^^\r9009080^3^6.6^^\r9009080^3^12.2^^\r"
+  sha256: 762cb8d3f735aeb631ee927a9a2ba0446e87304e091afd95bc70e6423a299ea1
+- name: today/3
   rpc: DDR GETS ENTRY DATA
   inputs:
   - FILE: '9009080'
     IENS: 1,
     FIELDS: ".01;.02;.03;.05;.06;.07;.24;.25;1;6.1;6.2;6.6;12.2"
     FLAGS: IE
-  context: 'visits_on(date: today): DFN 4''s visit, admitted and departed today; DFN
-    99902''s, admitted yesterday, is not listed'
-  raw_return: "6\0[Data]\r9009080^1^.01^3261220.1338^DEC 20, 2026@13:38\r9009080^1^.02^4^DEMO,PATIENT
+  context: 'visits_on(date: today): DFN 990015''s visit (a string subscript) and DFN
+    4''s, admitted and departed, both today; DFN 99902''s, admitted yesterday, is
+    not listed'
+  raw_return: "7\0[Data]\r9009080^1^.01^3261220.1416^DEC 20, 2026@14:16\r9009080^1^.02^4^DEMO,PATIENT
     ONE\r9009080^1^.03^^\r9009080^1^.05^3^UNSCHEDULED\r9009080^1^.06^^\r9009080^1^.07^^\r9009080^1^.24^^\r9009080^1^.25^176^PRIVATE
-    VEHICLE/WALK IN\r9009080^1^1^CHEST PAIN^CHEST PAIN\r9009080^1^6.1^164^HOME\r9009080^1^6.2^3261220.1538^DEC
-    20, 2026@15:38\r9009080^1^6.6^^\r9009080^1^12.2^^\r"
-  sha256: abb522c3daad67bd9505c0f2b14a3d9a5ee79ddd79253de71dfa57b6cadf72ea
+    VEHICLE/WALK IN\r9009080^1^1^CHEST PAIN^CHEST PAIN\r9009080^1^6.1^164^HOME\r9009080^1^6.2^3261220.1616^DEC
+    20, 2026@16:16\r9009080^1^6.6^^\r9009080^1^12.2^^\r"
+  sha256: 8e16d9792d06f1f40da8103435a01ba80e84df440261e708b76b2c8ee4bd2a0b
 - name: empty_day/1
   rpc: DDR LISTER
   inputs:
@@ -47,11 +61,11 @@ captures:
     FIELDS: ".01;.02"
     FLAGS: IP
     MAX: '500'
-    FROM: '3261217'
+    PART: '3261217'
     XREF: B
-  context: 'visits_on(date: three days ago): the B walk reaches only later visits'
-  raw_return: "5\0[Data]\r2^3261219.141^99902\r1^3261220.1338^4\r"
-  sha256: b66e6aea1034ef70ed43f20d62c5658014f00b697d28eebf373566821fd89a1e
+  context: 'visits_on(date: three days ago): no index value starts with that date'
+  raw_return: "5\0[Data]\r"
+  sha256: db45af62402ba3ff7621e959a6ba1957a57c94a35ca44b1ae396a536e42a1a82
 - name: lister_error/1
   rpc: DDR LISTER
   inputs:
@@ -59,12 +73,12 @@ captures:
     FIELDS: ".01;99"
     FLAGS: IP
     MAX: '500'
-    FROM: '3261220'
+    PART: '3261220'
     XREF: B
   context: 'DDR LISTER on #9009080 asking for a field the file does not have (99):
     the broker''s [Errors] reply'
-  raw_return: "5\0[Misc]\rMORE^3261220^0\r[Errors]\r"
-  sha256: d32abcd1efefe04b11c251b576fe96cfe44f5dc8910efeae6fbeac15e702c57d
+  raw_return: "5\0[Errors]\r"
+  sha256: 428c0cad386869f767ebb91137b96f1ccb33859a4d04ce2f2fef243025a05abf
 - name: page_ends_on_the_date/1
   rpc: DDR LISTER
   inputs:
@@ -72,9 +86,9 @@ captures:
     FIELDS: ".01;.02"
     FLAGS: IP
     MAX: '1'
-    FROM: '3261218'
+    PART: '3261220'
     XREF: B
-  context: 'DDR LISTER on #9009080 from the day before yesterday, max 1: one row admitted
-    yesterday and a MORE marker'
-  raw_return: "5\0[Misc]\rMORE^3261219.141^\r[Data]\r2^3261219.141^99902\r"
-  sha256: 45798efb649fe09349136a40017d89ed2e6c1e34eeb6919021c18a2367088eb2
+  context: 'DDR LISTER on #9009080, PART today, max 1: one of today''s rows and a
+    MORE marker'
+  raw_return: "5\0[Misc]\rMORE^3261220.1416^\r[Data]\r1^3261220.1416^4\r"
+  sha256: 533960a79326667f32b41974d32cfbb3d525e1b220d483f6d9896f792e970c40
