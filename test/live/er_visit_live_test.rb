@@ -83,6 +83,10 @@ class ErVisitLiveTest < LiveSpec::Test
                         "1" => "CHEST PAIN", "6.1" => HOME, "6.2" => canonical_fm(departed))
     non_canonical = file_visit(".01" => fm(raw_arrived), ".02" => DFN_NON_CANONICAL, ".05" => VISIT_TYPE,
                                "1" => "FEVER")
+    # A date-only .01 (the day itself): LIST^DIC starts after FROM, so the numbers walk is
+    # sent FROM the day before to list it.
+    date_only = file_visit(".01" => RpmsRpc::FilemanDateParser.format_date(today), ".02" => DFN,
+                           ".05" => VISIT_TYPE, "1" => "HEADACHE")
     tomorrows = file_visit(".01" => canonical_fm(tomorrow_arrival), ".02" => DFN_TOMORROW, ".05" => VISIT_TYPE,
                            "1" => "SORE THROAT")
     yesterdays = file_visit(".01" => canonical_fm(yesterday_arrival), ".02" => OTHER_DFN, ".05" => VISIT_TYPE,
@@ -97,6 +101,9 @@ class ErVisitLiveTest < LiveSpec::Test
     refute_nil string_row, "visits_on(#{today}) did not list ER VISIT #{non_canonical}, filed with a non-canonical .01"
     assert_equal DFN_NON_CANONICAL, string_row[:dfn]
     assert_equal departed, listed[:departed_at]
+    date_only_row = visits.find { |v| v[:ien] == date_only }
+    refute_nil date_only_row, "visits_on(#{today}) did not list ER VISIT #{date_only}, filed with a date-only .01"
+    assert_equal DFN, date_only_row[:dfn]
     ours = visits.select { |v| [ todays, non_canonical ].include?(v[:ien]) }
     arrivals = ours.map { |v| v[:arrived_at] }
     refute_includes arrivals, nil, "rows filed by this test must read back with an arrival time"
