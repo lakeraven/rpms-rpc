@@ -260,6 +260,7 @@
 "RpmsRpc::Eligibility.codes": read
 "RpmsRpc::Eligibility.for_patient": read
 "RpmsRpc::EmergencyRoom.visit": read
+"RpmsRpc::EmergencyRoom.visits_on": read
 "RpmsRpc::Encounter.activity_time": read
 "RpmsRpc::Encounter.anytime_encounters?": read
 "RpmsRpc::Encounter.clinic_stop": read
