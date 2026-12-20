@@ -297,13 +297,18 @@ class RpcCallLogTest < Minitest::Test
       define_method("test_#{kind}_#{wire}_rpc_error_logs_class_at_warn_and_reraises") do
         install_logger
         c = build(kind, reply: error_reply(kind))
-        error = assert_raises(RpmsRpc::Client::RpcError) { c.public_send(wire, "ORWPT ID INFO", DFN) } if wire == :call_rpc || kind != :cia
-        # CIA's call_rpc_raw returns the error frame untouched: not an error.
-        next if error.nil?
-
-        assert_equal 1, log_entries.size, log_entries.inspect
-        assert_equal :warn, @log.entries.first.first
-        assert_entry log_entries.first, rpc: "ORWPT ID INFO", outcome: "error", error: error.class.name
+        if kind == :cia && wire == :call_rpc_raw
+          # CIA's call_rpc_raw returns the error frame unparsed: no raise, so an ok entry at info.
+          refute_nil c.call_rpc_raw("ORWPT ID INFO", DFN)
+          assert_equal 1, log_entries.size, log_entries.inspect
+          assert_equal :info, @log.entries.first.first
+          assert_entry log_entries.first, rpc: "ORWPT ID INFO"
+        else
+          error = assert_raises(RpmsRpc::Client::RpcError) { c.public_send(wire, "ORWPT ID INFO", DFN) }
+          assert_equal 1, log_entries.size, log_entries.inspect
+          assert_equal :warn, @log.entries.first.first
+          assert_entry log_entries.first, rpc: "ORWPT ID INFO", outcome: "error", error: error.class.name
+        end
         refute_leaks log_entries
       end
     end
