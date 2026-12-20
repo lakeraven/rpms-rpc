@@ -61,9 +61,10 @@ class ErVisitLiveTest < LiveSpec::Test
   def test_visits_on_lists_the_visits_admitted_on_a_date
     today = RpmsRpc::ServerClock.today
     now = RpmsRpc::ServerClock.now
-    start_of_day = Time.new(today.year, today.month, today.day, 0, 1, 0)
-    arrived = [ minute(now - 7200), start_of_day ].max # an hour or two ago, but still today
-    departed = arrived + [ 60, ((minute(now) - arrived) / 2).to_i ].max
+    start_of_day = Time.new(today.year, today.month, today.day, 0, 0, 0)
+    skip "server time is within 5 minutes after midnight; nothing canonical can be filed today yet" if now - start_of_day < 300
+    arrived = [ minute(now - 7200), start_of_day + 60 ].max # an hour or two ago, but still today
+    departed = minute(arrived + [ 60, ((minute(now) - arrived) / 2).to_i ].max)
     departed = minute(now) if departed > now
     yesterday = today - 1
     yesterday_arrival = Time.new(yesterday.year, yesterday.month, yesterday.day, 14, 10, 0)
@@ -79,6 +80,9 @@ class ErVisitLiveTest < LiveSpec::Test
     refute_nil listed, "visits_on(#{today}) did not list ER VISIT #{todays}"
     assert_equal DFN, listed[:dfn]
     assert_equal departed, listed[:departed_at]
+    arrivals = visits.map { |v| v[:arrived_at] }
+    refute_includes arrivals, nil, "rows filed canonically by this test must read back with an arrival time"
+    assert_equal arrivals.sort, arrivals, "visits_on must list rows in non-decreasing arrived_at order"
     refute(visits.any? { |v| v[:ien] == yesterdays }, "yesterday's ER VISIT #{yesterdays} must not be listed")
     visits.each do |row|
       assert_equal RpmsRpc::EmergencyRoom.visit(dfn: row[:dfn], visit_ien: row[:ien]), row

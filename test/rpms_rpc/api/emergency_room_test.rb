@@ -77,8 +77,6 @@ class EmergencyRoomTest < Minitest::Test
 
   def lister_raw(name) = CapturedReplies.raw(VISITS_SLUG, name)
 
-  def visit_gets_raw = CapturedReplies.raw(VISITS_SLUG, "today/2")
-
   def refute_wire_used = assert_empty(sent)
 
   def test_visits_on_lists_the_visit_admitted_that_day_as_er_visit_reads_it
@@ -201,6 +199,71 @@ class EmergencyRoomTest < Minitest::Test
 
     [ nil, "2026-12-20", 20_261_220, Time.new(2026, 12, 20, 9, 0, 0) ].each do |bad|
       assert_raises(ArgumentError, "date #{bad.inspect}") { Er.visits_on(date: bad) }
+    end
+    refute_wire_used
+  end
+
+  # --- midnight, string subscripts, walk end (rpms-rpc#1059, round 2) ------
+
+  # today/1 and today/2 with the real 13:38 admission replaced by midnight,
+  # which %DT stores as D.24 (the end of day D). Only the .01 value changes.
+  def midnight(name) = lister_raw(name).sub("3261220.1338", "3261220.24")
+
+  def test_visits_on_keeps_a_row_admitted_at_midnight_as_the_end_of_that_day
+    replay("midnight", { LISTER => [ midnight("today/1") ], GETS => [ midnight("today/2") ] })
+
+    visits = Er.visits_on(date: TODAY)
+
+    assert_equal [ 1 ], visits.map { |v| v[:ien] }
+    assert_equal Time.new(2026, 12, 21, 0, 0, 0), visits.first[:arrived_at]
+  end
+
+  def test_visit_reads_a_midnight_admission_as_midnight_of_the_next_day
+    replay("midnight_visit", { GETS => [ midnight("today/2") ] })
+
+    assert_equal Time.new(2026, 12, 21, 0, 0, 0), Er.visit(dfn: 4, visit_ien: 1)[:arrived_at]
+  end
+
+  def test_visits_on_does_not_list_a_midnight_row_on_the_day_before
+    replay("midnight_before", { LISTER => [ midnight("today/1") ] })
+
+    assert_equal [], Er.visits_on(date: Date.new(2026, 12, 19))
+    assert_equal [ LISTER ], sent.map(&:first)
+  end
+
+  def test_visits_on_stops_at_a_row_whose_time_has_trailing_zeros
+    # today/1 with a row appended: 3261220.1410 is a string subscript, sorted
+    # after every number, so the walk ends there and never lists it.
+    listed = lister_raw("today/1") + "7^3261220.1410^8\r"
+    replay("string_subscript", { LISTER => [ listed ], GETS => [ lister_raw("today/2") ] })
+
+    assert_equal [ 1 ], Er.visits_on(date: TODAY).map { |v| v[:ien] }
+    assert_equal [ LISTER, GETS ], sent.map(&:first)
+  end
+
+  def test_visits_on_is_complete_when_a_more_page_already_went_past_the_date
+    # today/1 with a MORE marker inserted and a row on the next day appended.
+    listed = lister_raw("today/1").sub("[Data]", "[Misc]\rMORE^3261221.1^9\r[Data]") + "9^3261221.1^4\r"
+    replay("more_past", { LISTER => [ listed ], GETS => [ lister_raw("today/2") ] })
+
+    assert_equal [ 1 ], Er.visits_on(date: TODAY).map { |v| v[:ien] }
+    assert_equal [ LISTER, GETS ], sent.map(&:first)
+  end
+
+  def test_visits_on_ends_the_walk_at_the_first_row_past_the_date
+    # A later row back on the date (out of order) must not be listed.
+    listed = lister_raw("today/1") + "9^3261221.1^4\r" + "10^3261220.1501^4\r"
+    replay("walk_end", { LISTER => [ listed ], GETS => [ lister_raw("today/2") ] })
+
+    assert_equal [ 1 ], Er.visits_on(date: TODAY).map { |v| v[:ien] }
+    assert_equal [ LISTER, GETS ], sent.map(&:first)
+  end
+
+  def test_visits_on_a_date_without_a_seven_digit_fileman_form_sends_nothing
+    visits_replay("today")
+
+    [ Date.new(1750, 1, 1), Date.new(2700, 1, 1) ].each do |bad|
+      assert_raises(ArgumentError, "date #{bad}") { Er.visits_on(date: bad) }
     end
     refute_wire_used
   end
