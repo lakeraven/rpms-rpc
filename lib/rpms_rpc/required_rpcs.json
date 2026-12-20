@@ -289,7 +289,8 @@
       "BGOVIMM2 GETELIG"
     ],
     "RpmsRpc::EmergencyRoom": [
-      "DDR GETS ENTRY DATA"
+      "DDR GETS ENTRY DATA",
+      "DDR LISTER"
     ],
     "RpmsRpc::Encounter": [
       "BEHOENCV LIST",
@@ -3660,6 +3661,7 @@
         "RpmsRpc::Coverage.on_file": "read",
         "RpmsRpc::DdrFileman.gets_entry": "read",
         "RpmsRpc::EmergencyRoom.visit": "read",
+        "RpmsRpc::EmergencyRoom.visits_on": "read",
         "RpmsRpc::Encounter.save": "non_idempotent_write",
         "RpmsRpc::ImmunizationLot.find": "read",
         "RpmsRpc::ImmunizationLot.list": "read",
@@ -3734,6 +3736,7 @@
         "test/fixtures/captured_replies/ddr-gets-entry-data-flags-i.yml",
         "test/fixtures/captured_replies/e-signature-clinician.yml",
         "test/fixtures/captured_replies/er-visit.yml",
+        "test/fixtures/captured_replies/er-visits-on-date.yml",
         "test/fixtures/captured_replies/health-factor-entry.yml",
         "test/fixtures/captured_replies/immunization-lot.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml",
@@ -3778,6 +3781,7 @@
         "RpmsRpc::Coverage.delete_private_insurance": "non_idempotent_write",
         "RpmsRpc::DdrFileman.list_all": "read",
         "RpmsRpc::DdrFileman.lister": "non_idempotent_write",
+        "RpmsRpc::EmergencyRoom.visits_on": "read",
         "RpmsRpc::ExamComponent.types": "read",
         "RpmsRpc::HealthSummary.component_data": "read",
         "RpmsRpc::HealthSummary.for_patient": "read",
@@ -3865,6 +3869,7 @@
         "test/fixtures/captured_replies/bsdx-open-slots.yml",
         "test/fixtures/captured_replies/coverage.yml",
         "test/fixtures/captured_replies/ddr-fileman.yml",
+        "test/fixtures/captured_replies/er-visits-on-date.yml",
         "test/fixtures/captured_replies/health-summary.yml",
         "test/fixtures/captured_replies/immunization-lot.yml",
         "test/fixtures/captured_replies/measurement-provenance.yml",
