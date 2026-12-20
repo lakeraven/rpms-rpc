@@ -93,7 +93,7 @@ class EmergencyRoomTest < Minitest::Test
                      triage_nurse: nil, triage_nurse_at: nil,
                      disposition: { ien: 164, name: "HOME" }, departed_at: Time.new(2026, 12, 20, 15, 38, 0),
                      transfer_to: nil } ], visits
-    replay("today") # the same captured GETS reply, read by EmergencyRoom.visit itself
+    visits_replay("today") # the same captured GETS reply, read by EmergencyRoom.visit itself
     assert_equal [ Er.visit(dfn: 4, visit_ien: 1) ], visits
   end
 
