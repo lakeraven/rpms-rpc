@@ -74,6 +74,59 @@ module RpmsRpc
     end
     shape :visit, resource: "emergency-rooms", verb: "GET", path: "/patients/{dfn}/emergency-rooms/visits/{visit_ien}"
 
+    # The ER visits admitted on a date, each as EmergencyRoom.visit reads it,
+    # in admission order. One DDR LISTER over the B index (admission time)
+    # lists the day, then one read per visit.
+    #
+    # LIST^DIC starts after FROM, so FROM is the date itself: a visit filed at
+    # exactly midnight (no fraction) sorts at FROM and is not listed. The walk
+    # stops at the first row past the date. A .01 filed with trailing zeros,
+    # bypassing %DT, is a string subscript after every number in the B index,
+    # so it is not listed either (AMER's own date walks miss it too).
+    #
+    # Raises ArgumentError unless date is a Date (a DateTime counts as its
+    # date), before any call. Raises Client::RpcError when the lister gives no
+    # reply, an error, or no data section; when a listed admission time is not
+    # a FileMan date/time or a kept row's patient or ien is not a positive
+    # integer; when a MORE marker shows the 500-row page ended before the end
+    # of the day, so the list is not known whole; and when a listed visit does
+    # not read back.
+    def visits_on(date:)
+      raise ArgumentError, "date must be a Date" unless date.is_a?(Date)
+
+      day = FilemanDateParser.format_date(date.to_date)
+      listed = ContextScope.scoped(RpmsRpc.client, CONTEXT) do
+        DdrFileman.lister(file: VISIT_FILE, fields: ".01;.02", flags: "IP", max: 500, from: day, xref: "B")
+      end
+      raise Client::RpcError, "DDR LISTER gave no reply for ##{VISIT_FILE}" if listed.nil?
+      raise Client::RpcError, "DDR LISTER could not list ##{VISIT_FILE}" if listed[:error] || !listed[:data]
+
+      past = false
+      kept = []
+      listed[:entries].each do |row|
+        admitted = row[:pieces][0].to_s
+        unless admitted.match?(/\A\d{7}(\.\d+)?\z/) && FilemanDateParser.parse_datetime(admitted.include?(".") ? admitted : "#{admitted}.0")
+          raise Client::RpcError, "DDR LISTER gave an admission time that is not a FileMan date: #{admitted.inspect}"
+        end
+
+        (past = true) && break if admitted[0, 7] > day
+        next if admitted[0, 7] < day
+
+        unless row[:pieces][1].to_s.match?(POSITIVE_IEN) && row[:ien].to_s.match?(POSITIVE_IEN)
+          raise Client::RpcError, "DDR LISTER gave a visit whose patient or ien is not a positive integer"
+        end
+
+        kept << row
+      end
+      raise Client::RpcError, "DDR LISTER page ended before the end of #{date}" if listed[:more] && !past
+
+      kept.map do |row|
+        visit(dfn: row[:pieces][1], visit_ien: row[:ien]) ||
+          raise(Client::RpcError, "ER VISIT #{row[:ien]} listed for #{date} did not read back")
+      end
+    end
+    shape :visits_on, resource: "emergency-rooms", verb: "GET", path: "/emergency-rooms/visits"
+
     private
 
     def positive_id(value, name)
