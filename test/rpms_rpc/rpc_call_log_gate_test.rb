@@ -322,3 +322,81 @@ class RpcCallLogGate2Test < Minitest::Test
     end
   end
 end
+
+# rpms-rpc#1061, gate round 3: the call log never overrides the caller's interrupt mask.
+class RpcCallLogGate3Test < Minitest::Test
+  include RpcCallLogHelpers
+
+  def setup = RpmsRpc.reset!
+  def teardown = RpmsRpc.reset!
+
+  # An XWB client whose socket blocks `delay` seconds per read and answers
+  # "REPLY-FOR-CALL-<n>" for the nth frame.
+  def slow_client(delay: 0.2)
+    c = build(:xwb, reply: "")
+    n = 0
+    sock = Socket.new { "\x00\x00REPLY-FOR-CALL-#{n += 1}\x04" }
+    sock.define_singleton_method(:recv) do |len|
+      sleep delay
+      super(len)
+    end
+    c.instance_variable_set(:@socket, sock)
+    c
+  end
+
+  # Runs a call under the caller's RuntimeError => :never mask in a thread,
+  # raises into it while it reads, and returns [reply, error rescued outside the mask].
+  def masked_call(client, early: false)
+    ready = Queue.new
+    t = Thread.new do
+      Thread.current.report_on_exception = false
+      reply = nil
+      rescued = nil
+      begin
+        Thread.handle_interrupt(RuntimeError => :never) do
+          Thread.current.raise(RuntimeError, "early") if early
+          ready << :go
+          reply = client.call_rpc_raw("ORWPT ID INFO", "1")
+        end
+        sleep 0.05 # a pending interrupt is delivered at the latest here
+      rescue RuntimeError => e
+        rescued = e.message
+      end
+      [ reply, rescued ]
+    end
+    ready.pop
+    t.raise(RuntimeError, "async") unless early
+    t.value
+  end
+
+  def assert_masked_call_completes(client, expected_error)
+    reply, rescued = masked_call(client, early: expected_error == "early")
+    assert_equal "REPLY-FOR-CALL-1", reply, "a call under the caller's mask must complete with its own reply"
+    assert_equal expected_error, rescued, "the interrupt is delivered after the masked block exits"
+    assert_equal "REPLY-FOR-CALL-2", client.call_rpc_raw("ORWPT ID INFO", "1"), "no cross-reply on the next call"
+  end
+
+  def test_a_masked_call_with_a_logger_completes_and_logs_once
+    install_logger
+    assert_masked_call_completes(slow_client, "async")
+    assert_equal 2, log_entries.size
+    assert_entry log_entries.first, rpc: "ORWPT ID INFO"
+    assert_equal :info, @log.entries.first.first
+  end
+
+  def test_a_masked_call_with_no_logger_behaves_the_same_control
+    assert_nil RpmsRpc.logger
+    assert_masked_call_completes(slow_client, "async")
+  end
+
+  def test_an_interrupt_already_pending_under_the_callers_mask_does_not_stop_a_logged_call
+    install_logger
+    assert_masked_call_completes(slow_client(delay: 0.01), "early")
+    assert_equal 2, log_entries.size
+    assert_entry log_entries.first, rpc: "ORWPT ID INFO"
+  end
+
+  def test_an_interrupt_already_pending_under_the_callers_mask_control_with_no_logger
+    assert_masked_call_completes(slow_client(delay: 0.01), "early")
+  end
+end
