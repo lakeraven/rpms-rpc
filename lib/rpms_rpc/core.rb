@@ -31,10 +31,21 @@ module RpmsRpc
     # leave it off. Turn on only for development / offline forensic
     # captures where preserving raw broker payloads matters.
     attr_accessor :client, :unsafe_raw_errors
+    # Any object with #info and #warn (Rails.logger, a stdlib Logger). When
+    # set, each broker RPC call is logged once by name, context, duration and
+    # outcome; never its parameters, reply or error message (#1061). nil, the
+    # default, logs nothing. The entry is written with asynchronous interrupts
+    # deferred, so a caller's timeout is never swallowed. A logger therefore
+    # must not use Timeout (or anything else that raises into the calling
+    # thread): its interrupt is deferred past the logger's own frame and
+    # escapes from the RPC call as Timeout::ExitException. A logger should
+    # also not block.
+    attr_accessor :logger
 
     def initialize
       @client = nil
       @unsafe_raw_errors = false
+      @logger = nil
     end
   end
 
@@ -45,6 +56,12 @@ module RpmsRpc
 
     def configuration
       @configuration ||= Configuration.new
+    end
+
+    def logger = configuration.logger
+
+    def logger=(logger)
+      configuration.logger = logger
     end
 
     # The client every API call in this fiber runs on: the one a surrounding

@@ -363,4 +363,6 @@ module RpmsRpc
       raise ConnectionError, "Connection lost: #{e.message}"
     end
   end
+
+  CallLog.instrument(BmxClient)
 end

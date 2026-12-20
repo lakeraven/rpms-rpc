@@ -361,9 +361,26 @@ resulting FHIR resource unconfirmed: the host must read `:unrecognised` / `:conf
 read `:conflict` yet (`AllergyListStatus.from_counts` shows any rows as a loaded list; also #672).
 Unproven live (ADR 0009): this is decided from the M routine source; the routine cannot produce a conflicting reply.
 
+### Logging
+
+Off by default. Set `RpmsRpc.logger = Rails.logger` (any object with `info` and `warn`) and each
+broker RPC call is logged once, as one line: `rpms_rpc.call rpc="ORWPT ID INFO" context="OR CPRS GUI CHART"
+duration_ms=12.3 outcome=ok` at `info`, or `... outcome=error error=RpmsRpc::Client::RpcError` (the
+exception class only) at `warn`, after which the exception is re-raised unchanged. Parameters, replies
+and error messages are never logged: they can carry access/verify codes, signature codes and DFNs. A
+logger that raises never changes the call (#1061). The shipped CIA, XWB and BMX clients are
+instrumented; a host's own `RpmsRpc::Client` subclass is not. A call is logged after it finishes,
+sign-on included (`CIANBRPC AUTH` on CIA, `XUS AV CODE` on XWB/BMX). Sign-on and context-bind steps
+are logged with the client's verdict, so an RPC the broker answered but the client rejected is
+`outcome=error`. The line may be written while a caller's own wire lock is held (sign-on,
+`with_context`), so a host logger should not block. The entry is written with asynchronous interrupts deferred, so a
+caller's timeout is never swallowed; a logger must not use Timeout (or anything else that raises into the
+calling thread), because its interrupt is deferred past the logger's own frame and escapes from the RPC
+call as `Timeout::ExitException`.
+
 ### Exception-message sanitization
 
-The gem doesn't emit internal logs of its own; the PHI risk vector is
+Apart from the opt-in call log above, the gem doesn't emit logs of its own; the PHI risk vector is
 **exception messages** that interpolate raw broker response payloads
 (authentication errors, BMX security / application errors, handshake
 rejections). Those raise sites pass through `RpmsRpc.sanitize_error`,

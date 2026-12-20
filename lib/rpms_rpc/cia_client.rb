@@ -149,20 +149,24 @@ module RpmsRpc
       # CIANBRPC AUTH, never "BGU AVLOGON" (openrpms#655). Enforced by
       # test/rpms_rpc/forbidden_auth_rpcs_test.rb.
       synchronize_wire do
-        reply = exchange("R", pk("UID"), pk(""), pk("0"),
-          pk("RPC"), pk(""), pk("CIANBRPC AUTH"),
-          *(caller + [ [ "4", avc ] ]).sort_by(&:first).flat_map { |param, value| [ pk(param), pk(""), pk(value) ] })
-        greeting = printable(reply)
+        # Logged as one call (#1061): the frame and its accept/reject check.
+        reply = CallLog.around(self, "CIANBRPC AUTH") do
+          auth = exchange("R", pk("UID"), pk(""), pk("0"),
+            pk("RPC"), pk(""), pk("CIANBRPC AUTH"),
+            *(caller + [ [ "4", avc ] ]).sort_by(&:first).flat_map { |param, value| [ pk(param), pk(""), pk(value) ] })
 
-        # Every failure below fails CLOSED (#245): a rejected or unresolved
-        # sign-on must not leave the client attesting an identity — including a
-        # PRIOR successful one, since RpmsRpc.client is process-global and
-        # reused across sign-ons (client.rb; rpms-rpc#234). So clear session
-        # state before raising, not only on the missing-DUZ branch.
-        unless greeting.match?(/signed on|Good (morning|afternoon|evening)/i)
-          clear_signon_state
-          raise AuthenticationError, signon_rejection(reply, ac, vc, avc)
+          # Every failure below fails CLOSED (#245): a rejected or unresolved
+          # sign-on must not leave the client attesting an identity — including a
+          # PRIOR successful one, since RpmsRpc.client is process-global and
+          # reused across sign-ons (client.rb; rpms-rpc#234). So clear session
+          # state before raising, not only on the missing-DUZ branch.
+          unless printable(auth).match?(/signed on|Good (morning|afternoon|evening)/i)
+            clear_signon_state
+            raise AuthenticationError, signon_rejection(auth, ac, vc, avc)
+          end
+          auth
         end
+        greeting = printable(reply)
 
         @authenticated = true
         uid = session_params(reply)[0]
@@ -266,7 +270,7 @@ module RpmsRpc
     end
 
     def signon_identity
-      body = parse_cia_reply(call_rpc_raw("CIAVCXUS VIMINFO"))
+      body = CallLog.around(self, "CIAVCXUS VIMINFO") { parse_cia_reply(call_rpc_raw("CIAVCXUS VIMINFO")) }
       duz, name = body.split(/\r\n|\r|\n/).first.to_s.split("^")
       name = name.to_s.strip
       [ duz.to_s[/\A\s*(\d+)\s*\z/, 1], (name unless name.empty?) ]
@@ -1028,4 +1032,6 @@ module RpmsRpc
       reply.to_s.split(/\r\n|\r|\n/)[1].to_s.split("^")
     end
   end
+
+  CallLog.instrument(CiaClient)
 end
