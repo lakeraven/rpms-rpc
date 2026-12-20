@@ -287,4 +287,6 @@ module RpmsRpc
       [ bytes.byteslice(1, sec_len), bytes.byteslice(err_at + 1, err_len), raw.byteslice(data_at..) ]
     end
   end
+
+  CallLog.instrument(XwbClient)
 end

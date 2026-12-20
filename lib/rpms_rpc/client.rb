@@ -914,4 +914,63 @@ module RpmsRpc
       end
     end
   end
+
+  # One log entry per outermost broker RPC call (rpms-rpc#1061), written
+  # through RpmsRpc.logger when the host sets one, and nothing at all when it
+  # does not. An entry carries the RPC name, the bound context, the duration
+  # and the outcome (the exception CLASS on failure): never a parameter, a
+  # reply or an exception message, which can hold PHI or credentials.
+  module CallLog
+    WIRE_METHODS = %i[call_rpc call_rpc_raw call_rpc_lines call_rpc_global_array call_rpc_global_array_raw].freeze
+    DEPTH_KEY = :rpms_rpc_call_log_depth
+    UNSAFE = /[^\x20-\x7e]|"/
+
+    # Prepend a wrapper for each wire method `klass` defines, and only those,
+    # so respond_to? is unchanged.
+    def self.instrument(klass)
+      wrapper = Module.new
+      WIRE_METHODS.each do |name|
+        next unless klass.method_defined?(name)
+
+        wrapper.define_method(name) do |rpc_name, *params, &block|
+          CallLog.around(self, rpc_name) { super(rpc_name, *params, &block) }
+        end
+      end
+      klass.prepend(wrapper)
+    end
+
+    def self.around(client, rpc_name)
+      logger = RpmsRpc.logger
+      return yield if logger.nil? || Thread.current[DEPTH_KEY]
+
+      context = client.respond_to?(:current_context) ? client.current_context : nil
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      Thread.current[DEPTH_KEY] = true
+      begin
+        result = yield
+      rescue StandardError => e
+        write(logger, :warn, entry(rpc_name, context, started, "error error=#{clean(e.class.name)}"))
+        raise
+      ensure
+        Thread.current[DEPTH_KEY] = nil
+      end
+      write(logger, :info, entry(rpc_name, context, started, "ok"))
+      result
+    end
+
+    def self.entry(rpc_name, context, started, outcome)
+      ms = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000.0
+      %(rpms_rpc.call rpc="#{clean(rpc_name)}" context="#{context.nil? ? 'none' : clean(context)}" ) +
+        %(duration_ms=#{format('%.1f', ms)} outcome=#{outcome})
+    end
+
+    def self.clean(value) = value.to_s.gsub(UNSAFE, "?")
+
+    # A logger that fails never changes the call it is reporting.
+    def self.write(logger, level, message)
+      logger.public_send(level, message)
+    rescue StandardError
+      nil
+    end
+  end
 end

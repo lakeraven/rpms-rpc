@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — `RpmsRpc.logger`: one log line per broker RPC call (name, context, duration, outcome; never parameters, replies or error messages), off by default (#1061)
+
 ### Fixed — `Patient.brief_header` uses the designated-primary GETBDP row (#523)
 
 - `BEHOPTPC GETBDP` returns one row per designated-provider category, in alphabetical order (`LABEL^PROVIDER_NAME^PROVIDER_IEN^TITLE^DATE`). `Patient.brief_header` took the first row, so a category that sorts before `DESIGNATED PRIMARY PROVIDER` was reported as `:primary_provider`.

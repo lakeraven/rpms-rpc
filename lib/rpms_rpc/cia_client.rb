@@ -1028,4 +1028,6 @@ module RpmsRpc
       reply.to_s.split(/\r\n|\r|\n/)[1].to_s.split("^")
     end
   end
+
+  CallLog.instrument(CiaClient)
 end
