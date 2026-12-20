@@ -82,14 +82,18 @@ module RpmsRpc
     # kinds of B subscript. visits_on sends two DDR LISTER calls over the B
     # index (admission time), in this order:
     #
-    #   1. the numbers, PART = the 7-digit FileMan date: a date-only D, the
-    #      times of D and D.24;
+    #   1. the numbers, FROM = the previous calendar day as a 7-digit FileMan
+    #      date and PART = the 7-digit FileMan date D: LIST^DIC starts after
+    #      FROM, so PART alone would skip a .01 that is exactly D. The walk
+    #      lists a date-only D, the times of D and D.24;
     #   2. the strings, FROM and PART = "D.": a .01 filed with trailing zeros
     #      in its fraction (e.g. 3261220.0110) is held by FileMan as a string
     #      subscript, which sorts after every number, so a non-canonical FROM
     #      starts the walk in the string region.
     #
-    # The rows of both walks are merged, deduplicated by ien and sorted by the
+    # Every row is validated first (see below). Rows whose .01 is a valid
+    # FileMan date/time on another day are then dropped (no read for them), and
+    # the rest of both walks is merged, deduplicated by ien and sorted by the
     # numeric value of .01 (a date-only D first), then by ien, so string
     # subscripts fall into admission order with the rest. Each row is then read
     # with visit, one read per visit. FileMan stores midnight as D.24, the end
@@ -100,30 +104,39 @@ module RpmsRpc
     # list is not known whole, and the read fails closed.
     #
     # Raises ArgumentError unless date is a Date (a DateTime counts as its
-    # date), before any call. Raises Client::RpcError when either lister gives
-    # no reply, an error, no data section or a MORE marker (the second call is
-    # not sent if the first fails); when a listed admission time is not a
-    # FileMan date/time on the date, or a row's patient or ien is not a
-    # positive integer; and when a listed visit does not read back.
+    # date), or when the date or the previous day has no 7-digit FileMan form,
+    # before any call. Raises Client::RpcError when either lister gives no
+    # reply, an error, no data section or a MORE marker (the second call is not
+    # sent if the first fails); when a listed admission time is not a FileMan
+    # date/time, or a row's patient or ien is not a positive integer (checked
+    # on every row before any is dropped or deduplicated); and when a listed
+    # visit does not read back.
     def visits_on(date:)
       raise ArgumentError, "date must be a Date" unless date.is_a?(Date)
 
       day = FilemanDateParser.format_date(date.to_date)
       raise ArgumentError, "date has no 7-digit FileMan form" unless day.match?(/\A\d{7}\z/)
 
-      numbers = list_admissions(day, date)
-      strings = list_admissions(day, date, from: "#{day}.")
+      before = FilemanDateParser.format_date(date.to_date - 1)
+      raise ArgumentError, "the day before date has no 7-digit FileMan form" unless before.match?(/\A\d{7}\z/)
 
-      kept = (numbers + strings).uniq { |row| row[:ien].to_i }.map do |row|
+      numbers = list_admissions(date, from: before, part: day)
+      strings = list_admissions(date, from: "#{day}.", part: "#{day}.")
+
+      rows = (numbers + strings).map do |row|
         admitted = row[:pieces][0].to_s
-        unless admission_time?(admitted) && admitted[0, 7] == day
-          raise Client::RpcError, "DDR LISTER gave an admission time that is not a FileMan date on #{date}: #{admitted.inspect}"
+        unless admission_time?(admitted)
+          raise Client::RpcError, "DDR LISTER gave an admission time that is not a FileMan date/time: #{admitted.inspect}"
         end
 
         unless row[:pieces][1].to_s.match?(POSITIVE_IEN) && row[:ien].to_s.match?(POSITIVE_IEN)
           raise Client::RpcError, "DDR LISTER gave a visit whose patient or ien is not a positive integer"
         end
 
+        [ admitted, row ]
+      end
+
+      kept = rows.select { |admitted, _| admitted[0, 7] == day }.uniq { |_, row| row[:ien].to_i }.map do |admitted, row|
         [ BigDecimal(admitted), row[:ien].to_i, row ]
       end
 
@@ -136,11 +149,10 @@ module RpmsRpc
 
     private
 
-    # One DDR LISTER walk of the B index for a day (part: day, or from: and
-    # part: "D." for the string region); its rows, or RpcError for no reply, an
-    # error, no data section or a MORE marker.
-    def list_admissions(day, date, from: nil)
-      part = from || day
+    # One DDR LISTER walk of the B index for a day (from: the previous day and
+    # part: D for the numbers; from: and part: "D." for the string region); its
+    # rows, or RpcError for no reply, an error, no data section or a MORE marker.
+    def list_admissions(date, from:, part:)
       listed = ContextScope.scoped(RpmsRpc.client, CONTEXT) do
         DdrFileman.lister(file: VISIT_FILE, fields: ".01;.02", flags: "IP", max: 500, from: from, part: part, xref: "B")
       end
