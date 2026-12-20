@@ -21,6 +21,7 @@ class ErVisitLiveTest < LiveSpec::Test
 
   DFN = 990_012       # LIMA,REESE, a synthetic seed patient; unused by other live specs
   OTHER_DFN = 990_013 # MIKE,SKYLER
+  DFN_NON_CANONICAL = 990_014
   VISIT_TYPE = 3      # ER OPTIONS (#9009083) UNSCHEDULED
   PRIVATE_VEHICLE = 176
   HOME = 164
@@ -57,20 +58,26 @@ class ErVisitLiveTest < LiveSpec::Test
   end
 
   # rpms-rpc#1059: the visits admitted today are listed through the B index of
-  # .01, in order, each read back as EmergencyRoom.visit reads it.
+  # .01 (PART = the date: numeric values, then string subscripts), in admission
+  # order, each read back as EmergencyRoom.visit reads it.
   def test_visits_on_lists_the_visits_admitted_on_a_date
     today = RpmsRpc::ServerClock.today
     now = RpmsRpc::ServerClock.now
     start_of_day = Time.new(today.year, today.month, today.day, 0, 0, 0)
-    skip "server time is within 5 minutes after midnight; nothing canonical can be filed today yet" if now - start_of_day < 300
+    skip "server time is within 15 minutes after midnight; nothing can be filed today yet" if now - start_of_day < 900
     arrived = [ minute(now - 7200), start_of_day + 60 ].max # an hour or two ago, but still today
     departed = minute(arrived + [ 60, ((minute(now) - arrived) / 2).to_i ].max)
     departed = minute(now) if departed > now
+    # A .01 filed raw, with trailing zeros: a string subscript in the B index, at a minute
+    # ending in 0, before now and on today.
+    raw_arrived = Time.new(today.year, today.month, today.day, 0, 10, 0)
     yesterday = today - 1
     yesterday_arrival = Time.new(yesterday.year, yesterday.month, yesterday.day, 14, 10, 0)
 
     todays = file_visit(".01" => canonical_fm(arrived), ".02" => DFN, ".05" => VISIT_TYPE,
                         "1" => "CHEST PAIN", "6.1" => HOME, "6.2" => canonical_fm(departed))
+    non_canonical = file_visit(".01" => fm(raw_arrived), ".02" => DFN_NON_CANONICAL, ".05" => VISIT_TYPE,
+                               "1" => "FEVER")
     yesterdays = file_visit(".01" => canonical_fm(yesterday_arrival), ".02" => OTHER_DFN, ".05" => VISIT_TYPE,
                             "1" => "ANKLE PAIN")
 
@@ -79,6 +86,9 @@ class ErVisitLiveTest < LiveSpec::Test
     listed = visits.find { |v| v[:ien] == todays }
     refute_nil listed, "visits_on(#{today}) did not list ER VISIT #{todays}"
     assert_equal DFN, listed[:dfn]
+    string_row = visits.find { |v| v[:ien] == non_canonical }
+    refute_nil string_row, "visits_on(#{today}) did not list ER VISIT #{non_canonical}, filed with a non-canonical .01"
+    assert_equal DFN_NON_CANONICAL, string_row[:dfn]
     assert_equal departed, listed[:departed_at]
     arrivals = visits.map { |v| v[:arrived_at] }
     refute_includes arrivals, nil, "rows filed canonically by this test must read back with an arrival time"

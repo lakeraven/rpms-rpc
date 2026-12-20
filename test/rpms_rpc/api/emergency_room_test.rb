@@ -63,15 +63,18 @@ class EmergencyRoomTest < Minitest::Test
   end
 
   # --- EmergencyRoom.visits_on(date:) (rpms-rpc#1059) ----------------------
-  # The visits admitted on a date, listed through DDR LISTER over #9009080 and
-  # read back one by one with EmergencyRoom.visit. Replays
+  # The visits admitted on a date: one DDR LISTER over the B index of #9009080
+  # with PART set to the FileMan date (every index value that starts with the
+  # date, numeric ones then string subscripts), each row read back with
+  # EmergencyRoom.visit and returned in admission order. Replays
   # test/fixtures/captured_replies/er-visits-on-date.yml.
 
   VISITS_SLUG = "er-visits-on-date"
   TODAY = Date.new(2026, 12, 20)
   LISTER = "DDR LISTER"
   GETS = "DDR GETS ENTRY DATA"
-  LISTER_PARAMS = { "FILE" => "9009080", "FIELDS" => ".01;.02", "FLAGS" => "IP", "MAX" => "500", "XREF" => "B" }.freeze
+  LISTER_PARAMS = { "FILE" => "9009080", "FIELDS" => ".01;.02", "FLAGS" => "IP", "MAX" => "500",
+                    "PART" => "3261220", "XREF" => "B" }.freeze
 
   def visits_replay(flow) = replay(flow, CapturedReplies.flow_script(VISITS_SLUG, flow))
 
@@ -79,30 +82,35 @@ class EmergencyRoomTest < Minitest::Test
 
   def refute_wire_used = assert_empty(sent)
 
-  def test_visits_on_lists_the_visit_admitted_that_day_as_er_visit_reads_it
+  # EmergencyRoom.visit itself, replayed from one GETS capture.
+  def visit_read(gets_raw, dfn, ien)
+    replay("visit_#{ien}", { GETS => [ gets_raw ] })
+    Er.visit(dfn: dfn, visit_ien: ien)
+  end
+
+  def test_visits_on_lists_the_visits_admitted_that_day_in_admission_order_as_er_visit_reads_them
+    expected = [ visit_read(lister_raw("today/2"), 990_015, 3), visit_read(lister_raw("today/3"), 4, 1) ]
     visits_replay("today")
 
     visits = Er.visits_on(date: TODAY)
 
-    assert_equal [ { ien: 1, dfn: 4, arrived_at: Time.new(2026, 12, 20, 13, 38, 0), pcc_visit_ien: nil,
-                     visit_type: { ien: 3, name: "UNSCHEDULED" },
-                     mode_of_transport: { ien: 176, name: "PRIVATE VEHICLE/WALK IN" },
-                     presenting_complaint: "CHEST PAIN", esi: nil, ed_provider: nil,
-                     triage_nurse: nil, triage_nurse_at: nil,
-                     disposition: { ien: 164, name: "HOME" }, departed_at: Time.new(2026, 12, 20, 15, 38, 0),
-                     transfer_to: nil } ], visits
-    visits_replay("today") # the same captured GETS reply, read by EmergencyRoom.visit itself
-    assert_equal [ Er.visit(dfn: 4, visit_ien: 1) ], visits
+    assert_equal [ 3, 1 ], visits.map { |v| v[:ien] }
+    assert_equal [ 990_015, 4 ], visits.map { |v| v[:dfn] }
+    assert_equal [ Time.new(2026, 12, 20, 1, 10, 0), Time.new(2026, 12, 20, 14, 16, 0) ], visits.map { |v| v[:arrived_at] }
+    assert_equal expected, visits
+    assert_equal "CHEST PAIN", visits.last[:presenting_complaint]
+    assert_equal({ ien: 176, name: "PRIVATE VEHICLE/WALK IN" }, visits.last[:mode_of_transport])
   end
 
-  def test_visits_on_sends_one_lister_then_one_gets_per_row
+  def test_visits_on_sends_one_lister_with_part_then_one_gets_per_row_in_admission_order
     visits_replay("today")
 
     Er.visits_on(date: TODAY)
 
     assert_equal CapturedReplies.flow_calls(VISITS_SLUG, "today"), sent
-    assert_equal [ LISTER, GETS ], sent.map(&:first)
-    assert_equal LISTER_PARAMS.merge("FROM" => "3261220"), sent.first.last.first
+    assert_equal [ LISTER, GETS, GETS ], sent.map(&:first)
+    assert_equal LISTER_PARAMS, sent.first.last.first
+    refute_includes sent.first.last.first.keys, "FROM"
   end
 
   def test_visits_on_does_not_list_the_visit_admitted_the_day_before
@@ -116,7 +124,10 @@ class EmergencyRoomTest < Minitest::Test
   def test_visits_on_carries_departed_at_for_a_departed_patient
     visits_replay("today")
 
-    assert_equal Time.new(2026, 12, 20, 15, 38, 0), Er.visits_on(date: TODAY).first[:departed_at]
+    visits = Er.visits_on(date: TODAY)
+
+    assert_equal Time.new(2026, 12, 20, 16, 16, 0), visits.find { |v| v[:ien] == 1 }[:departed_at]
+    assert_nil visits.find { |v| v[:ien] == 3 }[:departed_at]
   end
 
   def test_visits_on_an_empty_day_is_an_empty_list_with_only_the_lister_sent
@@ -130,8 +141,8 @@ class EmergencyRoomTest < Minitest::Test
   def test_visits_on_accepts_a_datetime_as_its_date
     visits_replay("today")
 
-    assert_equal 1, Er.visits_on(date: DateTime.new(2026, 12, 20, 9, 30)).length
-    assert_equal "3261220", sent.first.last.first["FROM"]
+    assert_equal 2, Er.visits_on(date: DateTime.new(2026, 12, 20, 9, 30)).length
+    assert_equal "3261220", sent.first.last.first["PART"]
   end
 
   def test_visits_on_raises_when_the_lister_answers_with_an_error
@@ -149,34 +160,52 @@ class EmergencyRoomTest < Minitest::Test
   end
 
   def test_visits_on_raises_when_the_lister_reply_has_no_data_section
-    replay("no_data", { LISTER => [ "5\x00[Misc]\rMORE^3261220^0\r" ] })
+    replay("no_data", { LISTER => [ "5\x00[Misc]\rSOMETHING^3261220^0\r" ] })
 
     assert_raises(RpmsRpc::Client::RpcError) { Er.visits_on(date: TODAY) }
     assert_equal [ LISTER ], sent.map(&:first)
   end
 
-  def test_visits_on_raises_when_the_page_is_full_and_still_on_the_date
-    # page_ends_on_the_date/1 is a real reply: MORE marker, last row on 2026-12-19.
+  def test_visits_on_raises_when_there_is_a_more_marker_because_the_day_is_not_known_whole
+    # page_ends_on_the_date/1 is a real reply: MORE marker plus one row of the day.
     replay("more", { LISTER => [ lister_raw("page_ends_on_the_date/1") ] })
 
-    assert_raises(RpmsRpc::Client::RpcError) { Er.visits_on(date: Date.new(2026, 12, 19)) }
+    assert_raises(RpmsRpc::Client::RpcError) { Er.visits_on(date: TODAY) }
     assert_equal [ LISTER ], sent.map(&:first)
   end
 
-  def test_visits_on_raises_when_a_kept_rows_admission_time_is_not_a_fileman_date
-    # Derived from the real today/1 reply: only the .01 is replaced.
-    bad = lister_raw("today/1").sub("3261220.1338", "NOT-A-DATE")
-    refute_equal lister_raw("today/1"), bad
-    replay("bad_time", { LISTER => [ bad ] })
+  def test_visits_on_raises_on_any_more_marker_even_on_a_derived_reply_with_no_rows
+    replay("more_empty", { LISTER => [ "5\x00[Misc]\rMORE^3261220.5^9\r[Data]\r" ] })
 
     assert_raises(RpmsRpc::Client::RpcError) { Er.visits_on(date: TODAY) }
     assert_equal [ LISTER ], sent.map(&:first)
   end
 
-  def test_visits_on_raises_when_a_kept_rows_patient_is_not_a_positive_integer
-    # Derived from the real today/1 reply: only the .02 (DFN 4) is replaced.
+  def test_visits_on_raises_when_a_rows_admission_time_is_not_a_fileman_date
+    # Derived from the real today/1 reply: only one .01 is replaced.
+    [ "NOT-A-DATE", "3261220.2561", "326122.1", "3261220.", "3261220.14.16" ].each do |value|
+      bad = lister_raw("today/1").sub("3261220.1416", value)
+      refute_equal lister_raw("today/1"), bad
+      replay("bad_time", { LISTER => [ bad ] })
+
+      assert_raises(RpmsRpc::Client::RpcError, "time #{value.inspect}") { Er.visits_on(date: TODAY) }
+      assert_equal [ LISTER ], sent.map(&:first)
+    end
+  end
+
+  def test_visits_on_raises_when_a_row_is_off_the_day_it_was_listed_for
+    # A row on the next day breaks the PART contract.
+    off = lister_raw("today/1") + "9^3261221.1^4\r"
+    replay("off_day", { LISTER => [ off ] })
+
+    assert_raises(RpmsRpc::Client::RpcError) { Er.visits_on(date: TODAY) }
+    assert_equal [ LISTER ], sent.map(&:first)
+  end
+
+  def test_visits_on_raises_when_a_rows_patient_is_not_a_positive_integer
+    # Derived from the real today/1 reply: only one .02 is replaced.
     [ "X", "0", "-4" ].each do |dfn|
-      bad = lister_raw("today/1").sub(/\^4\r\z/, "^#{dfn}\r")
+      bad = lister_raw("today/1").sub(/\^990015\r\z/, "^#{dfn}\r")
       refute_equal lister_raw("today/1"), bad
       replay("bad_dfn", { LISTER => [ bad ] })
 
@@ -185,7 +214,18 @@ class EmergencyRoomTest < Minitest::Test
     end
   end
 
-  def test_visits_on_raises_when_a_kept_row_does_not_read_back
+  def test_visits_on_raises_when_a_rows_ien_is_not_a_positive_integer
+    [ "X", "0", "-3" ].each do |ien|
+      bad = lister_raw("today/1").sub("\r3^3261220.0110", "\r#{ien}^3261220.0110")
+      refute_equal lister_raw("today/1"), bad
+      replay("bad_ien", { LISTER => [ bad ] })
+
+      assert_raises(RpmsRpc::Client::RpcError, "ien #{ien.inspect}") { Er.visits_on(date: TODAY) }
+      assert_equal [ LISTER ], sent.map(&:first)
+    end
+  end
+
+  def test_visits_on_raises_when_a_listed_row_does_not_read_back
     # not_on_file/1 is a real GETS [ERROR] reply (no such entry).
     replay("unread", { LISTER => [ lister_raw("today/1") ],
                        GETS => [ CapturedReplies.raw(SLUG, "not_on_file/1") ] })
@@ -203,62 +243,6 @@ class EmergencyRoomTest < Minitest::Test
     refute_wire_used
   end
 
-  # --- midnight, string subscripts, walk end (rpms-rpc#1059, round 2) ------
-
-  # today/1 and today/2 with the real 13:38 admission replaced by midnight,
-  # which %DT stores as D.24 (the end of day D). Only the .01 value changes.
-  def midnight(name) = lister_raw(name).sub("3261220.1338", "3261220.24")
-
-  def test_visits_on_keeps_a_row_admitted_at_midnight_as_the_end_of_that_day
-    replay("midnight", { LISTER => [ midnight("today/1") ], GETS => [ midnight("today/2") ] })
-
-    visits = Er.visits_on(date: TODAY)
-
-    assert_equal [ 1 ], visits.map { |v| v[:ien] }
-    assert_equal Time.new(2026, 12, 21, 0, 0, 0), visits.first[:arrived_at]
-  end
-
-  def test_visit_reads_a_midnight_admission_as_midnight_of_the_next_day
-    replay("midnight_visit", { GETS => [ midnight("today/2") ] })
-
-    assert_equal Time.new(2026, 12, 21, 0, 0, 0), Er.visit(dfn: 4, visit_ien: 1)[:arrived_at]
-  end
-
-  def test_visits_on_does_not_list_a_midnight_row_on_the_day_before
-    replay("midnight_before", { LISTER => [ midnight("today/1") ] })
-
-    assert_equal [], Er.visits_on(date: Date.new(2026, 12, 19))
-    assert_equal [ LISTER ], sent.map(&:first)
-  end
-
-  def test_visits_on_stops_at_a_row_whose_time_has_trailing_zeros
-    # today/1 with a row appended: 3261220.1410 is a string subscript, sorted
-    # after every number, so the walk ends there and never lists it.
-    listed = lister_raw("today/1") + "7^3261220.1410^8\r"
-    replay("string_subscript", { LISTER => [ listed ], GETS => [ lister_raw("today/2") ] })
-
-    assert_equal [ 1 ], Er.visits_on(date: TODAY).map { |v| v[:ien] }
-    assert_equal [ LISTER, GETS ], sent.map(&:first)
-  end
-
-  def test_visits_on_is_complete_when_a_more_page_already_went_past_the_date
-    # today/1 with a MORE marker inserted and a row on the next day appended.
-    listed = lister_raw("today/1").sub("[Data]", "[Misc]\rMORE^3261221.1^9\r[Data]") + "9^3261221.1^4\r"
-    replay("more_past", { LISTER => [ listed ], GETS => [ lister_raw("today/2") ] })
-
-    assert_equal [ 1 ], Er.visits_on(date: TODAY).map { |v| v[:ien] }
-    assert_equal [ LISTER, GETS ], sent.map(&:first)
-  end
-
-  def test_visits_on_ends_the_walk_at_the_first_row_past_the_date
-    # A later row back on the date (out of order) must not be listed.
-    listed = lister_raw("today/1") + "9^3261221.1^4\r" + "10^3261220.1501^4\r"
-    replay("walk_end", { LISTER => [ listed ], GETS => [ lister_raw("today/2") ] })
-
-    assert_equal [ 1 ], Er.visits_on(date: TODAY).map { |v| v[:ien] }
-    assert_equal [ LISTER, GETS ], sent.map(&:first)
-  end
-
   def test_visits_on_a_date_without_a_seven_digit_fileman_form_sends_nothing
     visits_replay("today")
 
@@ -266,5 +250,47 @@ class EmergencyRoomTest < Minitest::Test
       assert_raises(ArgumentError, "date #{bad}") { Er.visits_on(date: bad) }
     end
     refute_wire_used
+  end
+
+  # --- midnight, string subscripts, date-only (rpms-rpc#1059, round 3) ------
+
+  # today/1 and today/3 with DFN 4's real 14:16 admission replaced by +value+;
+  # only that .01 changes.
+  def with_admission(name, value) = lister_raw(name).sub("3261220.1416", value)
+
+  def test_visits_on_keeps_a_row_admitted_at_midnight_listed_under_that_day_and_sorts_it_last
+    replay("midnight", { LISTER => [ with_admission("today/1", "3261220.24") ],
+                         GETS => [ lister_raw("today/2"), with_admission("today/3", "3261220.24") ] })
+
+    visits = Er.visits_on(date: TODAY)
+
+    assert_equal [ 3, 1 ], visits.map { |v| v[:ien] }
+    assert_equal Time.new(2026, 12, 21, 0, 0, 0), visits.last[:arrived_at]
+    assert_equal [ LISTER, GETS, GETS ], sent.map(&:first)
+  end
+
+  def test_visit_reads_a_midnight_admission_as_midnight_of_the_next_day
+    replay("midnight_visit", { GETS => [ with_admission("today/3", "3261220.24") ] })
+
+    assert_equal Time.new(2026, 12, 21, 0, 0, 0), Er.visit(dfn: 4, visit_ien: 1)[:arrived_at]
+  end
+
+  def test_visits_on_keeps_a_row_filed_with_a_date_only_admission_time
+    replay("date_only", { LISTER => [ with_admission("today/1", "3261220") ],
+                          GETS => [ with_admission("today/3", "3261220"), lister_raw("today/2") ] })
+
+    visits = Er.visits_on(date: TODAY)
+
+    assert_equal [ 1, 3 ], visits.map { |v| v[:ien] }
+    assert_equal [ LISTER, GETS, GETS ], sent.map(&:first)
+  end
+
+  def test_visits_on_keeps_a_string_subscript_row_and_orders_it_by_numeric_value_not_index_order
+    visits_replay("today") # the lister lists IEN 1 (numeric) then IEN 3 (string subscript .0110)
+
+    visits = Er.visits_on(date: TODAY)
+
+    assert_equal [ 3, 1 ], visits.map { |v| v[:ien] }
+    assert_equal [ "3261220.1416", "3261220.0110" ], lister_raw("today/1").scan(/3261220\.\d+/)
   end
 end
