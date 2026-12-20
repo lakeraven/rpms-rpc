@@ -949,7 +949,10 @@ module RpmsRpc
     # fiber-local set of the clients with a call in flight). The context and
     # the clock are read once the wire lock is held, so the entry names the
     # context the call ran under and the lock wait is not call time; the entry
-    # is written after this wrapper releases the lock.
+    # is written after this wrapper releases the lock. The call runs under the
+    # caller's own interrupt mask; only the bookkeeping and the write are
+    # masked, so an async exception (Timeout, Thread#raise) arriving during the
+    # write is delivered right after it, never swallowed.
     def self.around(client, rpc_name)
       logger = RpmsRpc.logger
       return yield if logger.nil?
@@ -957,27 +960,23 @@ module RpmsRpc
       active = (Thread.current[ACTIVE_KEY] ||= {}.compare_by_identity)
       return yield if active.key?(client)
 
-      # Async exceptions (Timeout, Thread#raise) reach only the call itself;
-      # one arriving during the bookkeeping or the write is delivered after it.
       outcome = nil
-      Thread.handle_interrupt(Object => :never) do
+      begin
         active[client] = true
-        begin
-          Thread.handle_interrupt(Object => :immediate) do
-            locked(client) do
-              context = client.respond_to?(:current_context) ? client.current_context : nil
-              started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-              begin
-                result = yield
-                outcome = [ :info, context, elapsed(started), nil ]
-                result
-              rescue Exception => e # rubocop:disable Lint/RescueException -- logged, then re-raised unchanged
-                outcome = [ :warn, context, elapsed(started), e.class ]
-                raise
-              end
-            end
+        locked(client) do
+          context = client.respond_to?(:current_context) ? client.current_context : nil
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          begin
+            result = yield
+            outcome = [ :info, context, elapsed(started), nil ]
+            result
+          rescue Exception => e # rubocop:disable Lint/RescueException -- logged, then re-raised unchanged
+            outcome = [ :warn, context, elapsed(started), e.class ]
+            raise
           end
-        ensure
+        end
+      ensure
+        Thread.handle_interrupt(Object => :never) do
           active.delete(client)
           write(logger, rpc_name, *outcome) if outcome
         end
