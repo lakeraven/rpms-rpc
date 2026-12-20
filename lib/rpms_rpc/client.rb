@@ -922,8 +922,8 @@ module RpmsRpc
   # reply or an exception message, which can hold PHI or credentials.
   module CallLog
     WIRE_METHODS = %i[call_rpc call_rpc_raw call_rpc_lines call_rpc_global_array call_rpc_global_array_raw].freeze
-    DEPTH_KEY = :rpms_rpc_call_log_depth
-    UNSAFE = /[^\x20-\x7e]|"/
+    ACTIVE_KEY = :rpms_rpc_call_log_active
+    UNSAFE = /[^\x20-\x7e]|"/n
 
     # Prepend a wrapper for each wire method `klass` defines, and only those,
     # so respond_to? is unchanged.
@@ -939,38 +939,59 @@ module RpmsRpc
       klass.prepend(wrapper)
     end
 
+    # Run the call, logging it once per outermost call on `client` (a
+    # fiber-local set of the clients with a call in flight). The context and
+    # the clock are read once the wire lock is held, so the entry names the
+    # context the call ran under and the lock wait is not call time; the entry
+    # is written after this wrapper releases the lock.
     def self.around(client, rpc_name)
       logger = RpmsRpc.logger
-      return yield if logger.nil? || Thread.current[DEPTH_KEY]
+      return yield if logger.nil?
 
-      context = client.respond_to?(:current_context) ? client.current_context : nil
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      Thread.current[DEPTH_KEY] = true
+      active = (Thread.current[ACTIVE_KEY] ||= {}.compare_by_identity)
+      return yield if active.key?(client)
+
+      active[client] = true
+      outcome = nil
       begin
-        result = yield
-      rescue StandardError => e
-        write(logger, :warn, entry(rpc_name, context, started, "error error=#{clean(e.class.name)}"))
-        raise
+        locked(client) do
+          context = client.respond_to?(:current_context) ? client.current_context : nil
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          begin
+            result = yield
+            outcome = [ :info, context, elapsed(started), nil ]
+            result
+          rescue Exception => e # rubocop:disable Lint/RescueException -- logged, then re-raised unchanged
+            outcome = [ :warn, context, elapsed(started), e.class ]
+            raise
+          end
+        end
       ensure
-        Thread.current[DEPTH_KEY] = nil
+        active.delete(client)
+        write(logger, rpc_name, *outcome) if outcome
       end
-      write(logger, :info, entry(rpc_name, context, started, "ok"))
-      result
     end
 
-    def self.entry(rpc_name, context, started, outcome)
-      ms = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000.0
-      %(rpms_rpc.call rpc="#{clean(rpc_name)}" context="#{context.nil? ? 'none' : clean(context)}" ) +
-        %(duration_ms=#{format('%.1f', ms)} outcome=#{outcome})
+    def self.locked(client, &block)
+      client.respond_to?(:synchronize_wire) ? client.synchronize_wire(&block) : block.call
     end
 
-    def self.clean(value) = value.to_s.gsub(UNSAFE, "?")
+    def self.elapsed(started) = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000.0
 
-    # A logger that fails never changes the call it is reporting.
-    def self.write(logger, level, message)
-      logger.public_send(level, message)
-    rescue StandardError
+    # Builds and writes the entry. Nothing here may change the call: a logger
+    # (or a value) that fails is swallowed.
+    def self.write(logger, rpc_name, level, context, ms, error_class)
+      outcome = "ok"
+      if error_class
+        named = error_class.ancestors.find { |a| a.is_a?(Class) && a.name }
+        outcome = "error error=#{clean(named&.name)}"
+      end
+      logger.public_send(level, %(rpms_rpc.call rpc="#{clean(rpc_name)}" context="#{context.nil? ? 'none' : clean(context)}" ) +
+        %(duration_ms=#{format('%.1f', ms)} outcome=#{outcome}))
+    rescue StandardError, ScriptError
       nil
     end
+
+    def self.clean(value) = value.to_s.b.gsub(UNSAFE, "?").force_encoding(Encoding::UTF_8)
   end
 end

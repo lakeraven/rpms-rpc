@@ -39,9 +39,10 @@ class CallLogTest < Minitest::Test
 
   def test_the_depth_guard_is_per_thread_and_reset_after_an_error
     inner = nil
-    RpmsRpc::CallLog.around(Stub.new, "OUTER") do
-      Thread.new { RpmsRpc::CallLog.around(Stub.new, "OTHER") { :ok } }.join
-      inner = RpmsRpc::CallLog.around(Stub.new, "NESTED") { :inner }
+    client = Stub.new
+    RpmsRpc::CallLog.around(client, "OUTER") do
+      Thread.new { RpmsRpc::CallLog.around(client, "OTHER") { :ok } }.join
+      inner = RpmsRpc::CallLog.around(client, "NESTED") { :inner }
     end
     assert_equal :inner, inner
     assert_raises(RuntimeError) { RpmsRpc::CallLog.around(Stub.new, "FAILS") { raise "boom" } }

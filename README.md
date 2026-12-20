@@ -368,7 +368,9 @@ broker RPC call is logged once, as one line: `rpms_rpc.call rpc="ORWPT ID INFO" 
 duration_ms=12.3 outcome=ok` at `info`, or `... outcome=error error=RpmsRpc::Client::RpcError` (the
 exception class only) at `warn`, after which the exception is re-raised unchanged. Parameters, replies
 and error messages are never logged: they can carry access/verify codes, signature codes and DFNs. A
-logger that raises never changes the call (#1061).
+logger that raises never changes the call (#1061). The shipped CIA, XWB and BMX clients are
+instrumented; a host's own `RpmsRpc::Client` subclass is not. A call is logged after it finishes,
+sign-on included (`CIANBRPC AUTH` on CIA, `XUS AV CODE` on XWB/BMX).
 
 ### Exception-message sanitization
 
